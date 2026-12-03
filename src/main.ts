@@ -39,6 +39,7 @@ import {
   PUZZLE_CANVAS_H,
   PUZZLE_CANVAS_W,
   PUZZLE_KEYPAD_CODE,
+  PUZZLE_REDEMPTION_CODE,
   VaultPuzzleGame,
 } from './puzzle';
 import {
@@ -254,8 +255,9 @@ const btnDownloadPortable = document.getElementById('btn-download-portable') as 
 const lblDownloadPortable = document.getElementById('lbl-download-portable') as HTMLElement;
 const btnCloseAppModal = document.getElementById('btn-close-app-modal') as HTMLButtonElement;
 
-// 2.5D Vault Puzzle & Keypad Elements
+// 2.5D Secret Beach Puzzle & Keypad Elements
 const puzzleScreen = document.getElementById('puzzle-screen') as HTMLDivElement;
+const puzzleHeading = document.getElementById('puzzle-heading') as HTMLElement;
 const puzzleStatusPill = document.getElementById('puzzle-status-pill') as HTMLElement;
 const btnPuzzleExit = document.getElementById('btn-puzzle-exit') as HTMLButtonElement;
 const puzzleCanvas = document.getElementById('puzzle-canvas') as HTMLCanvasElement;
@@ -272,6 +274,10 @@ const puzzleUnlockImg = document.getElementById('puzzle-unlock-img') as HTMLImag
 const puzzleUnlockTitle = document.getElementById('puzzle-unlock-title') as HTMLElement;
 const puzzleUnlockSub = document.getElementById('puzzle-unlock-sub') as HTMLElement;
 const btnPuzzleClaim = document.getElementById('btn-puzzle-claim') as HTMLButtonElement;
+const puzzleRetryModal = document.getElementById('puzzle-retry-modal') as HTMLDivElement;
+const btnPuzzleRetry = document.getElementById('btn-puzzle-retry') as HTMLButtonElement;
+const btnPuzzleRetryExit = document.getElementById('btn-puzzle-retry-exit') as HTMLButtonElement;
+const puzzleFooterHint = document.getElementById('puzzle-footer-hint') as HTMLElement;
 
 function setText(el: HTMLElement, next: string): void {
   if (el.textContent !== next) {
@@ -622,9 +628,13 @@ function renderGemEggShop(): void {
         </div>
       `;
     } else if (id === 'complete_cluck') {
-      const zMut = mut === 'aether' ? 'aether' : 'mastered';
+      const zMut: 'mastered' | 'aether' | 'doomsday' =
+        mut === 'doomsday' ? 'doomsday' : mut === 'aether' ? 'aether' : 'mastered';
       const mutDef = MUTATION_DEFS[zMut];
-      const nextLabel = zMut === 'aether' ? 'MASTERED' : 'AETHER';
+      const nextMut = PROGRESSION.getNextCompleteCluckMutation() ?? 'aether';
+      const nextLabel = MUTATION_DEFS[nextMut].name.toUpperCase();
+      const btnExtraCls =
+        zMut === 'doomsday' ? ' is-doomsday' : zMut === 'aether' ? ' is-aether' : '';
       card.title = `${def.name} — ${mutDef.name.toUpperCase()} (${mutDef.summary})`;
       card.innerHTML = `
         <img class="coll-portrait" src="${spr?.portraitUrl ?? ''}" style="border-color:${mutDef.color}" alt="" />
@@ -637,7 +647,7 @@ function renderGemEggShop(): void {
             <span class="coll-cost">${formatCompactCost(def.baseCost)}</span>
             <span class="mut-badge ${zMut}">${mutDef.name}</span>
           </div>
-          <button type="button" class="complete-swap-btn${zMut === 'aether' ? ' is-aether' : ''}">${nextLabel}</button>
+          <button type="button" class="complete-swap-btn${btnExtraCls}">${nextLabel}</button>
         </div>
       `;
       card.querySelector('button')!.addEventListener('click', (ev) => {
@@ -1424,10 +1434,13 @@ function renderInspector(): void {
   btnInspTarget.classList.toggle('hidden', eff.effectiveDamage <= 0);
 
   if (tower.typeId === 'complete_cluck') {
-    const isAether = eff.mutationTier === 'aether';
-    setText(btnInspCompleteMut, isAether ? 'MASTERED' : 'AETHER');
-    btnInspCompleteMut.classList.toggle('is-aether', isAether);
-    btnInspCompleteMut.title = isAether ? 'Swap to Mastered' : 'Swap to Aether';
+    const curMut = eff.mutationTier;
+    const nextMut = PROGRESSION.getNextCompleteCluckMutation() ?? 'aether';
+    const nextName = MUTATION_DEFS[nextMut].name.toUpperCase();
+    setText(btnInspCompleteMut, nextName);
+    btnInspCompleteMut.classList.toggle('is-aether', curMut === 'aether');
+    btnInspCompleteMut.classList.toggle('is-doomsday', curMut === 'doomsday');
+    btnInspCompleteMut.title = `Swap to ${MUTATION_DEFS[nextMut].name} (${MUTATION_DEFS[nextMut].summary})`;
     btnInspCompleteMut.classList.remove('hidden');
   } else {
     btnInspCompleteMut.classList.add('hidden');
@@ -2252,25 +2265,34 @@ function closeSecretCodeModal(): void {
   secretCodeInput.blur();
 }
 
-// ==================== 2.5D VAULT PUZZLE & COMPLETE KEYPAD ====================
+// ==================== 2.5D VAULT PUZZLE, KEYPAD & SERAPHIM BOSS ====================
+const MAX_KEYPAD_CHARS = 12;
 let keypadBuffer = '';
 let keypadAutoSubmitTimer: number | null = null;
 let keypadErrorResetTimer: number | null = null;
 let keypadSubmitting = false;
 
 function formatKeypadBuffer(buf: string): string {
-  const slots: string[] = [];
-  for (let i = 0; i < PUZZLE_KEYPAD_CODE.length; i++) {
-    slots.push(i < buf.length ? buf[i] : '_');
-  }
-  return slots.join(' ');
+  if (!buf) return '_';
+  return buf.split('').join(' ');
 }
 
 function syncPuzzleHeaderUi(): void {
+  const room = vaultPuzzle.getRoom();
+  if (room === 'boss') {
+    puzzleHeading.textContent = 'SERAPHIM COVE';
+    puzzleStatusPill.textContent = 'SERAPHIM BOSS';
+    puzzleStatusPill.classList.remove('ready');
+    puzzleFooterHint.textContent =
+      'WASD / ARROWS TO DODGE • WALK OVER ARROWS • Z / E / SPACE / CLICK BOSS TO THROW';
+    return;
+  }
+  puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
+  puzzleFooterHint.textContent = 'WASD / ARROWS OR CLICK TO WALK • Z / E / SPACE TO USE';
   const pressed = vaultPuzzle.getButtonsPressedCount();
   const total = vaultPuzzle.getTotalButtonsCount();
   if (pressed >= total) {
-    puzzleStatusPill.textContent = 'SECRET DOOR OPEN';
+    puzzleStatusPill.textContent = 'ROCK OPEN';
     puzzleStatusPill.classList.add('ready');
   } else {
     puzzleStatusPill.textContent = `BUTTONS: ${pressed} / ${total}`;
@@ -2323,9 +2345,26 @@ function triggerPuzzleCompleteUnlock(): void {
   window.setTimeout(() => {
     puzzleKeypadModal.classList.add('hidden');
     puzzleUnlockImg.src = PIXEL_ATLAS.getChickenSprite('complete_cluck')?.portraitUrl ?? '';
+    puzzleUnlockImg.style.borderColor = '#2dd4bf';
     puzzleUnlockTitle.textContent = `${CHICKEN_DEFS.complete_cluck.name.toUpperCase()} UNLOCKED!`;
     puzzleUnlockSub.textContent = 'Mastered & Aether unlocked.';
     puzzleUnlockModal.classList.remove('hidden');
+  }, 220);
+}
+
+function triggerPuzzleRedemptionBoss(): void {
+  clearKeypadTimers();
+  keypadSubmitting = true;
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display success';
+  puzzleKeypadMsg.textContent = 'SANCTUM OPEN!';
+  engine.audio.playEggReveal('epic');
+
+  window.setTimeout(() => {
+    keypadSubmitting = false;
+    puzzleKeypadModal.classList.add('hidden');
+    puzzleRetryModal.classList.add('hidden');
+    vaultPuzzle.enterBossRoom();
+    syncPuzzleHeaderUi();
   }, 220);
 }
 
@@ -2334,6 +2373,10 @@ function submitPuzzleKeypad(): void {
   clearKeypadTimers();
   if (keypadBuffer === PUZZLE_KEYPAD_CODE) {
     triggerPuzzleCompleteUnlock();
+    return;
+  }
+  if (keypadBuffer === PUZZLE_REDEMPTION_CODE) {
+    triggerPuzzleRedemptionBoss();
     return;
   }
   puzzleKeypadDisplay.className = 'puzzle-keypad-display error';
@@ -2348,7 +2391,7 @@ function submitPuzzleKeypad(): void {
 }
 
 function appendKeypadChar(ch: string): void {
-  if (keypadSubmitting || keypadBuffer.length >= PUZZLE_KEYPAD_CODE.length) return;
+  if (keypadSubmitting || keypadBuffer.length >= MAX_KEYPAD_CHARS) return;
   clearKeypadTimers();
   keypadBuffer += ch;
   puzzleKeypadDisplay.className = 'puzzle-keypad-display';
@@ -2356,7 +2399,7 @@ function appendKeypadChar(ch: string): void {
   puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
   engine.audio.playUpgrade();
 
-  if (keypadBuffer === PUZZLE_KEYPAD_CODE) {
+  if (keypadBuffer === PUZZLE_KEYPAD_CODE || keypadBuffer === PUZZLE_REDEMPTION_CODE) {
     keypadAutoSubmitTimer = window.setTimeout(() => {
       submitPuzzleKeypad();
     }, 180);
@@ -2401,6 +2444,25 @@ vaultPuzzle.onStatusChange = () => syncPuzzleHeaderUi();
 vaultPuzzle.onOpenKeypad = () => openPuzzleKeypadModal();
 vaultPuzzle.onButtonPressedSound = () => engine.audio.playUpgrade();
 vaultPuzzle.onDoorUnlockedSound = () => engine.audio.playEggReveal('epic');
+vaultPuzzle.onBossDefeated = () => {
+  PROGRESSION.unlockDoomsdayViaBoss();
+  engine.invalidateStatsCache();
+  engine.audio.playEggReveal('doomsday');
+  renderMainMenu();
+  renderGemEggShop();
+  refreshFullUi();
+
+  puzzleRetryModal.classList.add('hidden');
+  puzzleUnlockImg.src = PIXEL_ATLAS.getChickenSprite('complete_cluck')?.portraitUrl ?? '';
+  puzzleUnlockImg.style.borderColor = '#84cc16';
+  puzzleUnlockTitle.textContent = 'DOOMSDAY UNLOCKED!';
+  puzzleUnlockSub.textContent = '+175% DMG • 1.5x Ally DMG • Poison';
+  puzzleUnlockModal.classList.remove('hidden');
+};
+vaultPuzzle.onPlayerDefeatedInBoss = () => {
+  engine.audio.playDefeatJingle();
+  puzzleRetryModal.classList.remove('hidden');
+};
 
 function openPuzzleMode(): void {
   inPuzzleMode = true;
@@ -2408,6 +2470,7 @@ function openPuzzleMode(): void {
   keypadSubmitting = false;
   puzzleKeypadModal.classList.add('hidden');
   puzzleUnlockModal.classList.add('hidden');
+  puzzleRetryModal.classList.add('hidden');
   vaultPuzzle.reset();
   syncPuzzleHeaderUi();
   puzzleScreen.classList.remove('hidden');
@@ -2421,6 +2484,7 @@ function closePuzzleMode(goToShop: boolean): void {
   inPuzzleMode = false;
   puzzleKeypadModal.classList.add('hidden');
   puzzleUnlockModal.classList.add('hidden');
+  puzzleRetryModal.classList.add('hidden');
   puzzleScreen.classList.add('hidden');
   if (goToShop) {
     openGemEggShop();
@@ -2430,22 +2494,22 @@ function closePuzzleMode(goToShop: boolean): void {
 }
 
 let puzzlePointerDown = false;
-function forwardPuzzlePointer(e: PointerEvent): void {
+function forwardPuzzlePointer(e: PointerEvent, isClickStart: boolean): void {
   const rect = puzzleCanvas.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
   const cx = ((e.clientX - rect.left) / rect.width) * PUZZLE_CANVAS_W;
   const cy = ((e.clientY - rect.top) / rect.height) * PUZZLE_CANVAS_H;
-  vaultPuzzle.handleCanvasPointer(cx, cy);
+  vaultPuzzle.handleCanvasPointer(cx, cy, isClickStart);
 }
 
 puzzleCanvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   puzzlePointerDown = true;
-  forwardPuzzlePointer(e);
+  forwardPuzzlePointer(e, true);
 });
 window.addEventListener('pointermove', (e) => {
   if (inPuzzleMode && puzzlePointerDown && !vaultPuzzle.isKeypadOpen()) {
-    forwardPuzzlePointer(e);
+    forwardPuzzlePointer(e, false);
   }
 });
 window.addEventListener('pointerup', () => {
@@ -2453,6 +2517,16 @@ window.addEventListener('pointerup', () => {
 });
 
 btnPuzzleExit.addEventListener('click', () => {
+  engine.audio.playUpgrade();
+  closePuzzleMode(false);
+});
+btnPuzzleRetry.addEventListener('click', () => {
+  engine.audio.playUpgrade();
+  puzzleRetryModal.classList.add('hidden');
+  vaultPuzzle.enterBossRoom();
+  syncPuzzleHeaderUi();
+});
+btnPuzzleRetryExit.addEventListener('click', () => {
   engine.audio.playUpgrade();
   closePuzzleMode(false);
 });
@@ -2713,6 +2787,18 @@ window.addEventListener('keydown', (e) => {
       }
       return;
     }
+    if (!puzzleRetryModal.classList.contains('hidden')) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        puzzleRetryModal.classList.add('hidden');
+        vaultPuzzle.enterBossRoom();
+        syncPuzzleHeaderUi();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closePuzzleMode(false);
+      }
+      return;
+    }
     if (vaultPuzzle.isKeypadOpen()) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -2745,7 +2831,7 @@ window.addEventListener('keydown', (e) => {
       vaultPuzzle.setKeyDown(lk, true);
       return;
     }
-    if (lk === 'e' || e.key === ' ' || e.key === 'Enter') {
+    if (lk === 'z' || lk === 'e' || lk === 'f' || e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       if (!vaultPuzzle.tryInteract()) {
         engine.audio.playBlockedClick();

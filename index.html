@@ -800,12 +800,12 @@
       </div>
     </div>
 
-    <!-- 2.5D VAULT PUZZLE -->
+    <!-- 2.5D SECRET BEACH PUZZLE -->
     <div id="puzzle-screen" class="puzzle-screen hidden">
       <div class="puzzle-box">
         <header class="puzzle-header">
           <div class="puzzle-title-wrap">
-            <h2>VAULT PUZZLE</h2>
+            <h2 id="puzzle-heading">SECRET BEACH</h2>
             <span id="puzzle-status-pill" class="puzzle-status-pill">BUTTONS: 0 / 3</span>
           </div>
           <button id="btn-puzzle-exit" class="secondary-modal-btn puzzle-exit-btn" type="button">
@@ -814,7 +814,7 @@
         </header>
 
         <div class="puzzle-canvas-wrap">
-          <canvas id="puzzle-canvas" width="520" height="340"></canvas>
+          <canvas id="puzzle-canvas" width="260" height="170"></canvas>
 
           <!-- KEYPAD PAD OVERLAY -->
           <div id="puzzle-keypad-modal" class="puzzle-submodal hidden">
@@ -823,13 +823,29 @@
                 <h3>KEYPAD</h3>
                 <button id="btn-keypad-close" class="insp-close" type="button" title="Close">X</button>
               </div>
-              <div id="puzzle-keypad-display" class="puzzle-keypad-display">_ _ _ _ _ _ _ _</div>
+              <div id="puzzle-keypad-display" class="puzzle-keypad-display">_</div>
               <div id="puzzle-keypad-msg" class="puzzle-keypad-msg">ENTER PASSCODE</div>
               <div id="puzzle-keypad-grid" class="puzzle-keypad-grid"></div>
               <div class="puzzle-keypad-actions">
                 <button id="btn-keypad-clr" class="secondary-modal-btn" type="button">CLR</button>
                 <button id="btn-keypad-del" class="secondary-modal-btn" type="button">DEL</button>
                 <button id="btn-keypad-ok" class="primary-modal-btn" type="button">OK</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOSS RETRY OVERLAY -->
+          <div id="puzzle-retry-modal" class="puzzle-submodal hidden">
+            <div class="puzzle-unlock-card">
+              <h3 style="color:#f87171">DEFEATED</h3>
+              <p>The Seraphim struck you down!</p>
+              <div class="modal-btn-row">
+                <button id="btn-puzzle-retry" class="primary-modal-btn" type="button">
+                  RETRY BOSS
+                </button>
+                <button id="btn-puzzle-retry-exit" class="secondary-modal-btn" type="button">
+                  EXIT
+                </button>
               </div>
             </div>
           </div>
@@ -848,7 +864,7 @@
         </div>
 
         <footer class="puzzle-footer">
-          <span>WASD / ARROWS OR CLICK TO WALK &bull; E / SPACE TO USE</span>
+          <span id="puzzle-footer-hint">WASD / ARROWS OR CLICK TO WALK &bull; E / SPACE TO USE</span>
         </footer>
       </div>
     </div>

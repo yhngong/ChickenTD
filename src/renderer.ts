@@ -1,5 +1,5 @@
 import { CHICKEN_DEFS, ENEMY_DEFS } from './data';
-import { ChickenTdEngine } from './engine';
+import { ChickenTdEngine, DOOMSDAY_AURA_RADIUS } from './engine';
 import {
   canPlaceChickenAt,
   getActiveMap,
@@ -613,6 +613,23 @@ export class MeadowRenderer {
         );
         const rippleR = Math.max(12, Math.round(ir * (1 - ((nowSec * 0.45 + tw.id * 0.3) % 0.65))));
         drawPixelCircle(ctx, ix, iy, rippleR, 'rgba(186, 230, 253, 0.45)', true);
+      } else if (
+        tw.typeId === 'complete_cluck' &&
+        PROGRESSION.getMutation('complete_cluck') === 'doomsday'
+      ) {
+        const eff = engine.getEffectiveChickenStats(tw);
+        const ix = toPx(tw.x);
+        const iy = toPx(tw.y);
+        const ir = toPx(Math.max(DOOMSDAY_AURA_RADIUS, eff.effectiveRange));
+        drawFilledPixelDisk(ctx, ix, iy, ir, ir, 'rgba(132, 204, 22, 0.08)');
+        drawPixelCircle(
+          ctx,
+          ix,
+          iy,
+          ir,
+          Math.floor(nowSec * 6 + tw.id) % 2 === 0 ? '#84CC16' : '#EF4444',
+          true
+        );
       }
     }
 
@@ -828,7 +845,13 @@ export class MeadowRenderer {
       drawPixelCircle(ctx, px, py + 2, auraR, t7Col, false);
     } else if (mutColor) {
       const auraR =
-        footPx - (mutTier === 'legendary' || mutTier === 'mastered' || mutTier === 'aether' ? 0 : 1) +
+        footPx -
+        (mutTier === 'legendary' ||
+        mutTier === 'mastered' ||
+        mutTier === 'aether' ||
+        mutTier === 'doomsday'
+          ? 0
+          : 1) +
         (Math.floor(nowSec * 5) % 2);
       drawPixelCircle(ctx, px, py + 2, auraR, mutColor, true);
     } else if (tower.tier >= 3) {
@@ -2168,13 +2191,20 @@ export class MeadowRenderer {
       case 'bass_pulse':
         break;
       case 'infinity_blade': {
-        // The Complete Cluck: boomeranging multi-sword sovereign rainbow / aether arcs!
+        // The Complete Cluck: boomeranging multi-sword sovereign rainbow / aether / doomsday arcs!
         const isAether = p.color === '#E879F9';
-        const swordColors = isAether
+        const isDoomsday = p.color === '#EF4444';
+        const swordColors = isDoomsday
+          ? ['#EF4444', '#84CC16', '#F97316', '#4ADE80']
+          : isAether
           ? ['#E879F9', '#C084FC', '#38BDF8', '#F472B6']
           : ['#4ADE80', '#22D3EE', '#F472B6', '#FACC15', '#C084FC', '#FB7185'];
         const bladeCol = swordColors[p.id % swordColors.length];
-        const ribbonCol = isAether ? '#A855F7' : swordColors[(p.id + 2) % swordColors.length];
+        const ribbonCol = isDoomsday
+          ? '#84CC16'
+          : isAether
+          ? '#A855F7'
+          : swordColors[(p.id + 2) % swordColors.length];
 
         // Curved elliptical ribbon wake behind the boomeranging blade!
         if (

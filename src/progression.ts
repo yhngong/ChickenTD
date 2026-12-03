@@ -58,6 +58,7 @@ export const MUTATION_RANK: Record<MutationTier, number> = {
   legendary: 4,
   mastered: 5,
   aether: 5,
+  doomsday: 5,
 };
 
 export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
@@ -181,6 +182,26 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     bonusKnockback: 0,
     summary: '+300% DMG',
   },
+  doomsday: {
+    id: 'doomsday',
+    name: 'Doomsday',
+    subtitle: 'Doomsday',
+    chance: 0,
+    color: '#EF4444',
+    borderColor: '#84CC16',
+    bgTint: '#2A0A10',
+    damageMult: 2.75,
+    fireRateMult: 1.0,
+    rangeMult: 1.0,
+    bonusPierce: 0,
+    bonusProjectiles: 0,
+    foxMult: 1.0,
+    costMult: 1.0,
+    grantsCamo: true,
+    bonusCritChance: 0,
+    bonusKnockback: 0,
+    summary: '+175% DMG • 1.5x Ally DMG • Poison',
+  },
 };
 
 function createDefaultSaveData(): PlayerSaveData {
@@ -202,6 +223,7 @@ function createDefaultSaveData(): PlayerSaveData {
     equippedCannon: 'shockwave',
     redeemedCodes: {},
     completePuzzleSolved: false,
+    doomsdayUnlocked: false,
   };
 }
 
@@ -312,12 +334,19 @@ export class ProgressionStore {
         }
       }
 
+      const completePuzzleSolved = Boolean(parsed.completePuzzleSolved);
+      const doomsdayUnlocked = Boolean(parsed.doomsdayUnlocked);
+
       const unitMutations: Partial<Record<ChickenTypeId, MutationTier>> = {};
       if (parsed.unitMutations && typeof parsed.unitMutations === 'object') {
         for (const id of CHICKEN_ORDER) {
           const m = parsed.unitMutations[id];
           if (id === 'complete_cluck') {
-            if (m === 'mastered' || m === 'aether') {
+            if (
+              m === 'mastered' ||
+              m === 'aether' ||
+              (m === 'doomsday' && doomsdayUnlocked)
+            ) {
               unitMutations[id] = m;
             }
           } else if (m === 'common' || m === 'rare' || m === 'epic' || m === 'legendary') {
@@ -326,13 +355,15 @@ export class ProgressionStore {
         }
       }
 
-      const completePuzzleSolved = Boolean(parsed.completePuzzleSolved);
       const ownsAllOthers = REQUIRED_FOR_COMPLETE_CLUCK_IDS.every(
         (id) => unlockedUnits[id] === true
       );
       if (ownsAllOthers && completePuzzleSolved) {
         unlockedUnits.complete_cluck = true;
-        if (unitMutations.complete_cluck !== 'aether') {
+        if (
+          unitMutations.complete_cluck !== 'aether' &&
+          !(unitMutations.complete_cluck === 'doomsday' && doomsdayUnlocked)
+        ) {
           unitMutations.complete_cluck = 'mastered';
         }
       }
@@ -392,6 +423,7 @@ export class ProgressionStore {
         equippedCannon,
         redeemedCodes,
         completePuzzleSolved,
+        doomsdayUnlocked,
       };
     } catch {
       return fallback;
@@ -530,9 +562,11 @@ export class ProgressionStore {
         this.hasAllOtherChickens() && this.data.completePuzzleSolved === true;
       if (unlocked) {
         this.data.unlockedUnits.complete_cluck = true;
+        const cur = this.data.unitMutations.complete_cluck;
         if (
-          this.data.unitMutations.complete_cluck !== 'mastered' &&
-          this.data.unitMutations.complete_cluck !== 'aether'
+          cur !== 'mastered' &&
+          cur !== 'aether' &&
+          !(cur === 'doomsday' && this.data.doomsdayUnlocked === true)
         ) {
           this.data.unitMutations.complete_cluck = 'mastered';
         }
@@ -547,12 +581,28 @@ export class ProgressionStore {
     if (!this.hasAllOtherChickens()) return false;
     this.data.completePuzzleSolved = true;
     this.data.unlockedUnits.complete_cluck = true;
+    const cur = this.data.unitMutations.complete_cluck;
     if (
-      this.data.unitMutations.complete_cluck !== 'mastered' &&
-      this.data.unitMutations.complete_cluck !== 'aether'
+      cur !== 'mastered' &&
+      cur !== 'aether' &&
+      !(cur === 'doomsday' && this.data.doomsdayUnlocked === true)
     ) {
       this.data.unitMutations.complete_cluck = 'mastered';
     }
+    this.save();
+    return true;
+  }
+
+  public isDoomsdayUnlocked(): boolean {
+    return this.data.doomsdayUnlocked === true;
+  }
+
+  public unlockDoomsdayViaBoss(): boolean {
+    if (!this.hasAllOtherChickens()) return false;
+    this.data.doomsdayUnlocked = true;
+    this.data.completePuzzleSolved = true;
+    this.data.unlockedUnits.complete_cluck = true;
+    this.data.unitMutations.complete_cluck = 'doomsday';
     this.save();
     return true;
   }
@@ -579,18 +629,34 @@ export class ProgressionStore {
     return count;
   }
 
+  private getCompleteCluckCycle(): readonly ('mastered' | 'aether' | 'doomsday')[] {
+    return this.data.doomsdayUnlocked === true
+      ? ['mastered', 'aether', 'doomsday']
+      : ['mastered', 'aether'];
+  }
+
   public getMutation(id: ChickenTypeId): MutationTier | null {
     if (id === 'complete_cluck') {
       if (!this.isUnlocked('complete_cluck')) return null;
-      return this.data.unitMutations.complete_cluck === 'aether' ? 'aether' : 'mastered';
+      const cur = this.data.unitMutations.complete_cluck;
+      if (cur === 'doomsday' && this.data.doomsdayUnlocked === true) return 'doomsday';
+      if (cur === 'aether') return 'aether';
+      return 'mastered';
     }
     return this.data.unitMutations[id] ?? null;
   }
 
-  public toggleCompleteCluckMutation(): 'mastered' | 'aether' | null {
+  public getNextCompleteCluckMutation(): 'mastered' | 'aether' | 'doomsday' | null {
     if (!this.isUnlocked('complete_cluck')) return null;
-    const next: 'mastered' | 'aether' =
-      this.data.unitMutations.complete_cluck === 'aether' ? 'mastered' : 'aether';
+    const cycle = this.getCompleteCluckCycle();
+    const cur = this.getMutation('complete_cluck') as 'mastered' | 'aether' | 'doomsday';
+    const idx = cycle.indexOf(cur);
+    return cycle[(idx + 1) % cycle.length];
+  }
+
+  public toggleCompleteCluckMutation(): 'mastered' | 'aether' | 'doomsday' | null {
+    const next = this.getNextCompleteCluckMutation();
+    if (!next) return null;
     this.data.unitMutations.complete_cluck = next;
     this.save();
     return next;

@@ -121,7 +121,14 @@ export type ProjectileStyle =
   | 'phantasmal_deathray'
   | 'infinity_blade';
 
-export type MutationTier = 'common' | 'rare' | 'epic' | 'legendary' | 'mastered' | 'aether';
+export type MutationTier =
+  | 'common'
+  | 'rare'
+  | 'epic'
+  | 'legendary'
+  | 'mastered'
+  | 'aether'
+  | 'doomsday';
 
 export interface MutationDef {
   id: MutationTier;
@@ -617,6 +624,7 @@ export interface PlayerSaveData {
   equippedCannon: CannonTypeId;
   redeemedCodes?: Partial<Record<string, boolean>>;
   completePuzzleSolved?: boolean;
+  doomsdayUnlocked?: boolean;
 }
 
 export interface EggBankResult {

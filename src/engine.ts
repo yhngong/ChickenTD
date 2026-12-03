@@ -144,6 +144,8 @@ const STRONG_DEFAULT_SET = new Set<ChickenTypeId>([
   'complete_cluck',
 ]);
 
+export const DOOMSDAY_AURA_RADIUS = 195;
+
 export class ChickenTdEngine {
   public audio = new ChickenAudioEngine();
 
@@ -1248,6 +1250,18 @@ export class ChickenTdEngine {
   }
 
   public getTowersBuffedBy(supportTower: PlacedChicken): PlacedChicken[] {
+    if (
+      supportTower.typeId === 'complete_cluck' &&
+      PROGRESSION.getMutation('complete_cluck') === 'doomsday'
+    ) {
+      const baseR = CHICKEN_DEFS.complete_cluck.tiers[supportTower.tier].range;
+      const radius = Math.max(DOOMSDAY_AURA_RADIUS, baseR);
+      return this.towers.filter(
+        (t) =>
+          t.id !== supportTower.id &&
+          Math.hypot(t.x - supportTower.x, t.y - supportTower.y) <= radius
+      );
+    }
     const auraSpec = CHICKEN_DEFS[supportTower.typeId].tiers[supportTower.tier].supportAura;
     if (!auraSpec) return [];
     const radius = this.getSupportAuraRadius(supportTower);
@@ -1263,6 +1277,10 @@ export class ChickenTdEngine {
     x: number,
     y: number
   ): PlacedChicken[] {
+    if (typeId === 'complete_cluck' && PROGRESSION.getMutation('complete_cluck') === 'doomsday') {
+      const radius = Math.max(DOOMSDAY_AURA_RADIUS, this.getPreviewRange(typeId));
+      return this.towers.filter((t) => Math.hypot(t.x - x, t.y - y) <= radius);
+    }
     if (!CHICKEN_DEFS[typeId].tiers[0].supportAura) return [];
     const radius = this.getPreviewRange(typeId);
     return this.towers.filter((t) => Math.hypot(t.x - x, t.y - y) <= radius);
@@ -1408,6 +1426,24 @@ export class ChickenTdEngine {
     const hasArmorPierce =
       sup.grantsArmorPierce || !BASIC_PECK_SET.has(tower.typeId) || tower.tier >= 2;
 
+    // Check if buffed by a nearby DOOMSDAY Complete Cluck (grants 1.5x Damage to all nearby units!)
+    let hasDoomsdayBuff = false;
+    if (PROGRESSION.getMutation('complete_cluck') === 'doomsday') {
+      for (const other of this.towers) {
+        if (other.id === tower.id || other.typeId !== 'complete_cluck') continue;
+        const cluckBaseR = CHICKEN_DEFS.complete_cluck.tiers[other.tier].range;
+        const doomsdayR = Math.max(
+          DOOMSDAY_AURA_RADIUS,
+          Math.round(cluckBaseR * (1 + this.tdLevels.eagleRoost * 0.08))
+        );
+        if (Math.hypot(tower.x - other.x, tower.y - other.y) <= doomsdayR) {
+          hasDoomsdayBuff = true;
+          break;
+        }
+      }
+    }
+    const doomsdayAllyMult = hasDoomsdayBuff ? 1.5 : 1.0;
+
     // Convert extra projectile bonuses from Mutations / Support into clean Damage scaling (zero projectile clutter!)
     const extraProj = mutProj + sup.bonusProjectiles;
     const extraProjDmgMult =
@@ -1421,6 +1457,7 @@ export class ChickenTdEngine {
       mutDmg *
       plusDmgMult *
       (1 + sup.damageBonus) *
+      doomsdayAllyMult *
       cannonDmgMult;
     const effectiveDamage =
       base.damage <= 0
@@ -1430,7 +1467,13 @@ export class ChickenTdEngine {
         : Math.round(rawDamage * 100) / 100;
     const effectiveBurnDps =
       Math.round(
-        base.burnDps * mutDmg * plusDmgMult * (1 + sup.damageBonus) * cannonDmgMult * 10
+        base.burnDps *
+          mutDmg *
+          plusDmgMult *
+          (1 + sup.damageBonus) *
+          doomsdayAllyMult *
+          cannonDmgMult *
+          10
       ) / 10;
 
     const computed: EffectiveChickenStats = {
@@ -1448,7 +1491,7 @@ export class ChickenTdEngine {
       effectiveCritChance: Math.min(0.8, (base.savageCritChance ?? 0) + mutCrit + sup.bonusCritChance),
       mutationTier: mutTier,
       plusLevel: plusLv,
-      supportBuffCount: sup.count,
+      supportBuffCount: sup.count + (hasDoomsdayBuff ? 1 : 0),
     };
     this.statsCache.set(tower.id, computed);
     return computed;
@@ -1788,6 +1831,8 @@ export class ChickenTdEngine {
 
     const infFields = this.infinityFieldsBuf;
     infFields.length = 0;
+    const doomsdayFields: { x: number; y: number; r: number; dps: number; tower: PlacedChicken }[] = [];
+    const isDoomsdayCluck = PROGRESSION.getMutation('complete_cluck') === 'doomsday';
     if (moveCount > 0) {
       for (let t = 0; t < this.towers.length; t++) {
         const tw = this.towers[t];
@@ -1797,10 +1842,20 @@ export class ChickenTdEngine {
             y: tw.y,
             r: this.getEffectiveChickenStats(tw).effectiveRange,
           });
+        } else if (isDoomsdayCluck && tw.typeId === 'complete_cluck') {
+          const cStats = this.getEffectiveChickenStats(tw);
+          doomsdayFields.push({
+            x: tw.x,
+            y: tw.y,
+            r: Math.max(DOOMSDAY_AURA_RADIUS, cStats.effectiveRange),
+            dps: cStats.effectiveDamage * 0.22,
+            tower: tw,
+          });
         }
       }
     }
     const infCount = infFields.length;
+    const doomsdayCount = doomsdayFields.length;
 
     for (let i = 0; i < moveCount; i++) {
       const e = this.enemies[i];
@@ -1808,7 +1863,7 @@ export class ChickenTdEngine {
       const def = ENEMY_DEFS[e.typeId];
 
       let inInfinity = false;
-      if (infCount > 0) {
+      if (infCount > 0 || doomsdayCount > 0) {
         if (e.x === undefined || e.y === undefined) {
           syncEnemyPathPosition(e);
         }
@@ -1823,6 +1878,29 @@ export class ChickenTdEngine {
             inInfinity = true;
             break;
           }
+        }
+
+        if (doomsdayCount > 0) {
+          let killedByDoomsdayPoison = false;
+          for (let f = 0; f < doomsdayCount; f++) {
+            const df = doomsdayFields[f];
+            const dx = ex - df.x;
+            const dy = ey - df.y;
+            const maxR = df.r + def.radius * 0.5;
+            if (dx * dx + dy * dy <= maxR * maxR) {
+              e.plagueTimer = Math.max(e.plagueTimer ?? 0, 1.2);
+              const poisonDmg = df.dps * dt;
+              e.hp -= poisonDmg;
+              df.tower.totalPopDamage += poisonDmg;
+              if (e.hp <= 0) {
+                this.defeatEnemy(e);
+                leakedOrBurned = true;
+                killedByDoomsdayPoison = true;
+                break;
+              }
+            }
+          }
+          if (killedByDoomsdayPoison) continue;
         }
       }
       if (inInfinity) {
@@ -2200,7 +2278,11 @@ export class ChickenTdEngine {
       ) {
         const isInfinity = pStyle === 'infinity_blade';
         const projColor =
-          isInfinity && stats.mutationTier === 'aether' ? '#E879F9' : def.accentColor;
+          isInfinity && stats.mutationTier === 'aether'
+            ? '#E879F9'
+            : isInfinity && stats.mutationTier === 'doomsday'
+            ? '#EF4444'
+            : def.accentColor;
         const targetDist = Math.max(46, Math.hypot(tx - tower.x, ty - tower.y));
         const reach = isInfinity
           ? Math.min(stats.effectiveRange * 1.08, Math.max(64, targetDist * 1.06))
@@ -3387,7 +3469,8 @@ export class ChickenTdEngine {
     const fy = target.y ?? tower.y;
     const splashRadius = 190;
     const isAether = stats.mutationTier === 'aether';
-    const rayCol = isAether ? '#E879F9' : '#2DD4BF';
+    const isDoomsday = stats.mutationTier === 'doomsday';
+    const rayCol = isDoomsday ? '#EF4444' : isAether ? '#E879F9' : '#2DD4BF';
 
     this.audio.playPhantasmalDeathray();
     this.spawnRing(ox, oy, 68, rayCol);

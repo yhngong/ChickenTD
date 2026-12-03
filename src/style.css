@@ -3101,6 +3101,12 @@ button {
   border-color: #c084fc;
 }
 
+.mut-badge.doomsday {
+  color: #84cc16;
+  background: #2a0a10;
+  border-color: #ef4444;
+}
+
 .coll-card.mut-mastered {
   border-color: #2dd4bf;
   background: #0d2324;
@@ -3111,6 +3117,12 @@ button {
   border-color: #e879f9;
   background: #221035;
   box-shadow: 0 0 0 1px #38bdf8, 0 3px 0 var(--pixel-shadow);
+}
+
+.coll-card.mut-doomsday {
+  border-color: #ef4444;
+  background: #260b10;
+  box-shadow: 0 0 0 1px #84cc16, 0 3px 0 var(--pixel-shadow);
 }
 
 .complete-swap-btn {
@@ -3130,6 +3142,12 @@ button {
   border-color: #e879f9;
 }
 
+.complete-swap-btn.is-doomsday {
+  background: #450a0a;
+  border-color: #84cc16;
+  color: #ecfccb;
+}
+
 .complete-swap-btn:hover {
   filter: brightness(1.15);
 }
@@ -3144,6 +3162,12 @@ button {
   background: #3b0764;
   border-color: #e879f9;
   color: #f5d0fe;
+}
+
+.complete-mut-btn.is-doomsday {
+  background: #450a0a;
+  border-color: #84cc16;
+  color: #ecfccb;
 }
 
 /* ==================== SANDBOX MODE & ENEMY SUMMONER ==================== */
@@ -3365,12 +3389,12 @@ button {
 }
 
 
-/* ==================== 2.5D VAULT PUZZLE & KEYPAD ==================== */
+/* ==================== 2.5D SECRET BEACH PUZZLE & KEYPAD ==================== */
 .puzzle-screen {
   position: fixed;
   inset: 0;
   z-index: 98;
-  background: radial-gradient(circle at center, #111827 0%, #05080f 85%);
+  background: rgba(10, 8, 18, 0.92);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3380,8 +3404,8 @@ button {
 .puzzle-box {
   width: 100%;
   max-width: 680px;
-  background: #0f172a;
-  border: 4px solid #2dd4bf;
+  background: #0c0a14;
+  border: 4px solid #f8fafc;
   box-shadow: 0 8px 0 #000000;
   padding: 14px 16px;
   display: flex;
@@ -3414,15 +3438,15 @@ button {
   font-size: 10px;
   font-weight: 700;
   padding: 4px 8px;
-  background: #1e293b;
-  border: 2px solid #f43f5e;
-  color: #fda4af;
+  background: #292524;
+  border: 2px solid #f59e0b;
+  color: #fde68a;
 }
 
 .puzzle-status-pill.ready {
-  background: #134e4a;
-  border-color: #2dd4bf;
-  color: #ccfbf1;
+  background: #14532d;
+  border-color: #4ade80;
+  color: #dcfce7;
 }
 
 .puzzle-exit-btn {
@@ -3433,9 +3457,9 @@ button {
 .puzzle-canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 520 / 340;
+  aspect-ratio: 260 / 170;
   background: #090d16;
-  border: 3px solid #334155;
+  border: 3px solid #f8fafc;
   box-shadow: inset 0 0 0 2px #000000;
   overflow: hidden;
 }
@@ -3468,8 +3492,8 @@ button {
 .puzzle-keypad-card {
   width: 100%;
   max-width: 340px;
-  background: #0f172a;
-  border: 3px solid #2dd4bf;
+  background: #0c0a14;
+  border: 3px solid #f8fafc;
   box-shadow: 0 6px 0 #000000;
   padding: 12px;
   display: flex;
@@ -3486,18 +3510,18 @@ button {
 .puzzle-keypad-head h3 {
   font-family: var(--font-px-head);
   font-size: 12px;
-  color: #2dd4bf;
+  color: #fef08a;
 }
 
 .puzzle-keypad-display {
-  background: #042f2e;
-  border: 2px solid #14b8a6;
+  background: #1c1917;
+  border: 2px solid #f59e0b;
   padding: 8px 10px;
   text-align: center;
   font-family: var(--font-px-head);
   font-size: 13px;
   letter-spacing: 3px;
-  color: #ccfbf1;
+  color: #fef08a;
   min-height: 34px;
   display: flex;
   align-items: center;
