@@ -787,7 +787,7 @@ const UI_ICON_GRIDS: Record<PixelIconId, { rows: string[]; pal: Record<string, s
   },
 };
 
-// ==================== 2. KAWAII PIXEL CHICKEN GENERATOR (34 ULTRA-CUTE BORBS + STAND!) ====================
+// ==================== 2. UNIFIED, CLEAN PIXEL CHICKEN GENERATOR ====================
 export interface ChickenSpritePair {
   idle: HTMLCanvasElement;
   attack: HTMLCanvasElement;
@@ -803,7 +803,7 @@ export interface StandSpriteSet {
 }
 
 function drawStandSpiritPixelArt(requiem: boolean, punchFrame: boolean): HTMLCanvasElement {
-  const c = makeCanvas(24, 22);
+  const c = makeCanvas(22, 22);
   const ctx = c.getContext('2d')!;
   const px = (x: number, y: number, col: string, pw = 1, ph = 1) => {
     ctx.fillStyle = col;
@@ -814,176 +814,53 @@ function drawStandSpiritPixelArt(requiem: boolean, punchFrame: boolean): HTMLCan
   const body = requiem ? '#FACC15' : '#A855F7';
   const hi = requiem ? '#FEF9C3' : '#E9D5FF';
   const core = requiem ? '#38BDF8' : '#22D3EE';
-  const gold = requiem ? '#FFFFFF' : '#FACC15';
-  const fistCol = requiem ? '#FEF08A' : '#F0ABFC';
+  const fistCol = requiem ? '#FFFFFF' : '#F0ABFC';
 
-  // Floating astral aura particles
-  px(2, 5, core, 1, 2);
-  px(4, 2, gold, 1, 1);
-  px(15, 2, core, 1, 1);
+  // Clean ghostly round Spirit-Chicken silhouette matching the base chicken model!
+  px(3, 13, out, 3, 4);
+  px(4, 14, core, 2, 2);
 
-  // Wispy Ghostly Stand Tail tapering bottom-left
-  px(3, 17, out, 4, 3);
-  px(4, 15, out, 6, 4);
-  px(4, 17, body, 3, 2);
-  px(5, 15, body, 4, 3);
-  px(6, 13, out, 7, 4);
-  px(7, 13, body, 5, 3);
+  px(7, 6, out, 7, 11);
+  px(5, 7, out, 11, 9);
+  px(4, 9, out, 13, 5);
 
-  // Heroic Astral Rooster-Spirit Torso & Head
-  px(6, 6, out, 9, 8);
-  px(5, 8, out, 11, 5);
-  px(7, 7, body, 7, 6);
-  px(8, 8, hi, 5, 3);
+  px(7, 7, body, 7, 9);
+  px(6, 8, body, 9, 7);
+  px(5, 9, body, 11, 5);
+  px(8, 7, '#FFFFFF', 4, 1);
+  px(6, 13, hi, 9, 2);
 
-  // Blazing Swept Astral Rooster Crest / Star Crown
-  px(7, 3, out, 7, 4);
-  px(8, 2, core, 2, 4);
-  px(10, 1, gold, 2, 5);
-  px(12, 3, body, 2, 3);
+  // Small star crest
+  px(9, 4, core, 3, 2);
+  px(10, 3, '#FFFFFF', 1, 2);
 
-  // Golden Shoulder Pauldrons & Chest Star Emblem
-  px(5, 8, gold, 3, 2);
-  px(13, 8, gold, 3, 2);
-  px(10, 10, core, 2, 2);
+  // Spirit eye & beak
+  px(13, 9, out, 2, 3);
+  px(13, 9, '#FFFFFF', 1, 1);
+  px(16, 10, out, 3, 2);
+  px(16, 10, core, 2, 2);
 
-  // Fierce Glowing Stand Eye + Forehead Circlet
-  px(8, 6, gold, 6, 1);
-  px(11, 7, out, 3, 2);
-  px(12, 7, '#FFFFFF', 2, 1);
-  px(11, 8, core, 2, 1);
-  // Spirit Beak Crest
-  px(14, 7, gold, 2, 2);
-
-  if (!punchFrame) {
-    // Raised Guarded Stand Fists
-    px(14, 10, out, 4, 4);
-    px(15, 11, fistCol, 2, 2);
-    px(12, 12, out, 3, 3);
-    px(13, 13, gold, 2, 1);
+  if (punchFrame) {
+    px(17, 7, out, 4, 3);
+    px(18, 8, fistCol, 2, 1);
+    px(18, 12, out, 4, 3);
+    px(19, 13, fistCol, 2, 1);
   } else {
-    // Rapid Multi-Fist Astral Pixel Barrage + Speed Lines!
-    px(14, 6, '#FFFFFF', 4, 1);
-    px(15, 10, core, 4, 1);
-    px(14, 14, '#FFFFFF', 4, 1);
-
-    // Upper Punch Fist
-    px(18, 4, out, 5, 4);
-    px(19, 5, fistCol, 3, 2);
-    px(21, 5, '#FFFFFF', 1, 1);
-
-    // Mid Main Power Fist (furthest forward!)
-    px(19, 9, out, 5, 4);
-    px(20, 10, gold, 3, 2);
-    px(22, 10, '#FFFFFF', 1, 1);
-
-    // Lower Hook Fist
-    px(17, 14, out, 5, 4);
-    px(18, 15, fistCol, 3, 2);
-    px(20, 15, core, 1, 1);
+    px(6, 11, out, 4, 3);
+    px(7, 12, hi, 2, 1);
   }
 
   return c;
 }
 
-type MochiBorbSize = 'petite' | 'classic' | 'king';
-
-interface ChickenSpriteLayout {
-  w: number;
-  h: number;
-  borb: MochiBorbSize;
-  bx: number;
-  by: number;
-  hideFeet?: boolean;
-}
-
-function getChickenSpriteLayout(typeId: ChickenTypeId): ChickenSpriteLayout {
-  switch (typeId) {
-    // 1. Classic 22x22 Brawler Bantam (100% original reference!)
-    case 'bantam':
-      return { w: 22, h: 22, borb: 'classic', bx: 4, by: 7 };
-
-    // 2. Petite Round Mochi-Chicks (20x20)
-    case 'pecker':
-    case 'sling_chick':
-    case 'honey':
-    case 'chilly':
-    case 'ninja':
-      return { w: 20, h: 20, borb: 'petite', bx: 4, by: 7 };
-
-    // 3. Classic Round Mochi-Borbs with Tall Hats, Capes & Weapons (26x26)
-    case 'boomerang':
-    case 'alchemist':
-    case 'ranger':
-    case 'cactus_hen':
-    case 'wizard':
-    case 'phoenix':
-    case 'iron_spurs':
-    case 'cowboy_desperado':
-    case 'viking_jarl':
-    case 'chrono':
-    case 'plague_doctor':
-    case 'samurai_shogun':
-    case 'necro_lich':
-    case 'tengu_shadow':
-      return { w: 26, h: 26, borb: 'classic', bx: 6, by: 9 };
-
-    // 4. Classic Round Mochi-Borbs in Cozy Stalls, Open-Top Walkers & Turrets (30x28)
-    case 'mecha':
-    case 'aegis_mech':
-    case 'brew_hen':
-    case 'ramen_chef':
-      return { w: 30, h: 28, borb: 'classic', bx: 8, by: 8, hideFeet: true };
-
-    case 'lobber':
-    case 'roost_beacon':
-    case 'pirate':
-    case 'bard':
-    case 'bastion_shield':
-    case 'tesla':
-    case 'surge_oracle':
-    case 'overclock_engie':
-    case 'cyber_sniper':
-    case 'pharaoh_ra':
-    case 'storm_dj':
-    case 'stand_hen':
-    case 'paladin_crusader':
-    case 'idol_diva':
-      return { w: 30, h: 28, borb: 'classic', bx: 8, by: 10 };
-
-    // 5. Grand Winged, Cloud-Riding & Seafaring Round Mochi-Borbs (34x32)
-    case 'oni_warlord':
-      return { w: 34, h: 32, borb: 'king', bx: 8, by: 11 };
-
-    case 'valkyrie':
-    case 'astral_astrologer':
-    case 'star_dread':
-    case 'leviathan_kraken':
-    case 'abyss_wyrm':
-    case 'quasar':
-    case 'archangel_seraph':
-    case 'chronos_empress':
-    case 'omega_god':
-      return { w: 34, h: 32, borb: 'classic', bx: 10, by: 11 };
-
-    // 6. Chubby King-Borb Mythic Titans (38x36 — extra-plump round mochi-borb!)
-    case 'mech_zilla':
-    case 'gaia_creator':
-    case 'void_singularity':
-    case 'malevolent_chicken':
-    case 'limitless_chicken':
-    case 'golden_deity':
-    case 'solar_emperor':
-    case 'eternity_weaver':
-    case 'complete_cluck':
-      return { w: 38, h: 36, borb: 'king', bx: 10, by: 12 };
-  }
-}
-
+/**
+ * Every Chicken shares the same clean 26x26 canvas and classic 13x11 round Chicken model,
+ * differentiated by feather/belly colors + 1 simple headpiece + 1 simple held prop!
+ */
 function drawChickenUnitPixelArt(typeId: ChickenTypeId, attackFrame: boolean): HTMLCanvasElement {
   const def = CHICKEN_DEFS[typeId];
-  const layout = getChickenSpriteLayout(typeId);
-  const { w, h, borb } = layout;
+  const w = 26;
+  const h = 26;
   const c = makeCanvas(w, h);
   const ctx = c.getContext('2d')!;
 
@@ -994,1114 +871,379 @@ function drawChickenUnitPixelArt(typeId: ChickenTypeId, attackFrame: boolean): H
 
   const shiftX = attackFrame ? 1 : 0;
   const hopY = attackFrame ? -1 : 0;
-  const bx = layout.bx + shiftX;
-  const by = layout.by + hopY;
-  const borbW = borb === 'petite' ? 11 : borb === 'king' ? 17 : 13;
+  const bx = 6 + shiftX;
+  const by = 9 + hopY;
+  const wingY = by + (attackFrame ? 4 : 5);
 
-  // ==================== 1. GROUND SHADOW & UNDER-BORB PEDESTALS / MOUNTS ====================
-  px(
-    Math.floor((w - (borbW + 2)) / 2),
-    h - 3,
-    'rgba(15,23,42,0.34)',
-    borbW + 2,
-    2
-  );
+  // 1. Uniform Ground Shadow
+  px(6, 22, 'rgba(15,23,42,0.32)', 14, 2);
 
-  // Cute bases, rune circles, clouds, waves & open-top walker legs drawn UNDER the round chicken!
-  if (typeId === 'wizard') {
-    px(4, 22, '#7E22CE', 18, 2);
-    px(6, 22, '#E879F9', 14, 1);
-  } else if (typeId === 'surge_oracle') {
-    px(5, 23, '#0E7490', 20, 2);
-    px(8, 23, '#67E8F9', 14, 1);
-  } else if (typeId === 'roost_beacon') {
-    // Cozy wooden watchtower platform under the round chicken
-    px(5, 21, OUTLINE, 20, 5);
-    px(6, 22, '#92400E', 18, 3);
-    px(6, 22, '#D97706', 18, 1);
-  } else if (typeId === 'tesla') {
-    // Copper & cobalt Tesla coil base pad
-    px(5, 22, OUTLINE, 20, 4);
-    px(6, 23, '#334155', 18, 2);
-    px(9, 23, '#38BDF8', 12, 1);
-  } else if (typeId === 'paladin_crusader') {
-    // Golden radiant sanctuary seal on ground
-    px(5, 23, '#B45309', 20, 2);
-    px(8, 23, '#FEF08A', 14, 1);
-  } else if (typeId === 'idol_diva') {
-    // Starry pastel idol stage cushion
-    px(5, 22, OUTLINE, 20, 4);
-    px(6, 23, '#BE185D', 18, 2);
-    px(8, 23, '#F9A8D4', 14, 1);
-  } else if (typeId === 'mecha' || typeId === 'aegis_mech') {
-    // Chibi open-top walker legs & seat rim underneath the round chicken!
-    const legCol = typeId === 'mecha' ? '#0891B2' : '#2563EB';
-    const trimCol = typeId === 'mecha' ? '#67E8F9' : '#FACC15';
-    px(8, 19, OUTLINE, 4, 7);
-    px(9, 20, legCol, 2, 5);
-    px(17, 19, OUTLINE, 4, 7);
-    px(18, 20, legCol, 2, 5);
-    px(6, 16, OUTLINE, 17, 5);
-    px(7, 17, '#334155', 15, 3);
-    px(9, 18, trimCol, 11, 1);
-  } else if (typeId === 'astral_astrologer') {
-    // Fluffy golden-white star cloud under the round chicken!
-    px(6, 22, OUTLINE, 22, 6);
-    px(7, 23, '#E0E7FF', 20, 4);
-    px(9, 22, '#FFFFFF', 16, 3);
-    px(12, 24, '#FDE047', 2, 2);
-    px(20, 24, '#38BDF8', 2, 2);
-  } else if (typeId === 'star_dread') {
-    // Cute flying saucer bridge deck under the round captain chicken!
-    px(4, 21, OUTLINE, 26, 6);
-    px(5, 22, '#334155', 24, 4);
-    px(7, 23, '#38BDF8', 20, 2);
-    px(10, 23, '#FEF08A', 3, 1);
-    px(16, 23, '#F43F5E', 3, 1);
-    px(22, 23, '#FEF08A', 3, 1);
-  } else if (typeId === 'leviathan_kraken') {
-    // Cresting turquoise ocean wave + cute curling tentacles under the round chicken!
-    px(4, 21, OUTLINE, 26, 7);
-    px(5, 22, '#0F766E', 24, 5);
-    px(6, 22, '#22D3EE', 22, 2);
-    px(8, 21, '#E0F2FE', 6, 1);
-    px(18, 21, '#E0F2FE', 6, 1);
-  } else if (typeId === 'golden_deity') {
-    // Fluffy divine golden cloud cushion under the chubby King-Borb!
-    px(5, 26, OUTLINE, 28, 7);
-    px(6, 27, '#FACC15', 26, 5);
-    px(8, 26, '#FEF9C3', 22, 4);
-    px(10, 27, '#FFFFFF', 18, 2);
-  } else if (typeId === 'malevolent_chicken') {
-    // Cursed crimson & bleached-bone Domain seal beneath Malevolent Chicken!
-    px(6, 29, OUTLINE, 26, 4);
-    px(7, 30, '#450A0A', 24, 2);
-    px(9, 30, '#E11D48', 20, 1);
-    px(7, 28, '#F8FAFC', 2, 2);
-    px(29, 28, '#F8FAFC', 2, 2);
-  } else if (typeId === 'limitless_chicken') {
-    // Shimmering Six-Eyes Azure & White Infinity spatial horizon ring under Limitless Chicken!
-    px(5, 29, OUTLINE, 28, 4);
-    px(6, 30, '#0284C7', 26, 2);
-    px(8, 30, '#38BDF8', 22, 1);
-    px(12, 30, '#FFFFFF', 14, 1);
-  }
-
-  // ==================== 2. BACK-LAYER WINGS, CAPES, TREES & SWORD HALOS ====================
-  if (typeId === 'phoenix') {
-    px(bx - 4, by + 1, OUTLINE, 6, 8);
-    px(bx - 3, by + 2, '#EA580C', 4, 6);
-    px(bx - 2, by + 3, '#FACC15', 3, 4);
-  } else if (typeId === 'viking_jarl') {
-    // Cozy snow-wolf fur cape behind the round borb
-    px(bx - 3, by + 2, OUTLINE, 5, 8);
-    px(bx - 2, by + 3, '#CBD5E1', 3, 6);
-  } else if (typeId === 'tengu_shadow') {
-    // Fluttering crimson tengu feather cloak
-    px(bx - 4, by + 1, OUTLINE, 6, 9);
-    px(bx - 3, by + 2, '#DC2626', 4, 7);
-    px(bx - 2, by + 3, '#FCA5A5', 2, 4);
-  } else if (typeId === 'paladin_crusader') {
-    px(bx - 4, by + 2, OUTLINE, 6, 8);
-    px(bx - 3, by + 3, '#F8FAFC', 4, 6);
-    px(bx - 3, by + 7, '#F59E0B', 4, 2);
-  } else if (typeId === 'valkyrie') {
-    // Fluffy sky-blue & white feathered valkyrie wings!
-    px(bx - 6, by - 1, OUTLINE, 8, 11);
-    px(bx - 5, by, '#FFFFFF', 6, 5);
-    px(bx - 5, by + 5, '#7DD3FC', 5, 4);
-    px(bx + 11, by, OUTLINE, 6, 8);
-    px(bx + 12, by + 1, '#E0F2FE', 4, 6);
-  } else if (typeId === 'archangel_seraph') {
-    // Grand 6-winged golden-white seraphim pinions behind the round borb!
-    px(bx - 7, by - 2, OUTLINE, 9, 13);
-    px(bx - 6, by - 1, '#FFFFFF', 7, 4);
-    px(bx - 6, by + 3, '#FEF08A', 7, 4);
-    px(bx - 5, by + 7, '#F59E0B', 6, 3);
-    px(bx + 11, by - 1, OUTLINE, 7, 10);
-    px(bx + 12, by, '#FFFFFF', 5, 4);
-    px(bx + 12, by + 4, '#FEF08A', 5, 4);
-  } else if (typeId === 'abyss_wyrm') {
-    // Wide obsidian & glowing cyan dragon wings behind the round borb!
-    px(bx - 7, by - 2, OUTLINE, 9, 12);
-    px(bx - 6, by - 1, '#0F172A', 7, 10);
-    px(bx - 5, by + 1, '#22D3EE', 5, 6);
-    px(bx + 11, by - 1, OUTLINE, 7, 10);
-    px(bx + 12, by, '#0F172A', 5, 8);
-    px(bx + 12, by + 2, '#06B6D4', 3, 4);
-  } else if (typeId === 'quasar') {
-    // Glowing pastel nebula halo ring behind the round borb!
-    px(bx - 5, by - 2, '#7E22CE', 23, 14);
-    px(bx - 3, by, '#22D3EE', 19, 10);
-    px(bx - 2, by + 1, '#1E1B4B', 17, 8);
-  } else if (typeId === 'chronos_empress') {
-    // Radiant golden clockwork sun-wheel behind the round borb!
-    px(bx - 5, by - 3, OUTLINE, 23, 15);
-    px(bx - 4, by - 2, '#FACC15', 21, 13);
-    px(bx - 2, by, '#1E293B', 17, 9);
-    px(bx + 6, by - 4, '#FEF08A', 2, 3);
-    px(bx - 6, by + 4, '#FEF08A', 3, 2);
-  } else if (typeId === 'omega_god') {
-    // Luminous golden-white Genesis wings!
-    px(bx - 7, by - 2, OUTLINE, 9, 12);
-    px(bx - 6, by - 1, '#FEF08A', 7, 10);
-    px(bx - 4, by + 1, '#FFFFFF', 5, 6);
-    px(bx + 11, by - 1, OUTLINE, 7, 10);
-    px(bx + 12, by, '#FEF08A', 5, 8);
+  // 2. Minimal Back Wing / Fin Accents (only small clean silhouettes for winged/spiked units)
+  if (typeId === 'phoenix' || typeId === 'solar_emperor') {
+    px(bx - 3, by + 2, OUTLINE, 4, 6);
+    px(bx - 2, by + 3, '#F97316', 2, 4);
+  } else if (typeId === 'valkyrie' || typeId === 'archangel_seraph' || typeId === 'omega_god') {
+    px(bx - 3, by + 1, OUTLINE, 4, 7);
+    px(bx - 2, by + 2, '#FFFFFF', 2, 5);
+  } else if (typeId === 'abyss_wyrm' || typeId === 'eternity_weaver') {
+    px(bx - 3, by + 1, OUTLINE, 4, 7);
+    px(bx - 2, by + 2, typeId === 'abyss_wyrm' ? '#22D3EE' : '#A855F7', 2, 5);
   } else if (typeId === 'mech_zilla') {
-    // Cute glowing neon-cyan crystal dorsal fins along the chubby King-Borb's back!
-    px(bx - 5, by + 1, OUTLINE, 6, 4);
-    px(bx - 4, by + 2, '#22D3EE', 4, 2);
-    px(bx - 6, by + 5, OUTLINE, 7, 4);
-    px(bx - 5, by + 6, '#67E8F9', 5, 2);
-    px(bx - 5, by + 9, OUTLINE, 6, 4);
-    px(bx - 4, by + 10, '#06B6D4', 4, 2);
-  } else if (typeId === 'gaia_creator') {
-    // Lush emerald World-Tree canopy & pink sakura blossoms behind the round King-Borb!
-    px(3, 3, OUTLINE, 32, 16);
-    px(4, 4, '#15803D', 30, 14);
-    px(6, 5, '#22C55E', 26, 10);
-    px(7, 6, '#F472B6', 3, 3);
-    px(15, 4, '#F9A8D4', 3, 3);
-    px(26, 6, '#FACC15', 3, 3);
-    px(22, 9, '#F472B6', 2, 2);
-  } else if (typeId === 'void_singularity') {
-    // Back half of tilted magenta-cyan cosmic Saturn ring!
-    px(2, by + 3, OUTLINE, 34, 7);
-    px(3, by + 4, '#A855F7', 32, 5);
-    px(5, by + 5, '#22D3EE', 28, 3);
-  } else if (typeId === 'malevolent_chicken') {
-    // Jagged flickering black-and-crimson King-of-Curses flame wisps behind the King-Borb!
-    // Left flame wisp tapering upward to a sharp tip
-    px(6, 7, OUTLINE, 2, 3);
-    px(5, 10, OUTLINE, 4, 4);
-    px(4, 13, OUTLINE, 6, 9);
-    px(6, 8, '#E11D48', 1, 3);
-    px(5, 11, '#991B1B', 3, 10);
-    px(6, 13, '#FB7185', 2, 6);
-    // Right flame wisp tapering upward to a sharp tip
-    px(29, 6, OUTLINE, 2, 3);
-    px(28, 9, OUTLINE, 4, 4);
-    px(27, 12, OUTLINE, 6, 10);
-    px(29, 7, '#E11D48', 1, 3);
-    px(28, 10, '#991B1B', 3, 11);
-    px(28, 12, '#FB7185', 2, 6);
-  } else if (typeId === 'limitless_chicken') {
-    // Hovering Lapse Blue (left) & Reversal Red (right) Limitless spheres behind shoulders!
-    px(3, 10, OUTLINE, 7, 7);
-    px(4, 11, '#0284C7', 5, 5);
-    px(5, 12, '#38BDF8', 3, 3);
-    px(5, 12, '#FFFFFF', 1, 1);
-    px(27, 9, OUTLINE, 7, 7);
-    px(28, 10, '#DC2626', 5, 5);
-    px(29, 11, '#FB7185', 3, 3);
-    px(29, 11, '#FFFFFF', 1, 1);
-  } else if (typeId === 'golden_deity') {
-    // Radiant golden sun-mandala halo behind the round King-Borb!
-    px(4, 4, OUTLINE, 28, 20);
-    px(5, 5, '#FACC15', 26, 18);
-    px(7, 7, '#FEF08A', 22, 14);
-    px(9, 9, '#FFFFFF', 18, 10);
-  } else if (typeId === 'solar_emperor') {
-    // Blazing 8-rayed solar corona flare behind the round King-Borb!
-    px(3, 4, OUTLINE, 30, 22);
-    px(4, 5, '#EA580C', 28, 20);
-    px(6, 7, '#FACC15', 24, 16);
-    px(9, 10, '#FEF08A', 18, 10);
-  } else if (typeId === 'eternity_weaver') {
-    // Prismatic astral butterfly-dragon wings behind the round King-Borb!
-    px(2, 6, OUTLINE, 10, 20);
-    px(3, 7, '#A855F7', 8, 9);
-    px(3, 16, '#22D3EE', 8, 9);
-    px(5, 9, '#F472B6', 5, 6);
-    px(25, 7, OUTLINE, 9, 16);
-    px(26, 8, '#A855F7', 7, 7);
-    px(26, 15, '#22D3EE', 7, 7);
+    px(bx - 2, by + 2, '#22D3EE', 2, 2);
+    px(bx - 3, by + 5, '#67E8F9', 2, 2);
   } else if (typeId === 'complete_cluck') {
-    // Iconic Fan of 7 Floating Prismatic Swords radiating behind the round King-Borb!
-    const fanCols = ['#4ADE80', '#22D3EE', '#38BDF8', '#FACC15', '#F472B6', '#C084FC', '#FB7185'];
-    const fanPos = [
-      [3, 14],
-      [4, 9],
-      [8, 5],
-      [15, 2],
-      [22, 5],
-      [27, 9],
-      [29, 14],
-    ];
-    for (let i = 0; i < fanPos.length; i++) {
-      const [fx, fy] = fanPos[i];
-      px(fx - 1, fy - 1, OUTLINE, 5, 8);
-      px(fx, fy, fanCols[i], 3, 6);
-      px(fx + 1, fy, '#FFFFFF', 1, 4);
-    }
+    px(bx - 3, by + 1, '#2DD4BF', 2, 4);
+    px(bx - 3, by + 6, '#E879F9', 2, 4);
   }
 
-  // ==================== 3, 4, 5, 6. ROUND, PLUMP, SQUISHY MOCHI-BORB BODY ====================
-  // Every single Chicken unit uses the adorable Brawler-Bantam round mochi-borb silhouette!
-  const wingY =
-    borb === 'petite'
-      ? by + (attackFrame ? 3 : 4)
-      : borb === 'king'
-      ? by + (attackFrame ? 5 : 6)
-      : by + (attackFrame ? 4 : 5);
+  // 3. Shared Classic 13x11 Round Chicken Body (Feet + Tail + Body + Wing)
+  px(bx + 3, by + 11, '#FB923C', 2, 2);
+  px(bx + 8, by + 11, '#FB923C', 2, 2);
 
-  if (borb === 'petite') {
-    if (!layout.hideFeet) {
-      px(bx + 2, by + 9, '#FB923C', 2, 2);
-      px(bx + 7, by + 9, '#FB923C', 2, 2);
-    }
-    const tailY = by + (attackFrame ? 2 : 3);
-    px(bx - 2, tailY, OUTLINE, 3, 4);
-    px(bx - 1, tailY + 1, def.accentColor, 2, 2);
-    px(bx - 1, tailY + 1, def.featherColor, 1, 1);
+  const tailY = by + (attackFrame ? 3 : 4);
+  px(bx - 2, tailY, OUTLINE, 3, 4);
+  px(bx - 1, tailY + 1, def.accentColor, 2, 2);
+  px(bx - 1, tailY + 1, def.featherColor, 1, 1);
 
-    // 11x9 Round Baby Mochi-Borb
-    px(bx + 3, by, OUTLINE, 5, 9);
-    px(bx + 1, by + 1, OUTLINE, 9, 7);
-    px(bx, by + 2, OUTLINE, 11, 5);
+  px(bx + 3, by, OUTLINE, 7, 11);
+  px(bx + 1, by + 1, OUTLINE, 11, 9);
+  px(bx, by + 3, OUTLINE, 13, 5);
 
-    px(bx + 3, by + 1, def.featherColor, 5, 7);
-    px(bx + 2, by + 2, def.featherColor, 7, 5);
-    px(bx + 1, by + 3, def.featherColor, 9, 3);
-    px(bx + 3, by + 1, '#FFFFFF', 3, 1);
-    px(bx + 2, by + 6, def.bellyColor, 7, 1);
-    px(bx + 3, by + 7, def.bellyColor, 5, 1);
+  px(bx + 3, by + 1, def.featherColor, 7, 9);
+  px(bx + 2, by + 2, def.featherColor, 9, 7);
+  px(bx + 1, by + 3, def.featherColor, 11, 5);
+  px(bx + 4, by + 1, '#FFFFFF', 4, 1);
+  px(bx + 2, by + 7, def.bellyColor, 9, 2);
+  px(bx + 3, by + 9, def.bellyColor, 7, 1);
 
-    px(bx + 1, wingY, OUTLINE, 4, 3);
-    px(bx + 2, wingY + 1, def.bellyColor, 2, 1);
-  } else if (borb === 'classic') {
-    // 13x11 Classic Brawler-Bantam Mochi-Borb (100% exact pixel match!)
-    if (!layout.hideFeet) {
-      px(bx + 3, by + 11, '#FB923C', 2, 2);
-      px(bx + 8, by + 11, '#FB923C', 2, 2);
-    }
-    const tailY = by + (attackFrame ? 3 : 4);
-    px(bx - 2, tailY, OUTLINE, 3, 4);
-    px(bx - 1, tailY + 1, def.accentColor, 2, 2);
-    px(bx - 1, tailY + 1, def.featherColor, 1, 1);
+  px(bx + 1, wingY, OUTLINE, 5, 4);
+  px(bx + 2, wingY + 1, def.bellyColor, 3, 2);
+  px(bx + 2, wingY + 1, '#FFFFFF', 2, 1);
 
-    px(bx + 3, by, OUTLINE, 7, 11);
-    px(bx + 1, by + 1, OUTLINE, 11, 9);
-    px(bx, by + 3, OUTLINE, 13, 5);
-
-    px(bx + 3, by + 1, def.featherColor, 7, 9);
-    px(bx + 2, by + 2, def.featherColor, 9, 7);
-    px(bx + 1, by + 3, def.featherColor, 11, 5);
-    px(bx + 4, by + 1, '#FFFFFF', 4, 1);
-    px(bx + 2, by + 7, def.bellyColor, 9, 2);
-    px(bx + 3, by + 9, def.bellyColor, 7, 1);
-
-    px(bx + 1, wingY, OUTLINE, 5, 4);
-    px(bx + 2, wingY + 1, def.bellyColor, 3, 2);
-    px(bx + 2, wingY + 1, '#FFFFFF', 2, 1);
-  } else {
-    // 17x15 Extra-Plump Chubby King-Borb (smooth 4-step round borb curve!)
-    if (!layout.hideFeet) {
-      px(bx + 4, by + 15, '#FB923C', 3, 2);
-      px(bx + 10, by + 15, '#FB923C', 3, 2);
-    }
-    const tailY = by + (attackFrame ? 4 : 5);
-    px(bx - 3, tailY, OUTLINE, 4, 5);
-    px(bx - 2, tailY + 1, def.accentColor, 3, 3);
-    px(bx - 2, tailY + 1, def.featherColor, 2, 2);
-
-    px(bx + 5, by, OUTLINE, 7, 15);
-    px(bx + 3, by + 1, OUTLINE, 11, 13);
-    px(bx + 2, by + 2, OUTLINE, 13, 11);
-    px(bx + 1, by + 3, OUTLINE, 15, 9);
-    px(bx, by + 5, OUTLINE, 17, 5);
-
-    px(bx + 5, by + 1, def.featherColor, 7, 13);
-    px(bx + 3, by + 2, def.featherColor, 11, 11);
-    px(bx + 2, by + 3, def.featherColor, 13, 9);
-    px(bx + 1, by + 5, def.featherColor, 15, 5);
-    px(bx + 6, by + 1, '#FFFFFF', 5, 1);
-    px(bx + 5, by + 2, '#FFFFFF', 2, 1);
-    px(bx + 3, by + 10, def.bellyColor, 11, 3);
-    px(bx + 5, by + 13, def.bellyColor, 7, 1);
-
-    px(bx + 1, wingY, OUTLINE, 6, 5);
-    px(bx + 2, wingY + 1, def.bellyColor, 4, 3);
-    px(bx + 2, wingY + 1, '#FFFFFF', 3, 1);
-  }
-
-  // ==================== 7. CUTE BESPOKE HATS, STALLS & PROPS ====================
+  // 4. Clean Unique Hat/Crest + Simple Front Prop per Unit
   switch (typeId) {
-    case 'bantam': {
-      // Original Brawler Bantam: bouncy red comb tuft + crimson dojo headband + tiny boxing mitts!
-      px(bx + 5, by - 3, '#EF4444', 3, 3);
-      px(bx + 6, by - 4, '#FB7185', 2, 2);
+    case 'bantam':
+      px(bx + 5, by - 2, '#EF4444', 3, 2);
       px(bx + 2, by + 1, '#DC2626', 9, 2);
-      px(bx - 1, by, '#EF4444', 3, 2);
       px(bx + 5, wingY + 1, '#EF4444', 2, 2);
       break;
-    }
-    case 'pecker': {
-      // Bouncy ruby heart-comb + cute little golden seed pouch!
-      px(bx + 3, by - 3, OUTLINE, 5, 3);
-      px(bx + 3, by - 3, '#EF4444', 2, 2);
-      px(bx + 6, by - 3, '#EF4444', 2, 2);
-      px(bx + 4, by - 2, '#FB7185', 3, 2);
-      px(bx + 3, by + 6, '#CA8A04', 3, 2);
-      px(bx + 4, by + 6, '#FEF08A', 1, 1);
+    case 'pecker':
+      px(bx + 4, by - 2, '#EF4444', 4, 2);
+      px(bx + 13, by + 7, '#FACC15', 2, 2);
       break;
-    }
-    case 'sling_chick': {
-      // Sporty green backwards cap + cute wooden Y-slingshot!
-      px(bx + 2, by - 2, '#16A34A', 7, 3);
-      px(bx, by - 1, '#15803D', 3, 2);
-      px(bx + 3, by - 2, '#86EFAC', 3, 1);
-      px(bx + 11, by + 5, '#92400E', 2, 3);
-      px(bx + 10, by + 3, '#B45309', 1, 2);
-      px(bx + 13, by + 3, '#B45309', 1, 2);
-      px(bx + 11, by + 3, '#94A3B8', 2, 2);
+    case 'sling_chick':
+      px(bx + 2, by - 2, '#16A34A', 7, 2);
+      px(bx, by - 1, '#15803D', 3, 1);
+      px(bx + 13, by + 5, '#92400E', 2, 4);
       break;
-    }
-    case 'honey': {
-      // Cozy straw sunbonnet with a pink daisy + dripping honey dipper!
-      px(bx + 1, by, '#FACC15', 9, 2);
-      px(bx + 3, by - 2, '#FDE047', 5, 2);
-      px(bx + 3, by - 1, '#FB7185', 2, 2);
-      px(bx + 4, by - 1, '#FFFFFF', 1, 1);
-      px(bx + 11, by + 5, '#92400E', 2, 1);
-      px(bx + 12, by + 4, '#F59E0B', 2, 3);
+    case 'honey':
+      px(bx + 1, by, '#FACC15', 11, 1);
+      px(bx + 4, by - 2, '#FDE047', 5, 2);
+      px(bx + 13, by + 6, '#F59E0B', 3, 3);
       break;
-    }
-    case 'boomerang': {
-      // Cute tilted Outback explorer hat + curved wooden boomerang!
-      px(bx + 1, by + 1, '#78350F', 11, 1);
-      px(bx + 3, by - 2, '#92400E', 7, 3);
-      px(bx + 3, by, '#FACC15', 7, 1);
-      px(bx + 14, by + 1, '#B45309', 2, 4);
-      px(bx + 15, by + 4, '#FBBF24', 3, 2);
+    case 'boomerang':
+      px(bx + 1, by, '#78350F', 11, 1);
+      px(bx + 3, by - 2, '#92400E', 7, 2);
+      px(bx + 14, by + 3, '#FBBF24', 2, 4);
+      px(bx + 15, by + 6, '#FBBF24', 2, 2);
       break;
-    }
-    case 'chilly': {
-      // Fluffy snow-pom tuft + sky earmuff + cozy winter scarf!
-      px(bx + 3, by - 3, '#FFFFFF', 5, 3);
-      px(bx + 2, by - 1, '#38BDF8', 7, 2);
-      px(bx + 1, by, '#0284C7', 2, 3);
-      px(bx + 2, by + 6, '#0284C7', 7, 2);
-      px(bx + 4, by + 6, '#BAE6FD', 2, 2);
+    case 'chilly':
+      px(bx + 3, by - 2, '#38BDF8', 7, 2);
+      px(bx + 5, by - 4, '#FFFFFF', 3, 2);
+      px(bx + 2, by + 8, '#0284C7', 8, 2);
       break;
-    }
-    case 'alchemist': {
-      // Cute emerald beret + shiny mint goggles on forehead + bubbling potion flask!
-      px(bx + 2, by - 2, '#065F46', 8, 3);
-      px(bx + 4, by, '#10B981', 2, 2);
-      px(bx + 7, by, '#10B981', 2, 2);
-      px(bx + 4, by, '#A7F3D0', 1, 1);
-      px(bx + 7, by, '#A7F3D0', 1, 1);
-      px(bx + 13, by + 5, OUTLINE, 5, 5);
-      px(bx + 14, by + 6, '#10B981', 3, 3);
-      px(bx + 15, by + 4, '#A7F3D0', 1, 2);
+    case 'alchemist':
+      px(bx + 3, by, '#10B981', 7, 2);
+      px(bx + 4, by, '#A7F3D0', 2, 1);
+      px(bx + 13, by + 6, '#10B981', 3, 4);
       break;
-    }
-    case 'ranger': {
-      // Forest-scout cap with gold acorn badge + sleek wooden sniper rifle!
-      px(bx + 2, by + 1, '#14532D', 10, 1);
-      px(bx + 3, by - 2, '#15803D', 7, 3);
-      px(bx + 6, by - 1, '#FACC15', 2, 2);
-      px(bx + 9, by + 7, OUTLINE, 10, 2);
-      px(bx + 12, by + 6, '#38BDF8', 3, 1);
+    case 'ranger':
+      px(bx + 2, by - 2, '#15803D', 8, 3);
+      px(bx + 12, by + 7, '#334155', 6, 2);
       break;
-    }
-    case 'cactus_hen': {
-      // Cute green saguaro cactus crown + blooming pink desert flower!
-      px(bx + 4, by - 4, OUTLINE, 5, 5);
-      px(bx + 5, by - 3, '#16A34A', 3, 4);
-      px(bx + 2, by - 2, '#15803D', 2, 2);
-      px(bx + 9, by - 2, '#15803D', 2, 2);
-      px(bx + 5, by - 6, '#EC4899', 3, 2);
-      px(bx + 6, by - 6, '#FEF08A', 1, 1);
+    case 'cactus_hen':
+      px(bx + 5, by - 3, '#16A34A', 3, 3);
+      px(bx + 5, by - 5, '#EC4899', 3, 2);
       break;
-    }
-    case 'lobber': {
-      // Oversized olive helmet + chunky green egg-mortar beside the cute round chicken!
+    case 'lobber':
       px(bx + 2, by - 2, '#4D7C0F', 9, 3);
-      px(bx + 1, by + 1, '#365314', 11, 1);
-      px(bx + 4, by - 1, '#BEF264', 3, 1);
-      px(bx + 13, by + 4, OUTLINE, 7, 8);
-      px(bx + 14, by + 5, '#475569', 5, 6);
-      px(bx + 15, by + 3, '#FFFBEB', 3, 2);
+      px(bx + 13, by + 6, OUTLINE, 4, 4);
+      px(bx + 14, by + 7, '#FFFBEB', 2, 2);
       break;
-    }
-    case 'wizard': {
-      // Tall crooked starry purple wizard hat + glowing star wand!
-      px(bx + 1, by + 1, '#581C87', 11, 1);
-      px(bx + 3, by - 2, '#7E22CE', 7, 3);
-      px(bx + 3, by, '#FACC15', 7, 1);
-      px(bx + 4, by - 5, '#9333EA', 5, 3);
-      px(bx + 2, by - 7, '#C084FC', 4, 2);
-      px(bx + 14, by + 4, '#92400E', 1, 7);
-      px(bx + 13, by + 1, '#FEF08A', 3, 3);
-      px(bx + 14, by + 2, '#FFFFFF', 1, 1);
+    case 'wizard':
+      px(bx + 1, by, '#581C87', 11, 1);
+      px(bx + 3, by - 3, '#7E22CE', 7, 3);
+      px(bx + 5, by - 5, '#9333EA', 3, 2);
+      px(bx + 14, by + 4, '#FEF08A', 2, 5);
       break;
-    }
-    case 'roost_beacon': {
-      // Watchtower roof cap + spinning cyan beacon + red-and-gold war drum!
-      px(bx + 1, by, '#78350F', 11, 2);
+    case 'roost_beacon':
       px(bx + 3, by - 2, '#D97706', 7, 2);
-      px(bx + 5, by - 5, '#94A3B8', 2, 3);
-      px(bx + 5, by - 7, '#38BDF8', 2, 2);
-      px(bx + 13, by + 6, OUTLINE, 6, 5);
-      px(bx + 14, by + 7, '#DC2626', 4, 3);
-      px(bx + 14, by + 7, '#FEF08A', 4, 1);
+      px(bx + 5, by - 5, '#38BDF8', 3, 3);
       break;
-    }
-    case 'ninja': {
-      // Dark shinobi headband + silver plate + fluttering red ribbons + shuriken!
-      px(bx + 2, by + 1, '#1E293B', 7, 1);
-      px(bx + 5, by + 1, '#E2E8F0', 2, 1);
-      px(bx - 1, by, '#DC2626', 3, 2);
-      px(bx + 12, by + 5, '#E2E8F0', 3, 3);
-      px(bx + 13, by + 6, '#DC2626', 1, 1);
+    case 'ninja':
+      px(bx + 2, by + 1, '#1E293B', 9, 2);
+      px(bx + 6, by + 1, '#E2E8F0', 2, 1);
+      px(bx + 14, by + 6, '#E2E8F0', 3, 3);
       break;
-    }
-    case 'pirate': {
-      // Captain tricorn hat with gold trim + chunky iron broadside cannon out front!
-      px(bx + 1, by + 1, OUTLINE, 11, 1);
+    case 'pirate':
       px(bx + 2, by - 3, '#0F172A', 9, 4);
       px(bx + 2, by - 3, '#FACC15', 9, 1);
-      px(bx + 6, by - 2, '#FDA4AF', 2, 2);
-      px(bx + 13, by + 6, OUTLINE, 8, 5);
-      px(bx + 14, by + 7, '#334155', 6, 3);
-      px(bx + 15, by + 7, '#94A3B8', 4, 1);
-      px(bx + 15, by + 10, '#92400E', 3, 2);
+      px(bx + 13, by + 6, '#334155', 5, 3);
       break;
-    }
-    case 'bard': {
-      // Wide festive red-and-gold sombrero + cute acoustic guitar!
-      px(bx - 2, by + 1, '#E11D48', 17, 1);
-      px(bx - 1, by, '#FACC15', 15, 1);
-      px(bx + 4, by - 3, '#BE123C', 5, 3);
-      px(bx + 5, by - 2, '#FDE047', 3, 1);
-      px(bx + 6, by + 7, '#D97706', 5, 3);
-      px(bx + 7, by + 8, '#FEF08A', 2, 1);
-      px(bx + 11, by + 6, '#78350F', 6, 2);
+    case 'bard':
+      px(bx, by, '#E11D48', 13, 1);
+      px(bx + 4, by - 2, '#FACC15', 5, 2);
+      px(bx + 13, by + 6, '#D97706', 4, 3);
       break;
-    }
-    case 'brew_hen': {
-      // Cozy wooden espresso bar counter in front of the cute barista borb + steaming mug!
-      px(bx + 2, by - 2, '#78350F', 8, 3);
-      px(bx + 4, by - 3, '#B45309', 4, 1);
-      px(4, 17, OUTLINE, 22, 8);
-      px(5, 18, '#92400E', 20, 6);
-      px(5, 18, '#FBBF24', 20, 2);
-      px(20, 13, OUTLINE, 5, 5);
-      px(21, 14, '#F59E0B', 3, 3);
-      px(22, 10, '#FFFFFF', 1, 2);
+    case 'brew_hen':
+      px(bx + 3, by - 2, '#78350F', 7, 2);
+      px(bx + 13, by + 6, '#F59E0B', 3, 4);
+      px(bx + 14, by + 4, '#FFFFFF', 1, 1);
       break;
-    }
-    case 'phoenix': {
-      // Sunny flame-tuft crown & warm glowing wing tips!
-      px(bx + 4, by - 3, '#F97316', 2, 3);
-      px(bx + 6, by - 6, '#FACC15', 2, 6);
-      px(bx + 7, by - 5, '#FFFFFF', 1, 4);
-      px(bx + 8, by - 3, '#FB923C', 2, 3);
+    case 'phoenix':
+      px(bx + 5, by - 4, '#FACC15', 3, 4);
+      px(bx + 6, by - 5, '#F97316', 1, 2);
       px(bx + 2, wingY + 1, '#F97316', 3, 2);
       break;
-    }
-    case 'mecha': {
-      // Cute cyan headset + shoulder laser railgun mounted on the open-top walker!
-      px(bx + 3, by - 3, '#06B6D4', 2, 3);
-      px(bx + 8, by - 3, '#06B6D4', 2, 3);
-      px(bx + 3, by, '#0891B2', 7, 2);
-      px(bx + 4, by + 1, '#67E8F9', 5, 1);
-      px(bx + 13, by + 6, OUTLINE, 8, 4);
-      px(bx + 14, by + 7, '#334155', 4, 2);
-      px(bx + 18, by + 7, '#22D3EE', 2, 2);
+    case 'mecha':
+      px(bx + 3, by + 1, '#0891B2', 7, 2);
+      px(bx + 5, by + 1, '#67E8F9', 4, 1);
+      px(bx + 13, by + 6, '#22D3EE', 4, 2);
       break;
-    }
-    case 'iron_spurs': {
-      // Spiked crimson champion headband + gold belt + gleaming brass-knuckle gauntlet!
-      px(bx + 4, by - 3, '#FACC15', 2, 3);
-      px(bx + 7, by - 4, '#FACC15', 2, 4);
+    case 'iron_spurs':
       px(bx + 2, by + 1, '#DC2626', 9, 2);
-      px(bx - 2, by + 1, '#EF4444', 3, 2);
-      px(bx + 3, by + 8, '#CA8A04', 7, 2);
-      px(bx + 13, by + 5, OUTLINE, 5, 5);
-      px(bx + 14, by + 6, '#DC2626', 3, 3);
-      px(bx + 15, by + 6, '#FACC15', 2, 2);
+      px(bx + 5, by - 2, '#FACC15', 3, 2);
+      px(bx + 13, by + 6, '#DC2626', 4, 4);
+      px(bx + 14, by + 6, '#FACC15', 2, 2);
       break;
-    }
-    case 'ramen_chef': {
-      // Cozy wooden ramen counter + chef hachimaki + steaming red bowl of golden noodles!
+    case 'ramen_chef':
       px(bx + 2, by, '#FFFFFF', 9, 2);
       px(bx + 5, by, '#EF4444', 3, 2);
-      px(4, 17, OUTLINE, 22, 8);
-      px(5, 18, '#B45309', 20, 6);
-      px(5, 18, '#FDE68A', 20, 2);
-      px(19, 13, OUTLINE, 6, 5);
-      px(20, 15, '#DC2626', 4, 2);
-      px(20, 14, '#FDE047', 4, 1);
-      px(21, 10, '#FFFFFF', 1, 3);
+      px(bx + 13, by + 6, '#DC2626', 4, 3);
+      px(bx + 13, by + 5, '#FDE047', 4, 1);
       break;
-    }
-    case 'bastion_shield': {
-      // Cobalt-and-granite guardian crest + chunky rune-carved tower shield!
-      px(bx + 3, by - 3, OUTLINE, 7, 4);
-      px(bx + 4, by - 2, '#E2E8F0', 5, 2);
-      px(bx + 5, by - 1, '#3B82F6', 3, 1);
-      px(bx + 13, by + 3, OUTLINE, 7, 9);
-      px(bx + 14, by + 4, '#CBD5E1', 5, 7);
-      px(bx + 15, by + 5, '#2563EB', 3, 5);
-      px(bx + 16, by + 6, '#67E8F9', 1, 3);
+    case 'bastion_shield':
+      px(bx + 3, by - 2, '#94A3B8', 7, 2);
+      px(bx + 13, by + 4, '#CBD5E1', 4, 6);
+      px(bx + 14, by + 5, '#2563EB', 2, 4);
       break;
-    }
-    case 'tesla': {
-      // Cute twin blue spark-bobbles on head + crackling yellow coil emitter!
-      px(bx + 3, by - 3, '#6366F1', 2, 3);
-      px(bx + 8, by - 3, '#6366F1', 2, 3);
-      px(bx + 3, by - 5, '#38BDF8', 2, 2);
-      px(bx + 8, by - 5, '#38BDF8', 2, 2);
+    case 'tesla':
+      px(bx + 3, by - 4, '#38BDF8', 2, 4);
+      px(bx + 8, by - 4, '#38BDF8', 2, 4);
       px(bx + 5, by - 4, '#FEF08A', 3, 1);
-      px(bx + 14, by + 4, OUTLINE, 5, 7);
-      px(bx + 15, by + 5, '#4F46E5', 3, 5);
-      px(bx + 15, by + 2, '#FEF08A', 3, 2);
       break;
-    }
-    case 'cowboy_desperado': {
-      // Wide-brim sheriff cowboy hat + gold star + red bandana + silver revolver!
-      px(bx - 1, by, '#78350F', 15, 2);
-      px(bx + 3, by - 3, '#92400E', 7, 3);
-      px(bx + 6, by - 2, '#FACC15', 2, 2);
+    case 'cowboy_desperado':
+      px(bx, by, '#78350F', 13, 1);
+      px(bx + 3, by - 2, '#92400E', 7, 2);
       px(bx + 3, by + 8, '#DC2626', 7, 2);
-      px(bx + 13, by + 6, '#94A3B8', 5, 2);
-      px(bx + 13, by + 8, '#78350F', 2, 2);
+      px(bx + 13, by + 6, '#94A3B8', 4, 2);
       break;
-    }
-    case 'surge_oracle': {
-      // Twin cyan-tipped ritual horns + dark circlet + glowing turquoise surge staff!
-      px(bx + 2, by - 4, '#0F172A', 2, 4);
-      px(bx + 9, by - 4, '#0F172A', 2, 4);
-      px(bx + 2, by - 6, '#22D3EE', 2, 2);
-      px(bx + 9, by - 6, '#22D3EE', 2, 2);
-      px(bx + 2, by, '#1E293B', 9, 2);
-      px(bx + 15, by, '#1E293B', 2, 12);
-      px(bx + 14, by - 3, '#06B6D4', 4, 4);
-      px(bx + 15, by - 2, '#FFFFFF', 2, 2);
+    case 'surge_oracle':
+      px(bx + 3, by - 4, '#22D3EE', 2, 4);
+      px(bx + 8, by - 4, '#22D3EE', 2, 4);
+      px(bx + 14, by + 3, '#06B6D4', 2, 7);
       break;
-    }
-    case 'viking_jarl': {
-      // Horned iron Viking helm + frost-rune bearded axe!
-      px(bx + 2, by - 3, '#64748B', 9, 4);
-      px(bx + 4, by - 2, '#94A3B8', 5, 2);
-      px(bx, by - 5, '#FEF3C7', 2, 3);
-      px(bx + 11, by - 5, '#FEF3C7', 2, 3);
-      px(bx + 13, by + 3, '#78350F', 2, 8);
-      px(bx + 14, by + 3, '#38BDF8', 4, 4);
-      px(bx + 15, by + 4, '#E0F2FE', 2, 2);
+    case 'viking_jarl':
+      px(bx + 2, by - 2, '#64748B', 9, 2);
+      px(bx + 1, by - 4, '#FEF3C7', 2, 2);
+      px(bx + 10, by - 4, '#FEF3C7', 2, 2);
+      px(bx + 14, by + 4, '#38BDF8', 3, 4);
       break;
-    }
-    case 'chrono': {
-      // Dapper pocket-watch top hat + floating teal hourglass!
-      px(bx + 2, by + 1, '#78350F', 9, 1);
-      px(bx + 4, by - 4, '#92400E', 5, 5);
-      px(bx + 4, by, '#FACC15', 5, 1);
-      px(bx + 5, by - 3, '#5EEAD4', 3, 2);
-      px(bx + 14, by + 5, '#FACC15', 4, 1);
-      px(bx + 15, by + 6, '#2DD4BF', 2, 3);
-      px(bx + 14, by + 9, '#FACC15', 4, 1);
+    case 'chrono':
+      px(bx + 2, by, '#78350F', 9, 1);
+      px(bx + 4, by - 3, '#92400E', 5, 3);
+      px(bx + 14, by + 5, '#2DD4BF', 3, 4);
       break;
-    }
-    case 'overclock_engie': {
-      // Yellow hard-hat + spinning blue dynamo coil beside the cute round chicken + wrench!
-      px(bx + 1, by, '#CA8A04', 11, 1);
-      px(bx + 2, by - 3, '#FACC15', 9, 3);
-      px(bx + 5, by - 2, '#0284C7', 3, 2);
-      px(3, 15, OUTLINE, 5, 8);
-      px(4, 16, '#0284C7', 3, 6);
-      px(4, 17, '#67E8F9', 3, 2);
-      px(bx + 14, by + 4, '#94A3B8', 2, 7);
-      px(bx + 13, by + 3, '#E2E8F0', 4, 2);
+    case 'overclock_engie':
+      px(bx + 2, by - 2, '#FACC15', 9, 3);
+      px(bx + 14, by + 4, '#CBD5E1', 2, 6);
       break;
-    }
-    case 'cyber_sniper': {
-      // Cute headset + forehead cyber-band + floating translucent green holo-terminal!
-      px(bx + 2, by - 2, '#334155', 9, 2);
-      px(bx + 1, by, '#10B981', 2, 3);
-      px(bx + 3, by + 1, '#064E3B', 7, 1);
+    case 'cyber_sniper':
+      px(bx + 3, by + 1, '#064E3B', 7, 2);
       px(bx + 5, by + 1, '#4ADE80', 4, 1);
-      px(bx + 14, by + 3, OUTLINE, 6, 6);
-      px(bx + 15, by + 4, '#065F46', 4, 4);
-      px(bx + 16, by + 5, '#4ADE80', 2, 2);
+      px(bx + 12, by + 7, '#10B981', 6, 2);
       break;
-    }
-    case 'plague_doctor': {
-      // Apothecary top-hat with emerald band + glowing emerald blight flask!
+    case 'plague_doctor':
       px(bx + 1, by, '#0F172A', 11, 1);
-      px(bx + 3, by - 4, '#1E293B', 7, 4);
-      px(bx + 3, by - 1, '#10B981', 7, 1);
-      px(bx + 13, by + 5, OUTLINE, 5, 5);
-      px(bx + 14, by + 6, '#10B981', 3, 3);
-      px(bx + 15, by + 4, '#6EE7B7', 2, 2);
+      px(bx + 3, by - 3, '#1E293B', 7, 3);
+      px(bx + 13, by + 6, '#10B981', 3, 4);
       break;
-    }
-    case 'aegis_mech': {
-      // Golden V-crest crown on the cute round pilot borb + heavy ion buster on open-top walker!
+    case 'aegis_mech':
       px(bx + 3, by - 1, '#2563EB', 7, 2);
-      px(bx + 1, by - 4, '#FACC15', 3, 2);
-      px(bx + 4, by - 3, '#FEF08A', 5, 2);
-      px(bx + 9, by - 4, '#FACC15', 3, 2);
-      px(bx + 6, by - 2, '#EF4444', 2, 2);
-      px(bx + 13, by + 6, OUTLINE, 8, 4);
-      px(bx + 14, by + 7, '#334155', 4, 2);
-      px(bx + 18, by + 7, '#FB7185', 2, 2);
+      px(bx + 2, by - 3, '#FACC15', 3, 2);
+      px(bx + 8, by - 3, '#FACC15', 3, 2);
+      px(bx + 13, by + 6, '#FB7185', 4, 2);
       break;
-    }
-    case 'pharaoh_ra': {
-      // Blue & gold Nemes headdress + golden Ankh solar scepter!
-      px(bx + 1, by - 3, '#2563EB', 11, 4);
+    case 'pharaoh_ra':
+      px(bx + 2, by - 2, '#2563EB', 9, 3);
+      px(bx + 2, by - 1, '#FACC15', 9, 1);
+      px(bx + 14, by + 3, '#FACC15', 3, 6);
+      break;
+    case 'samurai_shogun':
+      px(bx + 2, by - 1, '#DC2626', 9, 2);
+      px(bx + 5, by - 4, '#FACC15', 3, 3);
+      px(bx + 13, by + 6, '#E2E8F0', 5, 2);
+      break;
+    case 'storm_dj':
+      px(bx + 2, by - 2, '#22D3EE', 9, 2);
+      px(bx + 1, by, '#EC4899', 2, 3);
+      px(bx + 14, by + 4, '#38BDF8', 3, 3);
+      break;
+    case 'stand_hen':
+      px(bx + 2, by - 2, '#1E1B4B', 9, 3);
       px(bx + 2, by - 2, '#FACC15', 9, 1);
-      px(bx + 1, by, '#FACC15', 2, 4);
-      px(bx + 6, by - 5, '#EF4444', 2, 2);
-      px(bx + 15, by + 4, '#FACC15', 2, 7);
-      px(bx + 14, by + 1, '#FDE047', 4, 3);
-      px(bx + 15, by + 2, '#2563EB', 2, 1);
+      px(bx + 14, by + 3, '#C084FC', 2, 2);
       break;
-    }
-    case 'samurai_shogun': {
-      // Crimson samurai kabuto + golden crescent-moon crest + gleaming silver katana!
-      px(bx + 1, by, '#991B1B', 11, 2);
-      px(bx + 3, by - 2, '#DC2626', 7, 2);
-      px(bx + 4, by - 5, '#FACC15', 5, 3);
-      px(bx + 5, by - 4, '#FEF9C3', 3, 1);
-      px(bx + 13, by + 6, '#94A3B8', 6, 2);
-      px(bx + 14, by + 6, '#FFFFFF', 4, 1);
+    case 'paladin_crusader':
+      px(bx + 3, by - 2, '#CBD5E1', 7, 2);
+      px(bx + 5, by - 3, '#FACC15', 3, 3);
+      px(bx + 14, by + 3, '#FACC15', 3, 6);
       break;
-    }
-    case 'storm_dj': {
-      // Neon cyan headphones + glowing turntable deck beside the cute round DJ borb!
-      px(bx + 2, by - 3, '#22D3EE', 9, 2);
-      px(bx + 1, by, '#EC4899', 3, 4);
-      px(bx + 13, by + 6, OUTLINE, 8, 5);
-      px(bx + 14, by + 7, '#1E1B4B', 6, 3);
-      px(bx + 15, by + 7, '#38BDF8', 4, 2);
-      px(bx + 16, by + 2, '#FDE047', 2, 2);
+    case 'necro_lich':
+      px(bx + 3, by - 3, '#F8FAFC', 7, 3);
+      px(bx + 5, by - 2, '#10B981', 3, 1);
+      px(bx + 14, by + 4, '#6EE7B7', 3, 4);
       break;
-    }
-    case 'stand_hen': {
-      // Dark-indigo Crusader cap + gold emblem + floating purple/gold astral sparkles!
-      px(bx + 2, by - 2, '#1E1B4B', 8, 4);
-      px(bx + 3, by + 1, '#312E81', 9, 1);
-      px(bx + 2, by - 2, '#FACC15', 8, 1);
-      px(bx + 7, by - 1, '#FACC15', 2, 2);
-      px(bx + 2, by + 7, '#4C1D95', 5, 2);
-      px(3, 5, '#C084FC', 2, 2);
-      px(4, 4, '#FEF08A', 1, 1);
-      px(24, 4, '#A855F7', 2, 2);
-      px(25, 3, '#22D3EE', 1, 1);
+    case 'oni_warlord':
+      px(bx + 3, by - 4, '#FACC15', 2, 4);
+      px(bx + 8, by - 4, '#FACC15', 2, 4);
+      px(bx + 14, by + 3, '#475569', 3, 7);
       break;
-    }
-    case 'paladin_crusader': {
-      // Silver templar crest with gold cross + sanctified golden warhammer!
-      px(bx + 2, by - 3, '#CBD5E1', 9, 4);
-      px(bx + 5, by - 3, '#F59E0B', 3, 4);
-      px(bx + 4, by - 2, '#FACC15', 5, 1);
-      px(bx + 15, by + 4, '#92400E', 2, 7);
-      px(bx + 13, by + 1, OUTLINE, 6, 4);
-      px(bx + 14, by + 2, '#FACC15', 4, 2);
+    case 'valkyrie':
+      px(bx + 3, by - 1, '#F59E0B', 7, 2);
+      px(bx + 2, by - 3, '#FFFFFF', 2, 2);
+      px(bx + 9, by - 3, '#FFFFFF', 2, 2);
+      px(bx + 14, by + 2, '#7DD3FC', 2, 8);
       break;
-    }
-    case 'necro_lich': {
-      // Bone crown with emerald gems + floating emerald soul-lantern!
-      px(bx + 2, by - 3, OUTLINE, 9, 4);
-      px(bx + 3, by - 2, '#F8FAFC', 7, 3);
-      px(bx + 4, by - 1, '#10B981', 2, 1);
-      px(bx + 8, by - 1, '#10B981', 2, 1);
-      px(bx + 14, by + 1, '#059669', 4, 5);
-      px(bx + 15, by + 2, '#6EE7B7', 2, 3);
-      px(bx + 15, by, '#FFFFFF', 1, 2);
+    case 'idol_diva':
+      px(bx + 2, by - 2, '#EC4899', 3, 2);
+      px(bx + 8, by - 2, '#EC4899', 3, 2);
+      px(bx + 5, by - 3, '#FACC15', 3, 2);
+      px(bx + 13, by + 5, '#F472B6', 3, 4);
       break;
-    }
-    case 'oni_warlord': {
-      // Plump crimson King-Borb with fluffy white mane + twin golden Oni horns + spiked Kanabo!
-      px(bx + 3, by - 2, '#F8FAFC', 11, 2);
-      px(bx + 4, by - 6, '#FACC15', 3, 5);
-      px(bx + 10, by - 6, '#FACC15', 3, 5);
-      px(bx + 17, by + 1, OUTLINE, 5, 12);
-      px(bx + 18, by + 2, '#475569', 3, 10);
-      px(bx + 21, by + 3, '#FACC15', 1, 2);
-      px(bx + 21, by + 7, '#FACC15', 1, 2);
+    case 'tengu_shadow':
+      px(bx + 3, by - 3, '#EF4444', 7, 3);
+      px(bx + 13, by + 6, '#DC2626', 5, 2);
       break;
-    }
-    case 'valkyrie': {
-      // Winged golden Valkyrie circlet + sparkling star-spear!
-      px(bx + 3, by, '#F59E0B', 7, 2);
-      px(bx + 5, by - 1, '#38BDF8', 3, 2);
-      px(bx + 1, by - 3, '#FFFFFF', 3, 3);
-      px(bx + 9, by - 3, '#FFFFFF', 3, 3);
-      px(bx + 15, by + 1, '#D97706', 2, 11);
-      px(bx + 14, by - 2, '#7DD3FC', 4, 4);
-      px(bx + 15, by - 1, '#FFFFFF', 2, 2);
-      break;
-    }
-    case 'idol_diva': {
-      // Twin pink idol ribbons + starlight tiara + golden mic + floating music notes!
-      px(bx + 1, by - 3, '#EC4899', 3, 3);
-      px(bx + 9, by - 3, '#EC4899', 3, 3);
-      px(bx + 4, by - 4, '#FACC15', 5, 2);
-      px(bx + 6, by - 4, '#FFFFFF', 1, 1);
-      px(bx + 14, by + 6, '#CA8A04', 2, 4);
-      px(bx + 13, by + 4, '#F472B6', 4, 2);
-      px(23, 3, '#38BDF8', 2, 3);
-      px(24, 2, '#FEF08A', 2, 1);
-      break;
-    }
-    case 'tengu_shadow': {
-      // Dark tengu war-crest + golden emblem + blazing crimson katana!
-      px(bx + 2, by - 2, '#0F172A', 9, 3);
-      px(bx + 4, by - 4, '#EF4444', 5, 2);
-      px(bx + 5, by - 1, '#FACC15', 3, 1);
-      px(bx + 13, by + 6, '#DC2626', 6, 2);
-      px(bx + 14, by + 6, '#FCA5A5', 4, 1);
-      break;
-    }
-    case 'astral_astrologer': {
-      // Tall indigo stargazer wizard hat + floating golden star-comet orb!
-      px(bx + 1, by, '#312E81', 11, 1);
+    case 'astral_astrologer':
       px(bx + 3, by - 4, '#4338CA', 7, 4);
-      px(bx + 5, by - 7, '#6366F1', 4, 3);
       px(bx + 5, by - 3, '#FDE047', 2, 2);
-      px(bx + 15, by + 3, '#FDE047', 4, 4);
-      px(bx + 16, by + 4, '#FFFFFF', 2, 2);
+      px(bx + 14, by + 4, '#FDE047', 3, 3);
       break;
-    }
-    case 'star_dread': {
-      // Cute starfleet captain cap + twin tiny pet UFO drones hovering beside!
+    case 'star_dread':
       px(bx + 2, by - 2, '#1E293B', 9, 3);
-      px(bx + 2, by, '#FACC15', 10, 1);
-      px(bx + 6, by - 2, '#FB7185', 2, 2);
-      px(2, 6, '#94A3B8', 5, 2);
-      px(3, 5, '#38BDF8', 3, 1);
-      px(26, 5, '#94A3B8', 5, 2);
-      px(27, 4, '#F43F5E', 3, 1);
+      px(bx + 2, by, '#FACC15', 9, 1);
+      px(bx + 13, by + 3, '#38BDF8', 4, 2);
       break;
-    }
-    case 'leviathan_kraken': {
-      // Bioluminescent sea-king crown + gleaming three-pronged abyssal trident!
-      px(bx + 2, by - 3, '#0F766E', 9, 3);
-      px(bx + 3, by - 5, '#22D3EE', 2, 2);
-      px(bx + 6, by - 6, '#67E8F9', 2, 3);
-      px(bx + 9, by - 5, '#22D3EE', 2, 2);
-      px(bx + 15, by + 2, '#0EA5E9', 2, 10);
-      px(bx + 13, by - 1, '#22D3EE', 6, 4);
-      px(bx + 14, by - 1, '#0F172A', 1, 2);
-      px(bx + 17, by - 1, '#0F172A', 1, 2);
+    case 'leviathan_kraken':
+      px(bx + 3, by - 3, '#0F766E', 7, 3);
+      px(bx + 5, by - 5, '#22D3EE', 3, 2);
+      px(bx + 14, by + 2, '#22D3EE', 3, 8);
       break;
-    }
-    case 'abyss_wyrm': {
-      // Swept cyan-tipped dragon horns + glowing cyan dragon orb!
-      px(bx + 1, by - 4, '#0F172A', 3, 4);
-      px(bx + 9, by - 4, '#0F172A', 3, 4);
-      px(bx + 1, by - 6, '#22D3EE', 2, 2);
-      px(bx + 10, by - 6, '#22D3EE', 2, 2);
-      px(bx + 14, by + 4, '#22D3EE', 5, 5);
-      px(bx + 15, by + 5, '#FFFFFF', 3, 3);
+    case 'abyss_wyrm':
+      px(bx + 2, by - 4, '#22D3EE', 2, 4);
+      px(bx + 9, by - 4, '#22D3EE', 2, 4);
+      px(bx + 14, by + 5, '#22D3EE', 3, 3);
       break;
-    }
-    case 'quasar': {
-      // Pastel pink-and-cyan starry halo + shooting star!
-      px(bx + 3, by - 4, '#22D3EE', 7, 1);
-      px(bx + 2, by - 3, '#F472B6', 9, 1);
-      px(bx + 5, by - 6, '#FFFFFF', 3, 2);
-      px(bx + 15, by + 2, '#F472B6', 4, 4);
-      px(bx + 16, by + 3, '#FFFFFF', 2, 2);
+    case 'quasar':
+      px(bx + 3, by - 4, '#F472B6', 7, 1);
+      px(bx + 4, by - 5, '#22D3EE', 5, 1);
+      px(bx + 14, by + 4, '#F472B6', 3, 3);
       break;
-    }
-    case 'archangel_seraph': {
-      // Floating golden halo ring + blazing celestial spear!
-      px(bx + 3, by - 5, '#F59E0B', 7, 2);
-      px(bx + 4, by - 5, '#FEF08A', 5, 1);
-      px(bx + 15, by, '#FACC15', 2, 12);
-      px(bx + 14, by - 3, '#FFFFFF', 4, 4);
+    case 'archangel_seraph':
+      px(bx + 3, by - 4, '#FEF08A', 7, 2);
+      px(bx + 14, by + 2, '#FACC15', 2, 8);
       break;
-    }
-    case 'chronos_empress': {
-      // Sapphire-and-gold diadem + golden time-spear!
+    case 'chronos_empress':
       px(bx + 3, by - 3, '#FEF08A', 7, 3);
-      px(bx + 5, by - 3, '#38BDF8', 3, 2);
-      px(bx + 15, by, '#CA8A04', 2, 12);
-      px(bx + 14, by - 3, '#FEF08A', 4, 4);
+      px(bx + 5, by - 2, '#38BDF8', 3, 1);
+      px(bx + 14, by + 2, '#CA8A04', 2, 8);
       break;
-    }
-    case 'omega_god': {
-      // Radiant floating golden halo + hovering Sacred Golden Egg!
-      px(bx + 2, by - 5, '#FEF08A', 9, 2);
-      px(bx + 4, by - 5, '#FFFFFF', 5, 1);
-      px(bx + 14, by + 2, OUTLINE, 6, 7);
-      px(bx + 15, by + 3, '#FACC15', 4, 5);
-      px(bx + 16, by + 4, '#FFFFFF', 2, 2);
+    case 'omega_god':
+      px(bx + 3, by - 4, '#FFFFFF', 7, 2);
+      px(bx + 14, by + 4, '#FACC15', 3, 4);
       break;
-    }
-    case 'mech_zilla': {
-      // Cute crystal kaiju crown tuft + glowing cyan atomic sphere!
-      px(bx + 4, by - 3, '#0F172A', 9, 3);
-      px(bx + 5, by - 5, '#22D3EE', 3, 3);
-      px(bx + 9, by - 6, '#67E8F9', 3, 4);
-      px(bx + 18, by + 4, OUTLINE, 6, 6);
-      px(bx + 19, by + 5, '#0284C7', 4, 4);
-      px(bx + 20, by + 6, '#FFFFFF', 2, 2);
+    case 'mech_zilla':
+      px(bx + 4, by - 4, '#22D3EE', 5, 4);
+      px(bx + 14, by + 5, '#67E8F9', 3, 3);
       break;
-    }
-    case 'gaia_creator': {
-      // Emerald crystal antlers + pink/gold flower crown + floating rainbow prism!
-      px(bx + 2, by - 5, '#16A34A', 3, 5);
-      px(bx + 12, by - 5, '#16A34A', 3, 5);
-      px(bx + 5, by - 3, '#F472B6', 3, 3);
-      px(bx + 9, by - 3, '#FACC15', 3, 3);
-      px(bx + 18, by + 3, '#F43F5E', 6, 6);
-      px(bx + 19, by + 4, '#38BDF8', 4, 4);
-      px(bx + 20, by + 5, '#FEF08A', 2, 2);
+    case 'gaia_creator':
+      px(bx + 2, by - 3, '#16A34A', 2, 3);
+      px(bx + 9, by - 3, '#16A34A', 2, 3);
+      px(bx + 5, by - 3, '#F472B6', 3, 2);
+      px(bx + 14, by + 5, '#4ADE80', 3, 3);
       break;
-    }
-    case 'void_singularity': {
-      // Front arc of tilted cosmic ring + dark-star crown + mini black hole!
-      px(4, by + 9, '#F472B6', 29, 2);
-      px(8, by + 10, '#22D3EE', 21, 1);
-      px(bx + 4, by - 4, '#EC4899', 9, 3);
-      px(bx + 6, by - 6, '#22D3EE', 5, 2);
-      px(bx + 18, by + 4, '#F472B6', 6, 6);
-      px(bx + 19, by + 5, '#090D16', 4, 4);
+    case 'void_singularity':
+      px(bx + 3, by - 3, '#EC4899', 7, 2);
+      px(bx + 14, by + 4, '#A855F7', 4, 4);
+      px(bx + 15, by + 5, '#090D16', 2, 2);
       break;
-    }
-    case 'malevolent_chicken': {
-      // Spiky salmon-pink Sukuna hair (sharp jagged anime spikes + dark undercut!)
-      px(bx + 2, by, OUTLINE, 13, 2);
-      px(bx + 3, by + 1, '#1E1B4B', 11, 1);
-      // 5 distinct sharp spiky pink tufts (left sweep, left-mid peak, tall center spike, right-mid peak, front bang spike)
-      // Outlines for each pointed spike
-      px(bx, by - 4, OUTLINE, 4, 4);
-      px(bx - 1, by - 5, OUTLINE, 2, 2);
-      px(bx + 3, by - 6, OUTLINE, 4, 6);
-      px(bx + 4, by - 7, OUTLINE, 2, 2);
-      px(bx + 7, by - 7, OUTLINE, 4, 7);
-      px(bx + 8, by - 9, OUTLINE, 2, 3);
-      px(bx + 11, by - 6, OUTLINE, 4, 6);
-      px(bx + 12, by - 8, OUTLINE, 2, 3);
-      px(bx + 14, by - 4, OUTLINE, 4, 4);
-      px(bx + 16, by - 5, OUTLINE, 2, 2);
-      // Vibrant Sukuna pink fill & bright rose-pink spike tips
-      px(bx, by - 4, '#F43F5E', 2, 1);
-      px(bx + 1, by - 3, '#FB7185', 3, 3);
-      px(bx + 4, by - 6, '#FDA4AF', 1, 2);
-      px(bx + 4, by - 4, '#FB7185', 3, 4);
-      px(bx + 8, by - 8, '#FDA4AF', 1, 3);
-      px(bx + 8, by - 5, '#FB7185', 2, 5);
-      px(bx + 7, by - 3, '#F43F5E', 1, 3);
-      px(bx + 12, by - 7, '#FDA4AF', 1, 2);
-      px(bx + 11, by - 5, '#FB7185', 3, 5);
-      px(bx + 15, by - 4, '#FDA4AF', 2, 1);
-      px(bx + 14, by - 3, '#F43F5E', 3, 3);
-      // Forehead, cheek & wing black Sukuna curse markings
-      px(bx + 9, by + 2, OUTLINE, 5, 1);
-      px(bx + 11, by + 3, OUTLINE, 1, 1);
-      px(bx + 5, by + 4, OUTLINE, 4, 1);
-      px(bx + 4, by + 6, OUTLINE, 4, 1);
-      px(bx + 2, wingY + 1, OUTLINE, 4, 1);
-      px(bx + 2, wingY + 3, OUTLINE, 4, 1);
-      // Iconic lower slitted crimson Sukuna eye beneath main eye!
-      px(bx + 11, by + 9, OUTLINE, 4, 1);
-      px(bx + 12, by + 9, '#EF4444', 2, 1);
-      // Dark-collared kimono overlap & crimson obi sash
-      px(bx + 5, by + 10, '#1E293B', 8, 2);
-      px(bx + 8, by + 10, '#FFF1F2', 2, 1);
-      px(bx + 4, by + 12, '#991B1B', 10, 1);
-      px(bx + 6, by + 12, '#E11D48', 6, 1);
-      // Curved crescent Dismantle shockwave slash hovering out front!
-      px(bx + 19, by, OUTLINE, 3, 3);
-      px(bx + 21, by + 2, OUTLINE, 3, 3);
-      px(bx + 22, by + 4, OUTLINE, 3, 4);
-      px(bx + 21, by + 7, OUTLINE, 3, 3);
-      px(bx + 19, by + 9, OUTLINE, 3, 3);
-      px(bx + 20, by + 1, '#E11D48', 2, 2);
-      px(bx + 22, by + 3, '#E11D48', 2, 5);
-      px(bx + 20, by + 9, '#E11D48', 2, 2);
-      px(bx + 20, by + 1, '#FFFFFF', 1, 1);
-      px(bx + 23, by + 4, '#FFFFFF', 1, 4);
-      px(bx + 20, by + 10, '#FFFFFF', 1, 1);
-      if (attackFrame) {
-        // Cross-Dismantle flash on attack!
-        px(bx + 19, by + 5, OUTLINE, 7, 3);
-        px(bx + 19, by + 6, '#E11D48', 7, 1);
-        px(bx + 20, by + 5, '#FFFFFF', 5, 1);
-      }
+    case 'malevolent_chicken':
+      px(bx + 2, by - 3, '#FB7185', 9, 3);
+      px(bx + 5, by - 5, '#F43F5E', 3, 2);
+      px(bx + 4, by + 2, OUTLINE, 4, 1);
+      px(bx + 3, by + 8, '#991B1B', 7, 1);
+      px(bx + 14, by + 3, '#E11D48', 2, 6);
       break;
-    }
-    case 'limitless_chicken': {
-      // Tall gravity-defying spiky snow-white Gojo hair sweeping straight up!
-      px(bx, by - 5, OUTLINE, 4, 6);
-      px(bx - 1, by - 6, OUTLINE, 2, 2);
-      px(bx + 3, by - 8, OUTLINE, 4, 9);
-      px(bx + 4, by - 9, OUTLINE, 2, 2);
-      px(bx + 7, by - 9, OUTLINE, 4, 10);
-      px(bx + 8, by - 11, OUTLINE, 2, 3);
-      px(bx + 11, by - 8, OUTLINE, 4, 9);
-      px(bx + 12, by - 9, OUTLINE, 2, 2);
-      px(bx + 14, by - 5, OUTLINE, 4, 6);
-      px(bx + 16, by - 6, OUTLINE, 2, 2);
-      // Pure snow-white spikes with subtle icy Six-Eyes silver-blue shading
-      px(bx, by - 5, '#FFFFFF', 2, 1);
-      px(bx + 1, by - 4, '#F1F5F9', 3, 5);
-      px(bx + 4, by - 8, '#FFFFFF', 2, 8);
-      px(bx + 6, by - 5, '#BAE6FD', 1, 5);
-      px(bx + 8, by - 10, '#FFFFFF', 2, 10);
-      px(bx + 7, by - 6, '#E0F2FE', 1, 6);
-      px(bx + 12, by - 8, '#FFFFFF', 2, 8);
-      px(bx + 11, by - 5, '#BAE6FD', 1, 5);
-      px(bx + 15, by - 5, '#FFFFFF', 2, 1);
-      px(bx + 14, by - 4, '#E0F2FE', 3, 5);
-
-      // Dark navy Jujutsu High high-collar uniform jacket + golden swirl button!
-      px(bx + 1, wingY, OUTLINE, 6, 5);
-      px(bx + 2, wingY + 1, '#1E293B', 4, 3);
-      px(bx + 2, by + 9, '#0F172A', 13, 4);
-      px(bx + 4, by + 13, '#0F172A', 9, 1);
-      px(bx + 4, by + 9, '#1E293B', 10, 3);
-      px(bx + 12, by + 10, '#FACC15', 2, 2);
-
-      // Heavy Azure-Infused Limitless Cursed Fist out front (+ Black-Flash sparks on attack!)
-      const fx = bx + (attackFrame ? 20 : 18);
-      const fy = by + 2;
-      px(fx, fy, OUTLINE, 7, 7);
-      px(fx + 1, fy + 1, '#0284C7', 5, 5);
-      px(fx + 2, fy + 1, '#38BDF8', 4, 4);
-      px(fx + 4, fy + 2, '#FFFFFF', 2, 2);
-      if (attackFrame) {
-        px(fx - 2, fy - 1, '#E11D48', 3, 2);
-        px(fx + 2, fy + 7, '#E11D48', 4, 2);
-        px(fx + 6, fy + 2, '#FFFFFF', 2, 3);
-      }
+    case 'limitless_chicken':
+      px(bx + 2, by - 4, '#FFFFFF', 9, 4);
+      px(bx + 5, by - 6, '#E0F2FE', 3, 2);
+      px(bx + 2, by + 8, '#0F172A', 9, 2);
+      px(bx + 14, by + 5, '#38BDF8', 3, 3);
       break;
-    }
-    case 'golden_deity': {
-      // Royal winged sun-crown + ruby jewel + divine golden scepter!
-      px(bx + 3, by - 4, OUTLINE, 11, 4);
-      px(bx + 4, by - 3, '#FACC15', 9, 3);
-      px(bx + 7, by - 3, '#F43F5E', 3, 2);
-      px(bx + 2, by - 6, '#FFFFFF', 13, 1);
-      px(bx + 18, by + 1, OUTLINE, 5, 11);
-      px(bx + 19, by + 2, '#EC4899', 3, 3);
-      px(bx + 19, by + 5, '#FACC15', 3, 6);
+    case 'golden_deity':
+      px(bx + 3, by - 3, '#FACC15', 7, 3);
+      px(bx + 5, by - 3, '#F43F5E', 3, 1);
+      px(bx + 14, by + 3, '#FACC15', 2, 7);
       break;
-    }
-    case 'solar_emperor': {
-      // 5-rayed golden Sol Invictus crown + captive miniature blazing sun!
-      px(bx + 3, by - 3, '#EA580C', 11, 3);
-      px(bx + 4, by - 6, '#FACC15', 2, 4);
-      px(bx + 7, by - 7, '#FEF08A', 3, 5);
-      px(bx + 11, by - 6, '#FACC15', 2, 4);
-      px(bx + 18, by + 3, '#EA580C', 7, 7);
-      px(bx + 19, by + 4, '#FDE047', 5, 5);
-      px(bx + 20, by + 5, '#FFFFFF', 3, 3);
+    case 'solar_emperor':
+      px(bx + 3, by - 4, '#EA580C', 7, 4);
+      px(bx + 5, by - 5, '#FEF08A', 3, 3);
+      px(bx + 14, by + 4, '#FDE047', 3, 3);
       break;
-    }
-    case 'eternity_weaver': {
-      // Prismatic continuum horns + twin dimensional rift crescent blades!
-      px(bx + 3, by - 5, '#22D3EE', 3, 5);
-      px(bx + 11, by - 5, '#E879F9', 3, 5);
-      px(bx + 7, by - 4, '#FFFFFF', 3, 2);
-      px(bx + 18, by + 1, OUTLINE, 5, 11);
-      px(bx + 19, by + 2, '#A855F7', 3, 9);
-      px(bx + 20, by + 1, '#22D3EE', 3, 4);
-      px(bx + 20, by + 8, '#F472B6', 3, 4);
+    case 'eternity_weaver':
+      px(bx + 3, by - 4, '#22D3EE', 2, 4);
+      px(bx + 8, by - 4, '#E879F9', 2, 4);
+      px(bx + 14, by + 3, '#A855F7', 2, 7);
       break;
-    }
-    case 'complete_cluck': {
-      // Sovereign Twin-Gem Crown + Forged Prismatic Infinity Greatsword!
-      px(bx + 3, by - 4, OUTLINE, 11, 4);
-      px(bx + 4, by - 3, '#FACC15', 9, 3);
-      px(bx + 5, by - 5, '#2DD4BF', 3, 2);
-      px(bx + 9, by - 5, '#E879F9', 3, 2);
-      px(bx + 8, by - 6, '#FFFFFF', 1, 2);
-      // Forged Sovereign Infinity Greatsword held beside the chubby King-Borb!
-      px(bx + 17, by + 10, '#FACC15', 7, 2);
-      px(bx + 18, by, OUTLINE, 5, 11);
-      px(bx + 19, by + 1, '#2DD4BF', 3, 3);
-      px(bx + 19, by + 4, '#38BDF8', 3, 3);
-      px(bx + 19, by + 7, '#E879F9', 3, 3);
-      px(bx + 20, by + 1, '#FFFFFF', 1, 8);
+    case 'complete_cluck':
+      px(bx + 3, by - 3, '#FACC15', 7, 3);
+      px(bx + 4, by - 4, '#2DD4BF', 2, 2);
+      px(bx + 7, by - 4, '#E879F9', 2, 2);
+      px(bx + 14, by + 2, '#2DD4BF', 2, 8);
+      px(bx + 15, by + 3, '#FFFFFF', 1, 6);
       break;
-    }
   }
 
-  // ==================== 8. PROTECTED KAWAII FACE (SPARKLE EYE + ROSY BLUSH + CHIRP BEAK!) ====================
-  // Drawn LAST so every single Chicken unit always keeps Brawler Bantam's round, cute kawaii expression!
-  if (borb === 'petite') {
-    px(bx + 7, by + 2, OUTLINE, 2, 3);
-    px(bx + 7, by + 2, '#FFFFFF', 1, 1);
-    px(bx + 8, by + 4, '#64748B', 1, 1);
-
-    px(bx + 5, by + 5, '#FB7185', 2, 1);
-    px(bx + 5, by + 5, '#FDA4AF', 1, 1);
-
-    px(bx + 10, by + 3, OUTLINE, 3, 2);
-    px(bx + 10, by + 3, '#FDE047', 2, 1);
-    px(bx + 10, by + 4, '#F97316', 2, 1);
+  // 5. Shared Crisp Chicken Face (Eye / Blindfold + Blush + Beak)
+  if (typeId === 'limitless_chicken') {
+    px(bx + 2, by + 3, '#1E293B', 10, 2);
     if (attackFrame) {
-      px(bx + 10, by + 5, '#FB7185', 2, 1);
+      px(bx + 9, by + 4, '#38BDF8', 2, 1);
     }
-  } else if (borb === 'classic') {
+  } else {
     px(bx + 9, by + 3, OUTLINE, 2, 3);
     px(bx + 9, by + 3, '#FFFFFF', 1, 1);
     px(bx + 10, by + 5, '#64748B', 1, 1);
-
-    px(bx + 7, by + 6, '#FB7185', 2, 1);
-    px(bx + 7, by + 6, '#FDA4AF', 1, 1);
-
-    px(bx + 12, by + 4, OUTLINE, 3, 2);
-    px(bx + 12, by + 4, '#FDE047', 2, 1);
-    px(bx + 12, by + 5, '#F97316', 2, 1);
-    if (attackFrame) {
-      px(bx + 12, by + 6, '#FB7185', 2, 1);
+    if (typeId === 'malevolent_chicken') {
+      px(bx + 9, by + 7, '#EF4444', 2, 1);
     }
-  } else if (typeId === 'limitless_chicken') {
-    // Gojo's iconic pitch-black blindfold + glowing radiant Six-Eyes cyan gleam!
-    if (attackFrame) {
-      // Blindfold pushed slightly up, revealing blazing Six-Eyes!
-      px(bx + 2, by + 2, OUTLINE, 14, 2);
-      px(bx + 3, by + 2, '#1E293B', 12, 1);
-      px(bx + 11, by + 4, '#0284C7', 4, 4);
-      px(bx + 12, by + 4, '#38BDF8', 2, 4);
-      px(bx + 12, by + 4, '#FFFFFF', 1, 2);
-      px(bx + 13, by + 6, '#BAE6FD', 1, 1);
-    } else {
-      // Sleek black blindfold band across face with subtle Six-Eyes azure glow underneath!
-      px(bx + 2, by + 3, OUTLINE, 14, 4);
-      px(bx + 3, by + 4, '#1E293B', 12, 2);
-      px(bx + 11, by + 6, '#38BDF8', 3, 1);
-      px(bx + 12, by + 6, '#FFFFFF', 1, 1);
-    }
-    px(bx + 9, by + 8, '#FB7185', 3, 1);
-    px(bx + 9, by + 8, '#FDA4AF', 2, 1);
-    px(bx + 16, by + 6, OUTLINE, 4, 2);
-    px(bx + 16, by + 6, '#FDE047', 3, 1);
-    px(bx + 16, by + 7, '#F97316', 3, 1);
-    if (attackFrame) {
-      px(bx + 16, by + 8, '#FB7185', 2, 1);
-    }
-  } else {
-    px(bx + 12, by + 4, OUTLINE, 2, 4);
-    px(bx + 12, by + 4, '#FFFFFF', 1, 2);
-    px(bx + 13, by + 7, '#64748B', 1, 1);
+  }
 
-    px(bx + 9, by + 8, '#FB7185', 3, 1);
-    px(bx + 9, by + 8, '#FDA4AF', 2, 1);
+  px(bx + 7, by + 6, '#FB7185', 2, 1);
+  px(bx + 7, by + 6, '#FDA4AF', 1, 1);
 
-    px(bx + 16, by + 6, OUTLINE, 4, 2);
-    px(bx + 16, by + 6, '#FDE047', 3, 1);
-    px(bx + 16, by + 7, '#F97316', 3, 1);
-    if (attackFrame) {
-      px(bx + 16, by + 8, '#FB7185', 2, 1);
-    }
+  px(bx + 12, by + 4, OUTLINE, 3, 2);
+  px(bx + 12, by + 4, '#FDE047', 2, 1);
+  px(bx + 12, by + 5, '#F97316', 2, 1);
+  if (attackFrame) {
+    px(bx + 12, by + 6, '#FB7185', 2, 1);
   }
 
   return c;
 }
 
-// ==================== 3. ENEMY PIXEL SPRITES (10 BUGS + 9 GIANT FOXES) ====================
+// ==================== 3. UNIFIED ENEMY PIXEL SPRITES (10 BUGS + 9 FOXES) ====================
 export interface EnemySpriteSet {
   frames: [HTMLCanvasElement, HTMLCanvasElement];
   flashFrames: [HTMLCanvasElement, HTMLCanvasElement];
@@ -2111,282 +1253,138 @@ export interface EnemySpriteSet {
 function buildBugSprite(typeId: EnemyTypeId, frameIdx: 0 | 1): HTMLCanvasElement {
   const legShift = frameIdx === 0 ? 0 : 1;
 
-  if (typeId === 'ant' || typeId === 'aphid') {
-    const c1 = typeId === 'ant' ? '#EF4444' : '#3B82F6';
-    const c2 = typeId === 'ant' ? '#991B1B' : '#1D4ED8';
-    const hi = typeId === 'ant' ? '#FCA5A5' : '#93C5FD';
-    return compileGridSprite(
-      [
-        legShift ? '..O..O..O...' : '.O..O..O....',
-        '..OOOOOOOO..',
-        '.O1121111HO.',
-        '.O1121111EO.',
-        '..OOOOOOOO..',
-        legShift ? '.O..O..O....' : '..O..O..O...',
-      ],
-      { O: OUTLINE, '1': c1, '2': c2, H: hi, E: '#FFFFFF' }
-    );
-  }
-
-  if (typeId === 'ladybug') {
-    return compileGridSprite(
-      [
-        legShift ? '..O..O..O...' : '.O..O..O....',
-        '..OOOOOOO...',
-        '.ORRRRRROO..',
-        'ORROORRRWW0.'.replace('0', 'O'),
-        'ORRRRRRRWEO.',
-        'ORROORRRRRO.',
-        '.ORRRRRROO..',
-        '..OOOOOOO...',
-        legShift ? '.O..O..O....' : '..O..O..O...',
-      ],
-      { O: OUTLINE, R: '#F43F5E', W: '#F8FAFC', E: '#181425' }
-    );
-  }
-
-  if (typeId === 'hornet') {
-    const wingRow = frameIdx === 0 ? '...OOWWOO...' : '..OOWWWWOO..';
-    return compileGridSprite(
-      [
-        wingRow,
-        '....OWWO....',
-        '.OOOOOOOOOO.',
-        'OOYYBBYYBYYO',
-        '..YYBBYYBYEO',
-        '.OOOOOOOOOO.',
-        '....OOOO....',
-      ],
-      { O: OUTLINE, Y: '#FACC15', B: '#1C1917', W: '#E0F2FE', E: '#EF4444' }
-    );
-  }
-
-  if (typeId === 'camo_moth') {
-    const wingTop = frameIdx === 0 ? '.OOOO..OOOO.' : '..OOOOOOOO..';
-    return compileGridSprite(
-      [
-        wingTop,
-        'OIPPIOOPPIPO',
-        'OIPPPPPPPPIO',
-        '.OOOOPPOOOO.',
-        '..OIPPPPIO..',
-        '...OOOOOO...',
-      ],
-      { O: OUTLINE, P: '#6366F1', I: '#A5B4FC' }
-    );
-  }
-
-  if (typeId === 'beetle') {
-    return compileGridSprite(
-      [
-        legShift ? '..O..OO..O....' : '.O..OO..O.....',
-        '..OOOOOOOOOO..',
-        '.OSSSSSSSSOO..',
-        'OSSDSSSSSSSOOO',
-        'OSSDDSSSSSS..O',
-        'OSSDSSSSSSSOOO',
-        '.OSSSSSSSSOO..',
-        '..OOOOOOOOOO..',
-        legShift ? '.O..OO..O.....' : '..O..OO..O....',
-      ],
-      { O: OUTLINE, S: '#64748B', D: '#CBD5E1' }
-    );
-  }
-
-  if (typeId === 'firefly_wisp') {
-    const wingRow = frameIdx === 0 ? '..OOWWOOWWOO..' : '...OOWWWWOO...';
+  // Flying Bugs share a clean compact winged-bug model with unique body colors!
+  if (typeId === 'hornet' || typeId === 'camo_moth' || typeId === 'firefly_wisp') {
+    const wingRow = frameIdx === 0 ? '..OOWW..WWOO..' : '...OOWWWWOO...';
+    const body =
+      typeId === 'hornet' ? '#FACC15' : typeId === 'camo_moth' ? '#6366F1' : '#F97316';
+    const stripe =
+      typeId === 'hornet' ? '#1C1917' : typeId === 'camo_moth' ? '#A5B4FC' : '#FEF08A';
+    const wing = typeId === 'camo_moth' ? '#C7D2FE' : '#E0F2FE';
     return compileGridSprite(
       [
         wingRow,
         '....OOWWOO....',
-        '.OOOOOOOOOOOO.',
-        'OYYYYFFFFDDDEO',
-        'OHHHYFFFFDDDEO',
-        '.OOOOOOOOOOOO.',
-        '..............',
+        '..OOOOOOOOOO..',
+        '.O112211221EO.',
+        '.O1122112211O.',
+        '..OOOOOOOOOO..',
       ],
-      { O: OUTLINE, Y: '#FACC15', H: '#FFFFFF', F: '#F97316', D: '#7C2D12', W: '#FEF9C3', E: '#38BDF8' }
+      { O: OUTLINE, '1': body, '2': stripe, W: wing, E: '#FFFFFF' }
     );
   }
 
-  if (typeId === 'scorpion') {
-    const tailTip = frameIdx === 0 ? '.ORRO.........' : '..ORRO........';
-    return compileGridSprite(
-      [
-        tailTip,
-        '.OPPPO........',
-        '..OPPOOOOOOO..',
-        '..OPPPPPPPPPOO',
-        '..OPPDDPPPPPRR',
-        '..OPPPPPPPPPOO',
-        '..OOOOOOOOOO..',
-        legShift ? '..O..O..O..O..' : '...O..O..O..O.',
-      ],
-      { O: OUTLINE, P: '#581C87', D: '#A855F7', R: '#EF4444' }
-    );
-  }
+  // Ground Bugs share a clean rounded carapace + walking legs model with unique color & accent!
+  const spec: Record<string, { b: string; s: string; top?: string }> = {
+    ant: { b: '#EF4444', s: '#991B1B' },
+    aphid: { b: '#3B82F6', s: '#1D4ED8' },
+    ladybug: { b: '#F43F5E', s: '#181425' },
+    beetle: { b: '#64748B', s: '#CBD5E1', top: '.........OO...' },
+    mantis: { b: '#10B981', s: '#6EE7B7', top: '..........OO..' },
+    scorpion: { b: '#7E22CE', s: '#C084FC', top: '..OO..........' },
+    void_scarab: { b: '#0891B2', s: '#FACC15' },
+  };
+  const cfg = spec[typeId] ?? spec.ant;
+  const topRow = cfg.top ?? (legShift ? '..O..O..O.....' : '.O..O..O......');
 
-  if (typeId === 'void_scarab') {
-    return compileGridSprite(
-      [
-        legShift ? '..O..OO..O....' : '.O..OO..O.....',
-        '..OOOOOOOOOO..',
-        '.OYYCCCCCCYYO.',
-        'OYCCICCCCCICYO',
-        'OYCCIIYYYYCCEO',
-        'OYCCICCCCCICYO',
-        '.OYYCCCCCCYYO.',
-        '..OOOOOOOOOO..',
-        legShift ? '.O..OO..O.....' : '..O..OO..O....',
-      ],
-      { O: OUTLINE, C: '#0891B2', I: '#67E8F9', Y: '#FACC15', E: '#FFFFFF' }
-    );
-  }
-
-  // Emerald Mantis
   return compileGridSprite(
     [
-      legShift ? '...O...O....OO' : '..O...O....OO.',
+      topRow,
       '..OOOOOOOOOO..',
-      '.OGGGGGGGGGGO.',
-      'OGGLLGGGGGGGEO',
-      '.OGGGGGGGGGGO.',
-      '..OOOOOOOOOOO.',
-      '..........OGGO',
-      legShift ? '..O...O...OO..' : '...O...O..OO..',
+      '.O112111211HO.',
+      '.O111221111EO.',
+      '.O1121112111O.',
+      '..OOOOOOOOOO..',
+      legShift ? '.O..O..O..O...' : '..O..O..O..O..',
     ],
-    { O: OUTLINE, G: '#10B981', L: '#6EE7B7', E: '#FEF08A' }
+    { O: OUTLINE, '1': cfg.b, '2': cfg.s, H: '#F8FAFC', E: '#FFFFFF' }
   );
 }
 
 function buildFoxBossSprite(typeId: EnemyTypeId, frameIdx: 0 | 1): HTMLCanvasElement {
   const step = frameIdx === 0 ? 0 : 1;
 
-  // Bespoke Winged Solar Phoenix Fox (30x14 pixel art with flapping Flame Wings!)
-  if (typeId === 'fox_phoenix') {
-    const wingTop = step
-      ? '..........OOYYYYOO..OO..OO....'
-      : '........OOYYYYYYOO..OO..OO....';
-    const wingMid = step
-      ? '........OOYYFFFFYYOOFFOOFFO...'
-      : '.......OYYFFFFFFFFYYFFOOFFO...';
-    return compileGridSprite(
-      [
-        wingTop,
-        wingMid,
-        '.OOOO....OFFFFFFFFFFFFLLFFFO..',
-        'OYYYYFOO..OFFFFYYFFFFLLLLLLFFO',
-        'OWWYYFFFOOOFFFFYYYYFFLLFEWLLFO',
-        '.OYYYYFFFFFFFFFYYYYFFFFFWWFFO.',
-        '..OFFYYYYFFFFFFFFFFFFFFFWWWW0.'.replace('0', 'O'),
-        '...OOFFFFFFFFYYYYYYFFFFFFFOO..',
-        '.....OOOOOFFFFWWWWWWFFFFOO....',
-        '..........OOOOOOOOOOOOOO......',
-        step ? '........OO..OO......OO..OO....' : '.........OO..OO....OO..OO.....',
-        step ? '........OYY.OYY.....OYY.OYY...' : '.........OYY.OYY...OYY.OYY....',
-      ],
-      {
-        O: OUTLINE,
-        F: '#EA580C',
-        L: '#F97316',
-        Y: '#FACC15',
-        W: '#FEF9C3',
-        E: '#38BDF8',
-      }
-    );
-  }
-
-  // Bespoke Galaxy-Devouring Nebula Cosmic Fox (32x14 pixel art with Saturn Halo & Starfield!)
-  if (typeId === 'fox_cosmic') {
-    return compileGridSprite(
-      [
-        '...............OCCCCCCCO........',
-        '.............OOCCYYYYYCCOO......',
-        '.OOOO........OC..OFFO.OFFOC.....',
-        'OCCPPFOO........OFFLLLLLFFO.....',
-        'OSWPPPFFOO.....OFFLLSLFEWLLFO...',
-        '.OCCPPPFFFOOOOOFFFMPMMPFFWWFFO..',
-        '..OPPPPSPPPPPPPPMMSMMMMPFFFFCC0.'.replace('0', 'O'),
-        '...OOPPPPPPPPPPPMMMMMMMMPPPFOO..',
-        '.....OOOOOPPPPPCCCCCCCCPPPOO....',
-        '..........OOOOOOOOOOOOOOOO......',
-        step ? '........OO..OO......OO..OO......' : '.........OO..OO....OO..OO.......',
-        step ? '........OCC.OCC.....OCC.OCC.....' : '.........OCC.OCC...OCC.OCC......',
-      ],
-      {
-        O: OUTLINE,
-        P: '#312E81',
-        F: '#4C1D95',
-        L: '#7E22CE',
-        M: '#A855F7',
-        C: '#22D3EE',
-        Y: '#FACC15',
-        S: '#FFFFFF',
-        W: '#F0ABFC',
-        E: '#FEF08A',
-      }
-    );
-  }
-
+  // All 9 Fox Bosses share the same clean 28x12 Fox silhouette with unique colors & head/wing accents!
   const pal: Record<string, string> = {
     O: OUTLINE,
     F: '#EA580C',
     L: '#FB923C',
     W: '#FFF7ED',
     E: '#FEF08A',
-    A: '#94A3B8',
     C: '#FACC15',
+    M: '#FB923C',
   };
 
   if (typeId === 'fox_timber') {
     pal.F = '#7C2D12';
     pal.L = '#9A3412';
     pal.W = '#CBD5E1';
+    pal.M = '#94A3B8';
   } else if (typeId === 'fox_phantom') {
     pal.F = '#0F172A';
     pal.L = '#0284C7';
     pal.W = '#67E8F9';
     pal.E = '#F43F5E';
     pal.C = '#22D3EE';
+    pal.M = '#0284C7';
   } else if (typeId === 'fox_kitsune') {
     pal.F = '#7E22CE';
     pal.L = '#A855F7';
     pal.W = '#F5D0FE';
     pal.E = '#38BDF8';
+    pal.M = '#C084FC';
   } else if (typeId === 'fox_frost') {
     pal.F = '#0284C7';
     pal.L = '#38BDF8';
     pal.W = '#FFFFFF';
-    pal.E = '#FEF08A';
     pal.C = '#BAE6FD';
+    pal.M = '#E0F2FE';
   } else if (typeId === 'fox_alpha') {
     pal.F = '#B91C1C';
     pal.L = '#EF4444';
     pal.W = '#FEF08A';
     pal.E = '#38BDF8';
+    pal.M = '#94A3B8';
   } else if (typeId === 'fox_mecha') {
     pal.F = '#334155';
     pal.L = '#64748B';
     pal.W = '#22D3EE';
     pal.E = '#10B981';
     pal.C = '#F43F5E';
+    pal.M = '#10B981';
+  } else if (typeId === 'fox_phoenix') {
+    pal.F = '#EA580C';
+    pal.L = '#F97316';
+    pal.W = '#FEF9C3';
+    pal.E = '#38BDF8';
+    pal.C = '#FACC15';
+    pal.M = '#FACC15';
+  } else if (typeId === 'fox_cosmic') {
+    pal.F = '#4C1D95';
+    pal.L = '#7E22CE';
+    pal.W = '#22D3EE';
+    pal.E = '#FEF08A';
+    pal.C = '#22D3EE';
+    pal.M = '#A855F7';
   }
 
-  const hasCrown = typeId === 'fox_alpha' || typeId === 'fox_frost' || typeId === 'fox_mecha';
-  const crownRow = hasCrown
-    ? '.................OC.OC.OCO..'
-    : '..................OO...OO...';
-  const earRow = hasCrown
-    ? '.................OCCCCCCC0..'.replace('0', 'O')
-    : '.................OFFO.OFFO..';
-  pal.M =
-    typeId === 'fox_timber' || typeId === 'fox_alpha'
-      ? '#94A3B8'
-      : typeId === 'fox_mecha'
-      ? '#10B981'
-      : typeId === 'fox_frost'
-      ? '#E0F2FE'
-      : pal.L;
+  const hasCrown =
+    typeId === 'fox_alpha' ||
+    typeId === 'fox_frost' ||
+    typeId === 'fox_mecha' ||
+    typeId === 'fox_cosmic';
+  const topRow =
+    typeId === 'fox_phoenix'
+      ? '..........OCCCCO..OO...OO...'
+      : hasCrown
+      ? '.................OC.OC.OCO..'
+      : '..................OO...OO...';
+  const earRow =
+    typeId === 'fox_phoenix'
+      ? '.........OCCFFCCOOFFO.OFFO..'
+      : hasCrown
+      ? '.................OCCCCCCCO..'
+      : '.................OFFO.OFFO..';
 
   const legRow1 = step
     ? '.......OO..OO......OO..OO...'
@@ -2397,13 +1395,13 @@ function buildFoxBossSprite(typeId: EnemyTypeId, frameIdx: 0 | 1): HTMLCanvasEle
 
   return compileGridSprite(
     [
-      crownRow,
+      topRow,
       earRow,
       '.OOOO...........OFFFLLLFFFO.',
       'OWWWFOO........OFFLLLLLLLFFO',
       'OWWWWFFOO.....OFFLLLLFEWLLFO',
       '.OWWWWFFFOOOOOFFFMMMMFFWWFFO',
-      '..OFFFFFFFFFFFMMMMMMMFFFFWW0'.replace('0', 'O'),
+      '..OFFFFFFFFFFFMMMMMMMFFFFWWO',
       '...OOFFFFFFFFMMMMMMMMFFFFOO.',
       '.....OOOOOFFFFWWWWWWFFFOO...',
       '..........OOOOOOOOOOOOO.....',
@@ -2600,110 +1598,47 @@ function buildGemEggStageSprite(stage: 0 | 1 | 2 | 3): HTMLCanvasElement {
   return c;
 }
 
-// ==================== 4.8. GIANT MALEVOLENT SHRINE PIXEL SPRITE (48x44 = 96x88 LOGICAL PX!) ====================
+// ==================== 4.8. MALEVOLENT SHRINE PIXEL SPRITE (32x30) ====================
 function buildMalevolentShrineSprite(): HTMLCanvasElement {
-  const c = makeCanvas(48, 44);
+  const c = makeCanvas(32, 30);
   const ctx = c.getContext('2d')!;
   const px = (x: number, y: number, col: string, w = 1, h = 1) => {
     ctx.fillStyle = col;
     ctx.fillRect(x, y, w, h);
   };
 
-  // 1. Golden Pagoda Spire / Finial
-  px(22, 1, OUTLINE, 4, 5);
-  px(23, 2, '#FACC15', 2, 3);
-  px(23, 1, '#FEF08A', 2, 1);
+  // Top spire
+  px(14, 1, OUTLINE, 4, 3);
+  px(15, 1, '#FACC15', 2, 2);
 
-  // 2. Upper Pagoda Tier (x=9..38, y=5..10)
-  px(8, 5, OUTLINE, 32, 6);
-  px(7, 4, OUTLINE, 3, 3);
-  px(38, 4, OUTLINE, 3, 3);
-  px(8, 5, '#E11D48', 2, 2);
-  px(38, 5, '#E11D48', 2, 2);
-  px(10, 6, '#1E293B', 28, 3);
-  px(12, 6, '#334155', 24, 1);
-  px(11, 9, '#991B1B', 26, 1);
+  // Clean curved slate & crimson roof
+  px(2, 4, OUTLINE, 28, 6);
+  px(1, 3, OUTLINE, 3, 3);
+  px(28, 3, OUTLINE, 3, 3);
+  px(2, 3, '#E11D48', 2, 2);
+  px(28, 3, '#E11D48', 2, 2);
+  px(3, 5, '#1E293B', 26, 3);
+  px(5, 5, '#334155', 22, 1);
+  px(4, 8, '#DC2626', 24, 2);
+  px(14, 6, '#FACC15', 4, 2);
 
-  // 3. Grand Sweeping Horned Shrine Roof (x=1..46, y=10..18)
-  px(3, 10, OUTLINE, 42, 8);
-  px(1, 9, OUTLINE, 4, 5);
-  px(43, 9, OUTLINE, 4, 5);
-  // Upturned ivory/crimson roof-horn tips
-  px(2, 9, '#F8FAFC', 2, 2);
-  px(44, 9, '#F8FAFC', 2, 2);
-  px(2, 11, '#E11D48', 3, 2);
-  px(43, 11, '#E11D48', 3, 2);
-  // Dark slate roof tiles + vertical ribs
-  px(4, 11, '#0F172A', 40, 5);
-  px(6, 11, '#1E293B', 36, 3);
-  for (let rx = 8; rx <= 38; rx += 5) {
-    px(rx, 11, '#475569', 2, 4);
-  }
-  // Crimson eaves & gold central crest
-  px(5, 16, '#991B1B', 38, 2);
-  px(7, 16, '#E11D48', 34, 1);
-  px(21, 14, '#FACC15', 6, 3);
-  px(22, 15, '#FEF08A', 4, 1);
+  // Torii columns & dark sanctum core
+  px(5, 10, OUTLINE, 22, 14);
+  px(6, 10, '#991B1B', 4, 14);
+  px(7, 10, '#E11D48', 2, 14);
+  px(22, 10, '#991B1B', 4, 14);
+  px(23, 10, '#E11D48', 2, 14);
+  px(10, 10, '#090D16', 12, 14);
+  // Glowing crimson slash mark inside doorway
+  px(13, 14, '#E11D48', 6, 6);
+  px(15, 13, '#FFFFFF', 2, 8);
+  px(12, 16, '#FFFFFF', 8, 2);
 
-  // 4. Shrine Pillars, Horned Bull Skulls & Gaping Demonic Mouth Sanctum (y=18..36)
-  px(6, 18, OUTLINE, 36, 18);
-  // Left & Right crimson torii columns
-  px(7, 18, '#7F1D1D', 5, 18);
-  px(8, 18, '#DC2626', 2, 18);
-  px(36, 18, '#7F1D1D', 5, 18);
-  px(38, 18, '#DC2626', 2, 18);
-
-  // Bleached Horned Skulls flanking the Shrine!
-  // Left horned skull
-  px(3, 19, OUTLINE, 4, 5);
-  px(4, 20, '#F8FAFC', 2, 3);
-  px(6, 21, OUTLINE, 7, 8);
-  px(7, 22, '#F8FAFC', 5, 5);
-  px(7, 27, '#CBD5E1', 5, 1);
-  px(8, 24, OUTLINE, 1, 2);
-  px(10, 24, '#EF4444', 1, 2);
-  px(7, 30, '#E2E8F0', 5, 1);
-  px(7, 32, '#CBD5E1', 5, 1);
-  // Right horned skull
-  px(41, 19, OUTLINE, 4, 5);
-  px(42, 20, '#F8FAFC', 2, 3);
-  px(35, 21, OUTLINE, 7, 8);
-  px(36, 22, '#F8FAFC', 5, 5);
-  px(36, 27, '#CBD5E1', 5, 1);
-  px(37, 24, '#EF4444', 1, 2);
-  px(39, 24, OUTLINE, 1, 2);
-  px(36, 30, '#E2E8F0', 5, 1);
-  px(36, 32, '#CBD5E1', 5, 1);
-
-  // Central Gaping Demonic Mouth / Cursed Shrine Maw (x=13..34, y=18..35)
-  px(13, 18, '#450A0A', 22, 18);
-  px(14, 19, '#991B1B', 20, 2);
-  px(14, 33, '#991B1B', 20, 2);
-  px(15, 21, '#090D16', 18, 12);
-  // Sharp white upper & lower shrine fangs!
-  for (let fx = 16; fx <= 31; fx += 3) {
-    px(fx, 21, '#F8FAFC', 2, 2);
-  }
-  for (let fx = 17; fx <= 30; fx += 3) {
-    px(fx, 31, '#F8FAFC', 2, 2);
-  }
-  // Glowing cursed crimson core & crossed slash altar inside the maw
-  px(21, 24, '#E11D48', 6, 6);
-  px(22, 25, '#FB7185', 4, 4);
-  px(20, 26, '#FFFFFF', 8, 1);
-  px(23, 23, '#FFFFFF', 2, 8);
-
-  // 5. Heavy Stepped Stone & Bone Plinth Base (y=36..43)
-  px(4, 36, OUTLINE, 40, 4);
-  px(5, 37, '#334155', 38, 2);
-  px(7, 37, '#64748B', 34, 1);
-  px(2, 39, OUTLINE, 44, 4);
-  px(3, 40, '#1E293B', 42, 2);
-  px(5, 40, '#475569', 38, 1);
-  // Crimson cursed altar steps in center
-  px(18, 36, '#991B1B', 12, 6);
-  px(20, 37, '#E11D48', 8, 4);
-  px(21, 38, '#FDA4AF', 6, 1);
+  // Clean stone plinth base
+  px(3, 24, OUTLINE, 26, 5);
+  px(4, 25, '#334155', 24, 3);
+  px(6, 25, '#64748B', 20, 1);
+  px(12, 24, '#DC2626', 8, 4);
 
   return c;
 }
@@ -2738,7 +1673,7 @@ export class PixelSpriteAtlas {
     };
     this.malevolentShrineSprite = buildMalevolentShrineSprite();
 
-    // Bake all 57 variable-sized Chicken Unit sprites (20x20 up to 42x40) + crisp 2x square portraits!
+    // Bake unified 26x26 Chicken Unit sprites + crisp 2x square portraits!
     for (const id of Object.keys(CHICKEN_DEFS) as ChickenTypeId[]) {
       const idle = drawChickenUnitPixelArt(id, false);
       const attack = drawChickenUnitPixelArt(id, true);
@@ -2748,15 +1683,9 @@ export class PixelSpriteAtlas {
       if (id === 'stand_hen' && this.standSprites) {
         pCtx.save();
         pCtx.globalAlpha = 0.85;
-        pCtx.drawImage(this.standSprites.normalIdle, 0, 2, 42, 38);
+        pCtx.drawImage(this.standSprites.normalIdle, 0, 0, 36, 36);
         pCtx.restore();
-        pCtx.drawImage(
-          idle,
-          Math.floor((pDim - idle.width * 2) / 2) + 4,
-          Math.floor((pDim - idle.height * 2) / 2) + 2,
-          idle.width * 2 - 4,
-          idle.height * 2 - 4
-        );
+        pCtx.drawImage(idle, 8, 6, 44, 44);
       } else {
         pCtx.drawImage(
           idle,

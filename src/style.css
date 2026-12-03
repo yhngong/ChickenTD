@@ -3363,3 +3363,240 @@ button {
   background: #0f172a;
   border: 1px solid currentColor;
 }
+
+
+/* ==================== 2.5D VAULT PUZZLE & KEYPAD ==================== */
+.puzzle-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  background: radial-gradient(circle at center, #111827 0%, #05080f 85%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.puzzle-box {
+  width: 100%;
+  max-width: 680px;
+  background: #0f172a;
+  border: 4px solid #2dd4bf;
+  box-shadow: 0 8px 0 #000000;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.puzzle-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.puzzle-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.puzzle-title-wrap h2 {
+  font-family: var(--font-px-head);
+  font-size: 14px;
+  color: #fef08a;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+.puzzle-status-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  background: #1e293b;
+  border: 2px solid #f43f5e;
+  color: #fda4af;
+}
+
+.puzzle-status-pill.ready {
+  background: #134e4a;
+  border-color: #2dd4bf;
+  color: #ccfbf1;
+}
+
+.puzzle-exit-btn {
+  padding: 6px 12px;
+  font-size: 10px;
+}
+
+.puzzle-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 520 / 340;
+  background: #090d16;
+  border: 3px solid #334155;
+  box-shadow: inset 0 0 0 2px #000000;
+  overflow: hidden;
+}
+
+#puzzle-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.puzzle-footer {
+  text-align: center;
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.puzzle-submodal {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 15, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  z-index: 5;
+}
+
+.puzzle-keypad-card {
+  width: 100%;
+  max-width: 340px;
+  background: #0f172a;
+  border: 3px solid #2dd4bf;
+  box-shadow: 0 6px 0 #000000;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.puzzle-keypad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.puzzle-keypad-head h3 {
+  font-family: var(--font-px-head);
+  font-size: 12px;
+  color: #2dd4bf;
+}
+
+.puzzle-keypad-display {
+  background: #042f2e;
+  border: 2px solid #14b8a6;
+  padding: 8px 10px;
+  text-align: center;
+  font-family: var(--font-px-head);
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: #ccfbf1;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.puzzle-keypad-display.error {
+  background: #450a0a;
+  border-color: #f43f5e;
+  color: #fecdd3;
+}
+
+.puzzle-keypad-display.success {
+  background: #064e3b;
+  border-color: #4ade80;
+  color: #bbf7d0;
+}
+
+.puzzle-keypad-msg {
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #94a3b8;
+  min-height: 12px;
+}
+
+.puzzle-keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.keypad-key-btn {
+  background: #1e293b;
+  border: 2px solid #475569;
+  box-shadow: 0 2px 0 #000000;
+  color: #f8fafc;
+  font-family: var(--font-px-body);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 0;
+  text-align: center;
+}
+
+.keypad-key-btn:hover {
+  background: #0f766e;
+  border-color: #2dd4bf;
+  color: #ffffff;
+}
+
+.keypad-key-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #000000;
+}
+
+.puzzle-keypad-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.puzzle-keypad-actions button {
+  padding: 6px 8px;
+  font-size: 10px;
+}
+
+.puzzle-unlock-card {
+  width: 100%;
+  max-width: 320px;
+  background: #111827;
+  border: 3px solid #2dd4bf;
+  box-shadow: 0 6px 0 #000000;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.puzzle-unlock-img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #042f2e;
+  border: 3px solid #2dd4bf;
+  padding: 6px;
+}
+
+.puzzle-unlock-card h3 {
+  font-family: var(--font-px-head);
+  font-size: 13px;
+  color: #fef08a;
+  line-height: 1.4;
+}
+
+.puzzle-unlock-card p {
+  font-size: 10px;
+  color: #99f6e4;
+}

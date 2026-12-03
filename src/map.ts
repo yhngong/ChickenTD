@@ -5,60 +5,8 @@ export const MAP_HEIGHT = 600;
 export const PATH_HALF_WIDTH = 25;
 export const CHICKEN_FOOTPRINT_RADIUS = 22;
 
-const COMPACT_CHICK_SET = new Set<ChickenTypeId>([
-  'bantam',
-  'pecker',
-  'sling_chick',
-  'honey',
-  'chilly',
-  'ninja',
-]);
-
-const STANDARD_TROOP_SET = new Set<ChickenTypeId>([
-  'boomerang',
-  'alchemist',
-  'ranger',
-  'cactus_hen',
-  'wizard',
-  'phoenix',
-  'cowboy_desperado',
-  'chrono',
-  'plague_doctor',
-  'samurai_shogun',
-  'necro_lich',
-  'tengu_shadow',
-]);
-
-const BEHEMOTH_TROOP_SET = new Set<ChickenTypeId>([
-  'astral_astrologer',
-  'star_dread',
-  'leviathan_kraken',
-  'abyss_wyrm',
-  'quasar',
-  'archangel_seraph',
-  'chronos_empress',
-  'omega_god',
-]);
-
-const COLOSSAL_TITAN_SET = new Set<ChickenTypeId>([
-  'mech_zilla',
-  'gaia_creator',
-  'void_singularity',
-  'malevolent_chicken',
-  'limitless_chicken',
-  'golden_deity',
-  'solar_emperor',
-  'eternity_weaver',
-  'complete_cluck',
-]);
-
-export function getChickenFootprintRadius(typeId?: ChickenTypeId): number {
-  if (!typeId) return CHICKEN_FOOTPRINT_RADIUS;
-  if (COMPACT_CHICK_SET.has(typeId)) return 18;
-  if (STANDARD_TROOP_SET.has(typeId)) return 22;
-  if (BEHEMOTH_TROOP_SET.has(typeId)) return 31;
-  if (COLOSSAL_TITAN_SET.has(typeId)) return 36;
-  return 26;
+export function getChickenFootprintRadius(_typeId?: ChickenTypeId): number {
+  return CHICKEN_FOOTPRINT_RADIUS;
 }
 
 export interface Point2D {
@@ -179,13 +127,13 @@ export const MAP_ORDER: readonly MapId[] = [
 ];
 
 const RAW_MAPS: Record<MapId, RawMapSpec> = {
-  // 1. SUNNY CLOVER MEADOW — Beginner (1,829 px, classic triple U-bends)
+  // 1. CLOVER MEADOW
   sunny_meadow: {
     id: 'sunny_meadow',
-    name: 'Sunny Clover Meadow',
-    badge: 'BEGINNER',
+    name: 'Clover Meadow',
+    badge: 'EASY',
     badgeColor: '#4ADE80',
-    description: 'Long winding farm road with generous U-bends around the lilypad pond.',
+    description: 'Long winding farm road.',
     biome: 'meadow',
     waypoints: [
       { x: 18, y: 130 },
@@ -242,13 +190,13 @@ const RAW_MAPS: Record<MapId, RawMapSpec> = {
     },
   },
 
-  // 2. FROSTBITE PINE FJORD — Intermediate (1,702 px, inward glacial spiral)
+  // 2. FROST FJORD
   frostbite_fjord: {
     id: 'frostbite_fjord',
-    name: 'Frostbite Pine Fjord',
-    badge: 'INTERMEDIATE',
+    name: 'Frost Fjord',
+    badge: 'NORMAL',
     badgeColor: '#38BDF8',
-    description: 'Inward-coiling permafrost road circling an icy central sanctuary.',
+    description: 'Icy spiral road.',
     biome: 'fjord',
     waypoints: [
       { x: 18, y: 465 },
@@ -304,13 +252,13 @@ const RAW_MAPS: Record<MapId, RawMapSpec> = {
     },
   },
 
-  // 3. SCORCHED ROOST CALDERA — Advanced (1,537 px, twin magma switchbacks)
+  // 3. EMBER CALDERA
   ember_caldera: {
     id: 'ember_caldera',
-    name: 'Scorched Roost Caldera',
-    badge: 'ADVANCED',
+    name: 'Ember Caldera',
+    badge: 'HARD',
     badgeColor: '#FB923C',
-    description: 'Volcanic basalt switchbacks flanked by bubbling magma pools.',
+    description: 'Volcanic switchbacks.',
     biome: 'caldera',
     waypoints: [
       { x: 18, y: 150 },
@@ -365,13 +313,13 @@ const RAW_MAPS: Record<MapId, RawMapSpec> = {
     },
   },
 
-  // 4. WHISPERING HONEY-BOG — Expert (1,332 px, fast murky swamp march)
+  // 4. HONEY BOG
   whispering_bog: {
     id: 'whispering_bog',
-    name: 'Whispering Honey-Bog',
+    name: 'Honey Bog',
     badge: 'EXPERT',
     badgeColor: '#A855F7',
-    description: 'Short, treacherous twilight marsh — slow & splash towers are vital!',
+    description: 'Short swamp path.',
     biome: 'bog',
     waypoints: [
       { x: 18, y: 470 },
@@ -425,13 +373,13 @@ const RAW_MAPS: Record<MapId, RawMapSpec> = {
     },
   },
 
-  // 5. COSMIC EGG SANCTUM — Master (1,242 px, high-speed astral bridge)
+  // 5. STAR SANCTUM
   starlight_sanctum: {
     id: 'starlight_sanctum',
-    name: 'Cosmic Egg Sanctum',
+    name: 'Star Sanctum',
     badge: 'MASTER',
     badgeColor: '#F43F5E',
-    description: 'Ultra-short celestial star-bridge! Built for true Apex Egg-God masters.',
+    description: 'Fast cosmic bridge.',
     biome: 'cosmic',
     waypoints: [
       { x: 18, y: 300 },

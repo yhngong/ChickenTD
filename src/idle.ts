@@ -192,27 +192,24 @@ export class IdlePastureSimulation {
     const spr = PIXEL_ATLAS.getChickenSprite('bantam');
     if (!spr) return;
 
-    // Bake crisp 2x (44x44) grounded Brawler Bantam frames:
-    // - Copy rows 0..19 of spr.idle (omitting row 20 overhang) so the subtle contact shadow
-    //   sits strictly on row 19 beside the feet soles (zero shadow gap below feet!).
+    // Bake crisp 2x (52x44) grounded Brawler frames from unified 26x26 sprite:
     const idleCan = document.createElement('canvas');
-    idleCan.width = 44;
+    idleCan.width = 52;
     idleCan.height = 44;
     const iCtx = idleCan.getContext('2d')!;
     iCtx.imageSmoothingEnabled = false;
-    iCtx.drawImage(spr.idle, 0, 0, 22, 20, 0, 0, 44, 40);
+    iCtx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+    iCtx.fillRect(14, 42, 24, 2);
+    iCtx.drawImage(spr.idle, 0, 0, 26, 22, 0, 0, 52, 44);
 
-    // - In spr.attack, drawChickenUnitPixelArt uses hopY = -1 (feet on rows 17..18, detached
-    //   shadow on rows 19..20). Copy rows 0..18 shifted down +2px onto a sole-level contact
-    //   strip so Brawler Bantam punches forward firmly planted on the dirt path!
     const atkCan = document.createElement('canvas');
-    atkCan.width = 44;
+    atkCan.width = 52;
     atkCan.height = 44;
     const aCtx = atkCan.getContext('2d')!;
     aCtx.imageSmoothingEnabled = false;
     aCtx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-    aCtx.fillRect(12, 38, 24, 2);
-    aCtx.drawImage(spr.attack, 0, 0, 22, 19, 0, 2, 44, 38);
+    aCtx.fillRect(16, 42, 24, 2);
+    aCtx.drawImage(spr.attack, 0, 0, 26, 21, 0, 2, 52, 42);
 
     this.bantamIdleCanvas = idleCan;
     this.bantamAttackCanvas = atkCan;
@@ -328,7 +325,7 @@ export class IdlePastureSimulation {
         this.advanceVisualEnemies(0.45);
       }
       if (wholeKills > 4) {
-        this.spawnPopup(`+${wholeKills.toLocaleString()} IDLE KILLS!`, 200, 56, '#4ADE80', 1.15);
+        this.spawnPopup(`+${wholeKills.toLocaleString()} KILLS`, 200, 56, '#4ADE80', 1.15);
       }
 
       if (bankRes.eggsEarned > 0) {
@@ -342,7 +339,7 @@ export class IdlePastureSimulation {
         });
         this.spawnBurst(52, 90, 14, '#FACC15');
         this.spawnPopup(
-          `+${bankRes.eggsEarned} GEM EGG${bankRes.eggsEarned > 1 ? 'S' : ''}!`,
+          `+${bankRes.eggsEarned} EGG${bankRes.eggsEarned > 1 ? 'S' : ''}`,
           86,
           52,
           '#F472B6',
@@ -386,7 +383,7 @@ export class IdlePastureSimulation {
     const def = ENEMY_DEFS[popped.typeId];
     const burstX = Math.min(IDLE_CANVAS_W - 18, popped.x);
     this.spawnBurst(burstX, popped.y - 3, def.isFoxBoss ? 12 : 7, def.bodyColor);
-    this.spawnPopup('+1 KILL', burstX, popped.y - 16, '#FEF08A', 0.62);
+    this.spawnPopup('+1', burstX, popped.y - 16, '#FEF08A', 0.62);
 
     while (this.enemies.length < IDLE_QUEUE_SIZE) {
       const rightmostX = this.enemies.reduce((mx, e) => Math.max(mx, e.x), IDLE_FRONT_STOP_X);
@@ -558,10 +555,10 @@ export class IdlePastureSimulation {
       ctx.fillRect(cx + 5, cy - 4, 16, 4);
     }
 
-    // Draw Brawler Bantam Hero (planted directly on the dirt trail — zero floating!)
+    // Draw Brawler Hero (planted directly on the dirt trail)
     const isStriking = this.bantamStrikeAnim > 0.35;
-    const bantamX = Math.round(58 + (isStriking ? 2 : 0));
-    const bantamY = 59; // Feet soles (y=38..39) rest firmly at y=97..98 on the dirt trail!
+    const bantamX = Math.round(54 + (isStriking ? 2 : 0));
+    const bantamY = 55; // Feet soles (y=42..43) rest firmly at y=97..98 on the dirt trail!
     const bantamSpr = isStriking ? this.bantamAttackCanvas : this.bantamIdleCanvas;
     if (bantamSpr) {
       ctx.drawImage(bantamSpr, bantamX, bantamY);
@@ -655,15 +652,15 @@ export class IdlePastureSimulation {
 
     // Top-left pasture status badge on canvas
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-    ctx.fillRect(6, 6, 178, 16);
+    ctx.fillRect(6, 6, 108, 16);
     ctx.strokeStyle = '#38BDF8';
     ctx.lineWidth = 1;
-    ctx.strokeRect(6.5, 6.5, 177, 15);
+    ctx.strokeRect(6.5, 6.5, 107, 15);
     ctx.fillStyle = '#4ADE80';
     ctx.fillRect(12, 11, 6, 6);
     ctx.textAlign = 'left';
     ctx.font = 'bold 8px "Silkscreen", monospace';
     ctx.fillStyle = '#E2E8F0';
-    ctx.fillText('BRAWLER BANTAM • 100/MIN', 22, 17);
+    ctx.fillText('AFK • 100/MIN', 22, 17);
   }
 }

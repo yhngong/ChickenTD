@@ -5,7 +5,6 @@ import {
   CANNON_DEFS,
   CANNON_ORDER,
   CHICKEN_DEFS,
-  CHICKEN_ORDER,
   CLICKER_UPGRADES,
   DIFFICULTY_DEFS,
   DIFFICULTY_ORDER,
@@ -17,7 +16,6 @@ import {
   getFarmhandAutoRate,
   getWaveDefinition,
   MAX_CPS_CAP,
-  REQUIRED_FOR_COMPLETE_CLUCK_IDS,
   STARTER_CHICKEN_IDS,
   TD_UPGRADES,
 } from './data';
@@ -37,6 +35,12 @@ import {
   MUTATION_DEFS,
   PROGRESSION,
 } from './progression';
+import {
+  PUZZLE_CANVAS_H,
+  PUZZLE_CANVAS_W,
+  PUZZLE_KEYPAD_CODE,
+  VaultPuzzleGame,
+} from './puzzle';
 import {
   bakeMapPreviewDataUrl,
   GhostPlacementState,
@@ -250,6 +254,25 @@ const btnDownloadPortable = document.getElementById('btn-download-portable') as 
 const lblDownloadPortable = document.getElementById('lbl-download-portable') as HTMLElement;
 const btnCloseAppModal = document.getElementById('btn-close-app-modal') as HTMLButtonElement;
 
+// 2.5D Vault Puzzle & Keypad Elements
+const puzzleScreen = document.getElementById('puzzle-screen') as HTMLDivElement;
+const puzzleStatusPill = document.getElementById('puzzle-status-pill') as HTMLElement;
+const btnPuzzleExit = document.getElementById('btn-puzzle-exit') as HTMLButtonElement;
+const puzzleCanvas = document.getElementById('puzzle-canvas') as HTMLCanvasElement;
+const puzzleKeypadModal = document.getElementById('puzzle-keypad-modal') as HTMLDivElement;
+const btnKeypadClose = document.getElementById('btn-keypad-close') as HTMLButtonElement;
+const puzzleKeypadDisplay = document.getElementById('puzzle-keypad-display') as HTMLElement;
+const puzzleKeypadMsg = document.getElementById('puzzle-keypad-msg') as HTMLElement;
+const puzzleKeypadGrid = document.getElementById('puzzle-keypad-grid') as HTMLDivElement;
+const btnKeypadClr = document.getElementById('btn-keypad-clr') as HTMLButtonElement;
+const btnKeypadDel = document.getElementById('btn-keypad-del') as HTMLButtonElement;
+const btnKeypadOk = document.getElementById('btn-keypad-ok') as HTMLButtonElement;
+const puzzleUnlockModal = document.getElementById('puzzle-unlock-modal') as HTMLDivElement;
+const puzzleUnlockImg = document.getElementById('puzzle-unlock-img') as HTMLImageElement;
+const puzzleUnlockTitle = document.getElementById('puzzle-unlock-title') as HTMLElement;
+const puzzleUnlockSub = document.getElementById('puzzle-unlock-sub') as HTMLElement;
+const btnPuzzleClaim = document.getElementById('btn-puzzle-claim') as HTMLButtonElement;
+
 function setText(el: HTMLElement, next: string): void {
   if (el.textContent !== next) {
     el.textContent = next;
@@ -327,12 +350,17 @@ idleCanvas.width = IDLE_CANVAS_W;
 idleCanvas.height = IDLE_CANVAS_H;
 const idleSim = new IdlePastureSimulation();
 
+puzzleCanvas.width = PUZZLE_CANVAS_W;
+puzzleCanvas.height = PUZZLE_CANVAS_H;
+const vaultPuzzle = new VaultPuzzleGame();
+
 let selectedTowerId: number | null = null;
 let peckAnimTimeout: number | null = null;
 let inMainMenu = true;
 let inGemShop = false;
 let inCutscene = false;
 let inIdleMode = false;
+let inPuzzleMode = false;
 let idleReturnDestination: 'menu' | 'shop' | 'game' = 'menu';
 let hasStartedRun = false;
 let pendingMapId: MapId = 'sunny_meadow';
@@ -401,25 +429,22 @@ function renderMainMenu(): void {
   const selDiff = DIFFICULTY_DEFS[pendingDifficultyId];
   const eqCannon = CANNON_DEFS[PROGRESSION.getEquippedCannon()];
   menuMapSummary.textContent = `${selMap.name.toUpperCase()} • ${selMap.badge}`;
-  menuDiffSummary.textContent = `${selDiff.name.toUpperCase()} (${selDiff.badge})`;
-  btnMenuStart.textContent = `>> START BATTLE — ${selMap.name.toUpperCase()} [${selDiff.badge}]`;
+  menuDiffSummary.textContent = selDiff.name.toUpperCase();
+  btnMenuStart.textContent = `PLAY — ${selMap.name.toUpperCase()}`;
 
   const savedEggs = PROGRESSION.getEggs();
   const rem = PROGRESSION.getBugKillRemainder();
+  const visibleIds = PROGRESSION.getVisibleChickenIds();
   const unlockedCount = PROGRESSION.getUnlockedCount();
 
-  menuEggsCount.textContent = `${savedEggs.toLocaleString()} ${
-    savedEggs === 1 ? 'GEM EGG' : 'GEM EGGS'
-  }`;
-  menuEggsSub.textContent = `${rem.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()} KILLS TO NEXT`;
-  menuCollectionSub.textContent = `${unlockedCount}/${CHICKEN_ORDER.length} UNITS • ${eqCannon.shortLabel}`;
+  menuEggsCount.textContent = savedEggs.toLocaleString();
+  menuEggsSub.textContent = `${rem.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()} KILLS`;
+  menuCollectionSub.textContent = `${unlockedCount} / ${visibleIds.length} • ${eqCannon.shortLabel}`;
   btnOpenGemShop.classList.toggle('has-eggs', savedEggs >= GEM_EGG_COST_EACH);
 
   const canResume = hasStartedRun && engine.status !== 'gameover';
   if (canResume) {
-    btnMenuResume.textContent = engine.isSandboxMode()
-      ? `RESUME (SANDBOX W${engine.waveNumber})`
-      : `RESUME (WAVE ${engine.waveNumber})`;
+    btnMenuResume.textContent = `RESUME (W${engine.waveNumber})`;
     btnMenuResume.classList.remove('hidden');
     btnMenuEndRun.classList.remove('hidden');
   } else {
@@ -479,6 +504,7 @@ function renderMainMenu(): void {
 function renderGemEggShop(): void {
   const savedEggs = PROGRESSION.getEggs();
   const rem = PROGRESSION.getBugKillRemainder();
+  const visibleIds = PROGRESSION.getVisibleChickenIds();
   const unlockedCount = PROGRESSION.getUnlockedCount();
   const unlockedCannonCount = PROGRESSION.getUnlockedCannonCount();
   const equippedCannonId = PROGRESSION.getEquippedCannon();
@@ -486,16 +512,16 @@ function renderGemEggShop(): void {
 
   shopEggsCount.textContent = savedEggs.toLocaleString();
   shopBugProgress.textContent = `${rem.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()}`;
-  shopCannonHeading.textContent = `CLUCK CANNON LOADOUT (${unlockedCannonCount} / ${CANNON_ORDER.length} UNLOCKED)`;
+  shopCannonHeading.textContent = `CANNONS (${unlockedCannonCount} / ${CANNON_ORDER.length})`;
   shopCannonNote.textContent = activeRunLocked
-    ? `ACTIVE RUN LOCKED TO ${engine.getEquippedCannonDef().shortLabel} • SELECTION APPLIES TO NEW GAMES`
-    : 'BUY WITH GEM EGGS • LOCKED ONCE A GAME STARTS!';
-  collectionHeading.textContent = `CHICKEN ROSTER & MUTATIONS (${unlockedCount} / ${CHICKEN_ORDER.length} UNLOCKED)`;
-  const supportTotal = CHICKEN_ORDER.filter((id) => CHICKEN_DEFS[id].isSupport).length;
+    ? `LOCKED TO ${engine.getEquippedCannonDef().shortLabel} THIS RUN`
+    : 'EQUIP BEFORE PLAYING';
+  collectionHeading.textContent = `CHICKENS (${unlockedCount} / ${visibleIds.length})`;
+  const supportTotal = visibleIds.filter((id) => CHICKEN_DEFS[id].isSupport).length;
   for (const fBtn of document.querySelectorAll<HTMLButtonElement>('.coll-filter-btn')) {
     const f = fBtn.dataset.filter;
-    if (f === 'all') fBtn.textContent = `ALL (${CHICKEN_ORDER.length})`;
-    else if (f === 'gacha') fBtn.textContent = `GEM EGG EXCLUSIVE (${GEM_EGG_CHICKEN_IDS.length})`;
+    if (f === 'all') fBtn.textContent = `ALL (${visibleIds.length})`;
+    else if (f === 'gacha') fBtn.textContent = `EGGS (${GEM_EGG_CHICKEN_IDS.length})`;
     else if (f === 'starter') fBtn.textContent = `STARTERS (${STARTER_CHICKEN_IDS.length})`;
     else if (f === 'support') fBtn.textContent = `SUPPORT (${supportTotal})`;
   }
@@ -521,16 +547,10 @@ function renderGemEggShop(): void {
       : 'shop-cannon-action-btn buy-gem';
     const btnDisabled = !unlocked && !canAfford;
     const btnHtml = isEquipped
-      ? activeRunLocked
-        ? 'EQUIPPED (NEXT RUN)'
-        : 'EQUIPPED'
+      ? 'EQUIPPED'
       : unlocked
-      ? activeRunLocked
-        ? 'EQUIP (NEXT RUN)'
-        : 'EQUIP CANNON'
-      : `<img class="px-icon px-icon-sm" src="${gemEggIconUrl}" alt="" />BUY (${cDef.gemEggCost} GEM ${
-          cDef.gemEggCost === 1 ? 'EGG' : 'EGGS'
-        })`;
+      ? 'EQUIP'
+      : `<img class="px-icon px-icon-sm" src="${gemEggIconUrl}" alt="" />BUY (${cDef.gemEggCost})`;
 
     card.innerHTML = `
       <div>
@@ -549,15 +569,15 @@ function renderGemEggShop(): void {
     shopCannonGrid.appendChild(card);
   }
 
-  let filteredIds: readonly ChickenTypeId[] = CHICKEN_ORDER;
+  let filteredIds: readonly ChickenTypeId[] = visibleIds;
   if (activeCollectionFilter === 'gacha') {
     filteredIds = GEM_EGG_CHICKEN_IDS;
   } else if (activeCollectionFilter === 'starter') {
     filteredIds = STARTER_CHICKEN_IDS;
   } else if (activeCollectionFilter === 'support') {
-    filteredIds = CHICKEN_ORDER.filter((id) => CHICKEN_DEFS[id].isSupport);
+    filteredIds = visibleIds.filter((id) => CHICKEN_DEFS[id].isSupport);
   } else if (activeCollectionFilter === 'mutated') {
-    filteredIds = CHICKEN_ORDER.filter((id) => PROGRESSION.getMutation(id) !== null);
+    filteredIds = visibleIds.filter((id) => PROGRESSION.getMutation(id) !== null);
   }
 
   collectionGrid.innerHTML = '';
@@ -568,7 +588,7 @@ function renderGemEggShop(): void {
     empty.style.textAlign = 'center';
     empty.style.color = '#94a3b8';
     empty.style.fontSize = '11px';
-    empty.textContent = 'No mutated units yet — hatch duplicate units from Gem Eggs to awaken Mutations!';
+    empty.textContent = 'No mutations yet.';
     collectionGrid.appendChild(empty);
     return;
   }
@@ -576,6 +596,7 @@ function renderGemEggShop(): void {
   for (const id of filteredIds) {
     const def = CHICKEN_DEFS[id];
     const unlocked = PROGRESSION.isUnlocked(id);
+    if (!unlocked && id === 'complete_cluck') continue;
     const mut = PROGRESSION.getMutation(id);
     const plusLv = PROGRESSION.getPlusLevel(id);
     const spr = PIXEL_ATLAS.getChickenSprite(id);
@@ -585,45 +606,26 @@ function renderGemEggShop(): void {
     card.className = `coll-card${!unlocked ? ' locked' : ''}${mut ? ` mut-${mut}` : ''}`;
 
     if (!unlocked) {
-      if (id === 'complete_cluck') {
-        const ownedOthers = PROGRESSION.getNonCompleteUnlockedCount();
-        const totalOthers = REQUIRED_FOR_COMPLETE_CLUCK_IDS.length;
-        card.title = `${def.name} — Unlock every other Chicken (${ownedOthers}/${totalOthers}) to forge The Complete Cluck! Comes with Mastered (+150% DMG, +200% Range) & swappable Aether (+300% DMG, +0% Range). Base Cost: ${def.baseCost.toLocaleString()} Corn.`;
-        card.innerHTML = `
-          <img class="coll-portrait" src="${spr?.lockedPortraitUrl ?? ''}" alt="" />
-          <div class="coll-meta">
-            <div class="coll-name-row">
-              <span class="coll-name">The Complete Cluck</span>
-            </div>
-            <span class="coll-role" style="color:#2dd4bf">OWN ALL ${totalOthers} OTHERS (${ownedOthers}/${totalOthers})</span>
-            <div class="coll-bottom-row">
-              <span class="coll-cost">${formatCompactCost(def.baseCost)} CORN</span>
-              <span class="mut-badge" style="color:#2dd4bf">${ownedOthers}/${totalOthers}</span>
-            </div>
+      const oddsStr = formatHatchOddsPercent(getChickenHatchChancePercent(id));
+      card.title = `Locked • ${oddsStr} • ${def.baseCost.toLocaleString()} Corn`;
+      card.innerHTML = `
+        <img class="coll-portrait" src="${spr?.lockedPortraitUrl ?? ''}" alt="" />
+        <div class="coll-meta">
+          <div class="coll-name-row">
+            <span class="coll-name">???</span>
           </div>
-        `;
-      } else {
-        const oddsStr = formatHatchOddsPercent(getChickenHatchChancePercent(id));
-        card.title = `Locked Gem Egg Unit! Hatch Rate: ${oddsStr} • Base Cost: ${def.baseCost.toLocaleString()} Corn — Hatch Gem Eggs in the Shop to unlock!`;
-        card.innerHTML = `
-          <img class="coll-portrait" src="${spr?.lockedPortraitUrl ?? ''}" alt="" />
-          <div class="coll-meta">
-            <div class="coll-name-row">
-              <span class="coll-name">??? [LOCKED]</span>
-            </div>
-            <span class="coll-role">${def.role}</span>
-            <div class="coll-bottom-row">
-              <span class="coll-cost">${formatCompactCost(def.baseCost)} CORN</span>
-              <span class="mut-badge" style="color:#f472b6">${oddsStr}</span>
-            </div>
+          <span class="coll-role">${def.role}</span>
+          <div class="coll-bottom-row">
+            <span class="coll-cost">${formatCompactCost(def.baseCost)}</span>
+            <span class="mut-badge" style="color:#f472b6">${oddsStr}</span>
           </div>
-        `;
-      }
+        </div>
+      `;
     } else if (id === 'complete_cluck') {
       const zMut = mut === 'aether' ? 'aether' : 'mastered';
       const mutDef = MUTATION_DEFS[zMut];
-      const nextLabel = zMut === 'aether' ? 'SWAP -> MASTERED' : 'SWAP -> AETHER';
-      card.title = `${def.name} — ${mutDef.name.toUpperCase()} (${mutDef.summary}) • Fires a concentrated Moon Lord Phantasmal Deathray every 8s that splashes nearby enemies! Click button to swap Mastered / Aether.`;
+      const nextLabel = zMut === 'aether' ? 'MASTERED' : 'AETHER';
+      card.title = `${def.name} — ${mutDef.name.toUpperCase()} (${mutDef.summary})`;
       card.innerHTML = `
         <img class="coll-portrait" src="${spr?.portraitUrl ?? ''}" style="border-color:${mutDef.color}" alt="" />
         <div class="coll-meta">
@@ -632,7 +634,7 @@ function renderGemEggShop(): void {
           </div>
           <span class="coll-role" style="color:${mutDef.color}">${mutDef.summary}</span>
           <div class="coll-bottom-row">
-            <span class="coll-cost">${formatCompactCost(def.baseCost)} CORN</span>
+            <span class="coll-cost">${formatCompactCost(def.baseCost)}</span>
             <span class="mut-badge ${zMut}">${mutDef.name}</span>
           </div>
           <button type="button" class="complete-swap-btn${zMut === 'aether' ? ' is-aether' : ''}">${nextLabel}</button>
@@ -646,8 +648,8 @@ function renderGemEggShop(): void {
       const mutDef = mut ? MUTATION_DEFS[mut] : null;
       const oddsStr = formatHatchOddsPercent(getChickenHatchChancePercent(id));
       card.title = mutDef
-        ? `${def.name}${plusLv > 0 ? ` +${plusLv}` : ''} — ${mutDef.name.toUpperCase()} MUTATION (${mutDef.summary}) • Hatch Rate: ${oddsStr}`
-        : `${def.name} (${def.role}) — ${isStarter ? 'Starter Unit' : 'Gem Egg Unit'} • Hatch Rate: ${oddsStr}`;
+        ? `${def.name}${plusLv > 0 ? ` +${plusLv}` : ''} — ${mutDef.name} (${mutDef.summary})`
+        : `${def.name} (${def.role}) • ${oddsStr}`;
       card.innerHTML = `
         <img class="coll-portrait" src="${spr?.portraitUrl ?? ''}" alt="" />
         <div class="coll-meta">
@@ -657,7 +659,7 @@ function renderGemEggShop(): void {
           </div>
           <span class="coll-role">${def.role}</span>
           <div class="coll-bottom-row">
-            <span class="coll-cost">${formatCompactCost(def.baseCost)} CORN</span>
+            <span class="coll-cost">${formatCompactCost(def.baseCost)}</span>
             ${
               mutDef
                 ? `<span class="mut-badge ${mut}">${mutDef.name}</span>`
@@ -731,11 +733,11 @@ function renderIdleModeUi(): void {
   idleStatKills.textContent = idleSim.sessionKills.toLocaleString();
   idleStatEarned.textContent = `+${idleSim.sessionGemEggsEarned.toLocaleString()}`;
   idleStatBank.textContent = savedEggs.toLocaleString();
-  idleProgressText.textContent = `${rem.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()} KILLS`;
+  idleProgressText.textContent = `${rem.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()}`;
   idleProgressFill.style.width = `${pct.toFixed(1)}%`;
-  idleEtaText.textContent = `~${etaMins}M ${String(etaSecs).padStart(2, '0')}S TO NEXT EGG`;
+  idleEtaText.textContent = `~${etaMins}M ${String(etaSecs).padStart(2, '0')}S`;
   lblIdleOpenEggs.textContent =
-    savedEggs > 0 ? `SHOP (${savedEggs} READY)` : 'SHOP';
+    savedEggs > 0 ? `SHOP (${savedEggs})` : 'SHOP';
 }
 
 function openIdleMode(resumeFromWallMs?: number): void {
@@ -827,7 +829,6 @@ let cutsceneTimers: number[] = [];
 let activeCutsceneOutcomes: EggRollOutcome[] = [];
 let activeCutsceneSlots: HTMLDivElement[] = [];
 let cutsceneFinished = false;
-let justForgedCompleteCluck = false;
 
 function clearCutsceneTimers(): void {
   for (const id of cutsceneTimers) {
@@ -857,12 +858,12 @@ function renderRevealedSlotHtml(
     const oddsStr = formatHatchOddsPercent(getChickenHatchChancePercent(outcome.unitId));
     slot.classList.add('revealed-new');
     slot.innerHTML = `
-      <span class="reveal-kicker-pill" style="color:#facc15; background:#3a290c">NEW UNIT UNLOCKED! (${oddsStr})</span>
+      <span class="reveal-kicker-pill" style="color:#facc15; background:#3a290c">NEW! (${oddsStr})</span>
       <img class="reveal-unit-img" src="${spr?.portraitUrl ?? ''}" alt="" />
       <div class="reveal-unit-name">${def.name}</div>
-      <div class="reveal-unit-role">${def.role} &bull; ${formatCompactCost(def.baseCost)} CORN</div>
+      <div class="reveal-unit-role">${def.role} &bull; ${formatCompactCost(def.baseCost)}</div>
       <div class="reveal-mut-summary">${
-        isSingleHero ? def.tiers[0].description : 'NOW DEPLOYABLE IN BATTLE!'
+        isSingleHero ? def.tiers[0].description : 'UNLOCKED!'
       }</div>
     `;
   } else {
@@ -873,15 +874,11 @@ function renderRevealedSlotHtml(
     slot.classList.add(`revealed-${rolled}`);
 
     const bannerLabel = outcome.mutationUpgraded
-      ? `${rolledDef.name.toUpperCase()} MUTATION!`
-      : `${rolledDef.name.toUpperCase()} ROLL (+${outcome.plusLevel})`;
-    const detailLine = isSingleHero
-      ? outcome.mutationUpgraded
-        ? `${rolledDef.subtitle}: ${rolledDef.summary}`
-        : `Kept ${activeDef.name} Mutation + Level Up (+${outcome.plusLevel}: +${outcome.plusLevel * 3}% DMG)!`
-      : outcome.mutationUpgraded
+      ? `${rolledDef.name.toUpperCase()}!`
+      : `${rolledDef.name.toUpperCase()} (+${outcome.plusLevel})`;
+    const detailLine = outcome.mutationUpgraded
       ? `${activeDef.summary}`
-      : `ACTIVE: ${activeDef.name.toUpperCase()} (+${outcome.plusLevel})`;
+      : `${activeDef.name.toUpperCase()} • +${outcome.plusLevel * 3}% DMG`;
 
     slot.innerHTML = `
       <span class="reveal-kicker-pill" style="color:${rolledDef.color}; background:${rolledDef.bgTint}">${bannerLabel}</span>
@@ -899,24 +896,16 @@ function finalizeCutsceneState(): void {
   const newCount = activeCutsceneOutcomes.filter((o) => o.isNewUnit).length;
   const mutCount = count - newCount;
 
-  if (justForgedCompleteCluck) {
-    cutsceneTitle.textContent = `ALL ${REQUIRED_FOR_COMPLETE_CLUCK_IDS.length} OWNED — THE COMPLETE CLUCK FORGED!`;
-    cutsceneSubtitle.textContent =
-      'SOVEREIGN PINNACLE UNLOCKED! (MASTERED <-> AETHER SWAPPABLE IN SHOP & INSPECTOR)';
-  } else {
-    cutsceneTitle.textContent =
-      count === 1
-        ? activeCutsceneOutcomes[0].isNewUnit
-          ? 'NEW CHICKEN HATCHED!'
-          : 'MUTATION AWAKENED!'
-        : `${count}X GEM EGG HATCH COMPLETE!`;
-    cutsceneSubtitle.textContent =
-      count === 1
-        ? `GEM EGGS REMAINING: ${PROGRESSION.getEggs().toLocaleString()}`
-        : `${newCount} NEW ${newCount === 1 ? 'UNIT' : 'UNITS'} & ${mutCount} ${
-            mutCount === 1 ? 'MUTATION' : 'MUTATIONS'
-          } • GEM EGGS LEFT: ${PROGRESSION.getEggs().toLocaleString()}`;
-  }
+  cutsceneTitle.textContent =
+    count === 1
+      ? activeCutsceneOutcomes[0].isNewUnit
+        ? 'NEW CHICKEN!'
+        : 'MUTATION!'
+      : `${count}X HATCHED!`;
+  cutsceneSubtitle.textContent =
+    count === 1
+      ? `EGGS LEFT: ${PROGRESSION.getEggs().toLocaleString()}`
+      : `${newCount} NEW, ${mutCount} MUTATED • LEFT: ${PROGRESSION.getEggs().toLocaleString()}`;
 
   btnCutsceneSkip.classList.add('hidden');
   const eggsNow = PROGRESSION.getEggs();
@@ -952,13 +941,11 @@ function skipCutsceneToRevealAll(): void {
 }
 
 function startGemEggPurchase(count: 1 | 4 | 8): void {
-  const wasCompleteUnlocked = PROGRESSION.isUnlocked('complete_cluck');
   const outcomes = PROGRESSION.buyGemEggs(count);
   if (!outcomes) {
     engine.audio.playBlockedClick();
     return;
   }
-  justForgedCompleteCluck = !wasCompleteUnlocked && PROGRESSION.isUnlocked('complete_cluck');
   engine.invalidateStatsCache();
 
   clearCutsceneTimers();
@@ -967,9 +954,8 @@ function startGemEggPurchase(count: 1 | 4 | 8): void {
   activeCutsceneOutcomes = outcomes;
   activeCutsceneSlots = [];
 
-  cutsceneTitle.textContent =
-    count === 1 ? 'CRACKING GEM EGG...' : `CRACKING ${count} GEM EGGS...`;
-  cutsceneSubtitle.textContent = 'STAND BACK — CRYSTALLINE SHELL DESTABILIZING!';
+  cutsceneTitle.textContent = 'HATCHING...';
+  cutsceneSubtitle.textContent = '';
   btnCutsceneSkip.classList.remove('hidden');
   cutsceneDoneActions.classList.add('hidden');
 
@@ -984,7 +970,7 @@ function startGemEggPurchase(count: 1 | 4 | 8): void {
     slot.className = `hatch-slot wobbling${isSingle ? ' single-hero' : ''}`;
     slot.innerHTML = `
       <img class="hatch-egg-img" src="${PIXEL_ATLAS.gemEggStageUrls[0]}" alt="" />
-      <div class="hatch-slot-status">GEM EGG #${i + 1}</div>
+      <div class="hatch-slot-status">EGG #${i + 1}</div>
     `;
     grid.appendChild(slot);
     activeCutsceneSlots.push(slot);
@@ -1014,7 +1000,7 @@ function startGemEggPurchase(count: 1 | 4 | 8): void {
       const img = slot.querySelector<HTMLImageElement>('.hatch-egg-img');
       const st = slot.querySelector<HTMLElement>('.hatch-slot-status');
       if (img) img.src = PIXEL_ATLAS.gemEggStageUrls[2];
-      if (st) st.textContent = 'ENERGY SURGING!';
+      if (st) st.textContent = 'ALMOST...';
       engine.audio.playEggCrack(2);
     });
 
@@ -1022,7 +1008,7 @@ function startGemEggPurchase(count: 1 | 4 | 8): void {
       const img = slot.querySelector<HTMLImageElement>('.hatch-egg-img');
       const st = slot.querySelector<HTMLElement>('.hatch-slot-status');
       if (img) img.src = PIXEL_ATLAS.gemEggStageUrls[3];
-      if (st) st.textContent = 'SHATTERED!';
+      if (st) st.textContent = 'OPEN!';
       triggerCutsceneFlash();
     });
 
@@ -1176,16 +1162,8 @@ function clientToLogicalCoords(clientX: number, clientY: number): { x: number; y
 function setPlacementType(typeId: ChickenTypeId | null): void {
   if (typeId && !engine.isChickenUnlocked(typeId)) {
     engine.audio.playBlockedClick();
-    if (typeId === 'complete_cluck') {
-      const ownedOthers = PROGRESSION.getNonCompleteUnlockedCount();
-      const totalOthers = REQUIRED_FOR_COMPLETE_CLUCK_IDS.length;
-      bannerTitle.textContent = 'LOCKED: THE COMPLETE CLUCK!';
-      bannerDesc.textContent = `Unlock every other Chicken (${ownedOthers}/${totalOthers} owned) to forge The Complete Cluck!`;
-    } else {
-      bannerTitle.textContent = 'LOCKED GEM EGG UNIT!';
-      bannerDesc.textContent =
-        `Earn 1 Gem Egg per ${BUGS_PER_EGG.toLocaleString()} Enemies killed, then unlock units in the Shop!`;
-    }
+    bannerTitle.textContent = 'LOCKED';
+    bannerDesc.textContent = 'Unlock in Shop!';
     return;
   }
   ghost.typeId = typeId;
@@ -1193,7 +1171,7 @@ function setPlacementType(typeId: ChickenTypeId | null): void {
     selectedTowerId = null;
     const def = CHICKEN_DEFS[typeId];
     const cost = engine.getTowerBaseCost(typeId);
-    placementText.textContent = `DEPLOYING ${def.name.toUpperCase()} (${cost.toLocaleString()} CORN) — CLICK GRASS`;
+    placementText.textContent = `PLACING ${def.name.toUpperCase()} (${formatCompactCost(cost)})`;
     placementBanner.classList.remove('hidden');
   } else {
     placementBanner.classList.add('hidden');
@@ -1201,7 +1179,7 @@ function setPlacementType(typeId: ChickenTypeId | null): void {
   refreshFullUi();
 }
 
-// ==================== 38-UNIT PIXEL SHOP RENDERING ====================
+// ==================== PIXEL SHOP RENDERING ====================
 const cornIconUrl = PIXEL_ATLAS.getIconUrl('corn');
 const lockIconUrl = PIXEL_ATLAS.getIconUrl('lock');
 
@@ -1212,15 +1190,17 @@ let lastAffordCorn = -1;
 let lastAffordTowerId: number | null = null;
 
 function renderTroopCards(): void {
-  setText(lblTabTroops, `TROOPS ${PROGRESSION.getUnlockedCount()}/${CHICKEN_ORDER.length}`);
+  const visibleIds = PROGRESSION.getVisibleChickenIds();
+  setText(lblTabTroops, `TROOPS ${PROGRESSION.getUnlockedCount()}/${visibleIds.length}`);
   troopGrid.innerHTML = '';
   cachedTroopBtns = [];
   lastAffordCorn = -1;
   const frag = document.createDocumentFragment();
 
-  for (const id of CHICKEN_ORDER) {
+  for (const id of visibleIds) {
     const def = CHICKEN_DEFS[id];
     const unlocked = engine.isChickenUnlocked(id);
+    if (!unlocked && id === 'complete_cluck') continue;
     const cost = engine.getTowerBaseCost(id);
     const canAfford = unlocked && engine.corn >= cost;
     const isSelected = ghost.typeId === id;
@@ -1235,33 +1215,17 @@ function renderTroopCards(): void {
 
     if (!unlocked) {
       btn.className = 'troop-btn locked-troop';
-      if (id === 'complete_cluck') {
-        const ownedOthers = PROGRESSION.getNonCompleteUnlockedCount();
-        const totalOthers = REQUIRED_FOR_COMPLETE_CLUCK_IDS.length;
-        btn.title = `${def.name} — LOCKED! Unlock every other Chicken (${ownedOthers}/${totalOthers}) to forge The Complete Cluck!`;
-        btn.innerHTML = `
-          <img class="troop-portrait" src="${spr?.lockedPortraitUrl ?? ''}" alt="" />
-          <div class="troop-meta">
-            <div class="troop-top">
-              <span class="troop-cost" style="color:#2dd4bf"><img class="px-icon px-icon-sm" src="${lockIconUrl}" alt="" />${ownedOthers}/${totalOthers}</span>
-            </div>
-            <span class="troop-name">??? (${formatCompactCost(def.baseCost)})</span>
-            <span class="troop-role" style="color:#2dd4bf">Own All ${totalOthers} Units</span>
+      btn.title = 'Locked — Unlock in Shop!';
+      btn.innerHTML = `
+        <img class="troop-portrait" src="${spr?.lockedPortraitUrl ?? ''}" alt="" />
+        <div class="troop-meta">
+          <div class="troop-top">
+            <span class="troop-cost" style="color:#f472b6"><img class="px-icon px-icon-sm" src="${lockIconUrl}" alt="" />EGG</span>
           </div>
-        `;
-      } else {
-        btn.title = `${def.name} — LOCKED! Earn Gem Eggs (1 per ${BUGS_PER_EGG.toLocaleString()} Enemies) & unlock in the Shop!`;
-        btn.innerHTML = `
-          <img class="troop-portrait" src="${spr?.lockedPortraitUrl ?? ''}" alt="" />
-          <div class="troop-meta">
-            <div class="troop-top">
-              <span class="troop-cost" style="color:#f472b6"><img class="px-icon px-icon-sm" src="${lockIconUrl}" alt="" />GEM</span>
-            </div>
-            <span class="troop-name">??? (${formatCompactCost(def.baseCost)})</span>
-            <span class="troop-role">Unlock in Shop</span>
-          </div>
-        `;
-      }
+          <span class="troop-name">??? (${formatCompactCost(def.baseCost)})</span>
+          <span class="troop-role">Shop</span>
+        </div>
+      `;
       btn.addEventListener('click', () => setPlacementType(id));
     } else {
       const mutDef = mut ? MUTATION_DEFS[mut] : null;
@@ -1441,7 +1405,7 @@ function renderInspector(): void {
   const spr = PIXEL_ATLAS.getChickenSprite(tower.typeId);
 
   inspPortrait.src = spr?.portraitUrl ?? '';
-  const fullTitle = `${def.name}${eff.plusLevel > 0 ? ` +${eff.plusLevel}` : ''} — ${eff.tierName}`;
+  const fullTitle = `${def.name}${eff.plusLevel > 0 ? ` +${eff.plusLevel}` : ''}`;
   setText(inspName, fullTitle);
   inspName.title = fullTitle;
   setText(inspTierBadge, tower.tier === MAX_CHICKEN_TIER_INDEX ? 'T7 MAX' : `T${tierNum}/7`);
@@ -1463,9 +1427,7 @@ function renderInspector(): void {
     const isAether = eff.mutationTier === 'aether';
     setText(btnInspCompleteMut, isAether ? 'MASTERED' : 'AETHER');
     btnInspCompleteMut.classList.toggle('is-aether', isAether);
-    btnInspCompleteMut.title = isAether
-      ? 'Currently AETHER (+300% DMG, +0% Range). Click to swap to MASTERED (+150% DMG, +200% Range)!'
-      : 'Currently MASTERED (+150% DMG, +200% Range). Click to swap to AETHER (+300% DMG, +0% Range)!';
+    btnInspCompleteMut.title = isAether ? 'Swap to Mastered' : 'Swap to Aether';
     btnInspCompleteMut.classList.remove('hidden');
   } else {
     btnInspCompleteMut.classList.add('hidden');
@@ -1475,31 +1437,31 @@ function renderInspector(): void {
     const nextTierIdx = (tower.tier + 1) as ChickenUpgradeTierIndex;
     const nextTier = def.tiers[nextTierIdx];
     const upgCost = engine.getTowerUpgradeCost(tower.typeId, nextTierIdx);
-    const nextText = `NEXT (${nextTier.tierName}): ${nextTier.description}`;
+    const nextText = `NEXT: ${nextTier.description}`;
     setText(inspNextDesc, nextText);
     inspNextDesc.title = nextText;
     setText(btnInspUpgrade, `T${tierNum + 1} (${formatCompactCost(upgCost)})`);
-    btnInspUpgrade.title = `Upgrade to Tier ${tierNum + 1}: ${nextTier.tierName} (${upgCost.toLocaleString()} Corn) — ${nextTier.description}`;
+    btnInspUpgrade.title = `Tier ${tierNum + 1} (${upgCost.toLocaleString()} Corn)`;
     btnInspUpgrade.disabled = engine.corn < upgCost;
   } else {
     const maxText =
       tower.typeId === 'malevolent_chicken'
-        ? 'DOMAIN EXPANSION ACTIVE: Drops a Giant Malevolent Shrine every 10s for massive splash damage!'
+        ? 'Drops a Shrine every 10s!'
         : tower.typeId === 'limitless_chicken'
-        ? 'HOLLOW PURPLE & INFINITY ACTIVE: Launches map-piercing Hollow Purple every 10s + 80%-slow Infinity!'
+        ? 'Fires Hollow Purple every 10s!'
         : tower.typeId === 'complete_cluck'
-        ? 'PHANTASMAL DEATHRAY ACTIVE: Fires a concentrated Moon Lord Deathray every 8s that splashes nearby foes!'
-        : 'OMEGA TIER 7 EVOLUTION ACHIEVED!';
+        ? 'Fires Deathray every 8s!'
+        : 'Max Tier!';
     setText(inspNextDesc, maxText);
     inspNextDesc.title = maxText;
-    setText(btnInspUpgrade, 'MAX T7');
+    setText(btnInspUpgrade, 'MAX');
     btnInspUpgrade.title = maxText;
     btnInspUpgrade.disabled = true;
   }
 
   const refund = Math.round(tower.totalSpent * 0.7);
   setText(btnInspSell, `SELL +${formatCompactCost(refund)}`);
-  btnInspSell.title = `Sell ${def.name} for +${refund.toLocaleString()} Corn (70% refund)`;
+  btnInspSell.title = `Sell for +${refund.toLocaleString()} Corn`;
   inspectorCard.classList.remove('hidden');
 }
 
@@ -1510,32 +1472,32 @@ function populateDefeatEndscreen(): void {
   defeatStageTag.textContent = `${mapName.toUpperCase()} • ${diffBadge}`;
 
   if (!rep) {
-    gameoverSummary.textContent = `The Foxes & Bugs overran ${mapName} on Wave ${engine.waveNumber}.`;
+    gameoverSummary.textContent = `Lost on Wave ${engine.waveNumber}.`;
     return;
   }
 
-  const killerName = rep.killerEnemyId ? ENEMY_DEFS[rep.killerEnemyId].name : 'Fox Armada';
-  gameoverSummary.textContent = `${killerName} broke through the Golden Nest on Wave ${rep.waveReached}!`;
+  const killerName = rep.killerEnemyId ? ENEMY_DEFS[rep.killerEnemyId].name : 'Fox';
+  gameoverSummary.textContent = `${killerName} reached the Nest on Wave ${rep.waveReached}.`;
 
   if (rep.bossName && rep.bossHpPercentRemaining !== null) {
-    defeatBossLabel.textContent = `BOSS HP REMAINING: ${rep.bossName.toUpperCase()}`;
+    defeatBossLabel.textContent = `BOSS HP: ${rep.bossName.toUpperCase()}`;
     defeatBossPct.textContent = `${rep.bossHpPercentRemaining}%`;
     defeatBossFill.style.width = `${rep.bossHpPercentRemaining}%`;
   } else {
-    defeatBossLabel.textContent = `WAVE ${rep.waveReached} CLEAR PROGRESS`;
+    defeatBossLabel.textContent = `WAVE ${rep.waveReached}`;
     defeatBossPct.textContent = `${rep.waveProgressPercent}%`;
     defeatBossFill.style.width = `${rep.waveProgressPercent}%`;
   }
 
   if (engine.isSandboxMode()) {
-    defeatEggsEarned.textContent = '0 GEM EGGS (SANDBOX MODE)';
+    defeatEggsEarned.textContent = '0 EGGS (SANDBOX)';
   } else {
     defeatEggsEarned.textContent = `+${rep.eggsEarnedThisRun.toLocaleString()} ${
-      rep.eggsEarnedThisRun === 1 ? 'GEM EGG' : 'GEM EGGS'
-    } EARNED!`;
+      rep.eggsEarnedThisRun === 1 ? 'EGG' : 'EGGS'
+    }`;
   }
-  defeatEggsBank.textContent = `OWNED: ${rep.totalSavedEggs.toLocaleString()} GEM EGGS`;
-  defeatRemainderText.textContent = `${rep.newBugRemainder.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()} KILLS`;
+  defeatEggsBank.textContent = `OWNED: ${rep.totalSavedEggs.toLocaleString()}`;
+  defeatRemainderText.textContent = `${rep.newBugRemainder.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()}`;
   defeatRemainderFill.style.width = `${Math.min(
     100,
     Math.round((rep.newBugRemainder / BUGS_PER_EGG) * 100)
@@ -1597,11 +1559,11 @@ function buildSandboxEnemyButton(eId: EnemyTypeId): HTMLButtonElement {
 
 function renderSandboxSummoner(): void {
   if (!engine.isSandboxMode()) return;
-  setText(sandboxWaveLbl, `WAVE ${engine.waveNumber} HP`);
+  setText(sandboxWaveLbl, `WAVE ${engine.waveNumber}`);
   const activeCount = engine.enemies.length;
   setText(
     btnSbxClear,
-    activeCount > 0 ? `CLEAR ENEMIES (${activeCount})` : 'CLEAR ENEMIES'
+    activeCount > 0 ? `CLEAR (${activeCount})` : 'CLEAR'
   );
 
   if (sandboxBugGrid.childElementCount === 0) {
@@ -1629,7 +1591,7 @@ function renderSandboxSummoner(): void {
       const hp = engine.getEnemyScaledHp(eId);
       const hpSpan = btn.querySelector<HTMLElement>('.sbx-hp-lbl');
       if (hpSpan) hpSpan.textContent = `HP ${formatCompactCost(hp)}`;
-      btn.title = `Summon ${ENEMY_DEFS[eId].name} (HP: ${hp.toLocaleString()} at Wave ${engine.waveNumber}, Speed: ${ENEMY_DEFS[eId].speed})`;
+      btn.title = `${ENEMY_DEFS[eId].name} • HP ${hp.toLocaleString()}`;
     }
   }
 }
@@ -1637,21 +1599,21 @@ function renderSandboxSummoner(): void {
 function updateHudBattleEggsLive(): void {
   const saved = PROGRESSION.getEggs();
   if (engine.isSandboxMode()) {
-    setText(lblHudBattleEggs, 'GEM EGGS');
+    setText(lblHudBattleEggs, 'EGGS');
     setText(hudBattleEggs, `${saved.toLocaleString()} (OFF)`);
-    hudSavedEggPill.title = 'Sandbox Mode: Enemy kills do NOT count towards Gem Eggs!';
+    hudSavedEggPill.title = 'Sandbox: 0 Gem Eggs.';
     return;
   }
   const unbanked = Math.max(0, engine.totalBugsPopped - engine.bugsBankedThisRun);
   const liveRemainder = (PROGRESSION.getBugKillRemainder() + unbanked) % BUGS_PER_EGG;
-  setText(lblHudBattleEggs, `GEM EGGS (${liveRemainder}/1K)`);
+  setText(lblHudBattleEggs, `EGGS (${liveRemainder}/1K)`);
   setText(
     hudBattleEggs,
     engine.eggsEarnedThisRun > 0 && engine.status !== 'gameover'
       ? `${saved.toLocaleString()} (+${engine.eggsEarnedThisRun.toLocaleString()})`
       : saved.toLocaleString()
   );
-  hudSavedEggPill.title = `Earn 1 Gem Egg per 1,000 Enemies killed! Progress: ${liveRemainder.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()} kills (+${engine.eggsEarnedThisRun.toLocaleString()} earned this run).`;
+  hudSavedEggPill.title = `${liveRemainder.toLocaleString()} / 1,000 kills`;
 }
 
 function refreshFullUi(): void {
@@ -1665,7 +1627,7 @@ function refreshFullUi(): void {
   setText(
     hudWave,
     isSandbox
-      ? `W${engine.waveNumber} (SBX)`
+      ? `W${engine.waveNumber}`
       : engine.freeplayUnlocked
       ? `${engine.waveNumber} (FREE)`
       : `${Math.min(engine.waveNumber, CAMPAIGN_WAVES)} / ${CAMPAIGN_WAVES}`
@@ -1676,25 +1638,22 @@ function refreshFullUi(): void {
     const activeCount = engine.enemies.length;
     setText(
       btnSbxClear,
-      activeCount > 0 ? `CLEAR ENEMIES (${activeCount})` : 'CLEAR ENEMIES'
+      activeCount > 0 ? `CLEAR (${activeCount})` : 'CLEAR'
     );
   }
 
   shopTabsBar.classList.toggle('has-sandbox', isSandbox);
   btnTabSummon.classList.toggle('hidden', !isSandbox);
   btnOpenSummonQuick.classList.toggle('hidden', !isSandbox);
-  setText(lblClickerTitle, isSandbox ? 'SANDBOX (INF CORN)' : 'HENHOUSE CLICKER');
+  setText(lblClickerTitle, isSandbox ? 'SANDBOX' : 'CLICKER');
   if (!isSandbox && activeShopTab === 'summon') {
     switchShopTab('troops');
   }
 
   const waveDef = getWaveDefinition(engine.waveNumber, engine.difficultyId);
   if (isSandbox && !engine.waveActive) {
-    setText(bannerTitle, `SANDBOX LAB (WAVE ${engine.waveNumber} HP)`);
-    setText(
-      bannerDesc,
-      'Infinite Corn! Open the SUMMON tab to spawn any Bug or Fox Boss (0 Gem Egg progress).'
-    );
+    setText(bannerTitle, `SANDBOX (WAVE ${engine.waveNumber})`);
+    setText(bannerDesc, 'Infinite Corn! Use SUMMON to test.');
   } else {
     setText(bannerTitle, `WAVE ${waveDef.waveNumber}: ${waveDef.title.toUpperCase()}`);
     setText(bannerDesc, waveDef.callout);
@@ -1707,36 +1666,29 @@ function refreshFullUi(): void {
   setText(
     clickMainLabel,
     isSandbox
-      ? `INF CORN ACTIVE • TEST +${effectiveBasePeck.toLocaleString()}/PECK`
+      ? `INF • +${effectiveBasePeck.toLocaleString()}/CLICK`
       : autoRate > 0
-      ? `+${effectiveBasePeck.toLocaleString()} / PECK • AUTO ${autoRate.toFixed(1)}/S`
-      : `+${effectiveBasePeck.toLocaleString()} BASE CORN / CLICK`
+      ? `+${effectiveBasePeck.toLocaleString()} • AUTO ${autoRate.toFixed(1)}/S`
+      : `+${effectiveBasePeck.toLocaleString()} / CLICK`
   );
 
   if (engine.waveActive) {
     clickerCard.classList.remove('locked');
-    setText(
-      clickStatusNote,
-      isSandbox
-        ? 'SANDBOX WAVE RUNNING — KILLS GIVE 0 GEM EGGS!'
-        : autoRate > 0
-        ? `WAVE ACTIVE — 12 CPS CLICK + ${autoRate.toFixed(1)}/S FARMHANDS!`
-        : 'WAVE ACTIVE — CLICK UP TO 12 CPS FOR CORN!'
-    );
+    setText(clickStatusNote, isSandbox ? 'SANDBOX ACTIVE' : 'CLICK FOR CORN!');
     const rem = engine.getPendingWaveEnemyTotal();
-    setText(btnStartWave, `WAVE ${waveDef.waveNumber} ACTIVE (${rem} LEFT)`);
+    setText(btnStartWave, `WAVE ${waveDef.waveNumber} (${rem} LEFT)`);
     btnStartWave.classList.add('wave-running');
     btnStartWave.disabled = true;
   } else if (isSandbox) {
     clickerCard.classList.remove('locked');
-    setText(clickStatusNote, 'SUMMON ANY ENEMY BELOW OR RUN WAVE • 0 GEM EGGS');
-    setText(btnStartWave, `>> RUN WAVE ${waveDef.waveNumber} IN SANDBOX`);
+    setText(clickStatusNote, 'SANDBOX READY');
+    setText(btnStartWave, `RUN WAVE ${waveDef.waveNumber}`);
     btnStartWave.classList.remove('wave-running');
     btnStartWave.disabled = false;
   } else {
     clickerCard.classList.add('locked');
-    setText(clickStatusNote, 'LOCKED BETWEEN WAVES — START WAVE TO CLICK!');
-    setText(btnStartWave, `>> START WAVE ${waveDef.waveNumber} (UNLOCK CLICKER!)`);
+    setText(clickStatusNote, 'START WAVE TO CLICK');
+    setText(btnStartWave, `START WAVE ${waveDef.waveNumber}`);
     btnStartWave.classList.remove('wave-running');
     btnStartWave.disabled = false;
   }
@@ -1749,12 +1701,11 @@ function refreshFullUi(): void {
 
   if (!inMainMenu && engine.status === 'victory_prompt') {
     const earned = engine.lastVictoryEggsEarned;
-    const rem = PROGRESSION.getBugKillRemainder();
-    victorySummary.textContent = `You crushed the Nebula Cosmic Foxes on ${MAP_DEFS[engine.mapId].name} (${engine.getDifficulty().badge})! Defeated ${engine.totalBugsPopped.toLocaleString()} pests and harvested ${engine.totalCornClicked.toLocaleString()} Corn!`;
+    victorySummary.textContent = `Cleared ${MAP_DEFS[engine.mapId].name} (${engine.getDifficulty().badge})!`;
     victoryEggsEarned.textContent = `+${earned.toLocaleString()} ${
-      earned === 1 ? 'GEM EGG' : 'GEM EGGS'
-    } EARNED!`;
-    victoryEggsTotal.textContent = `OWNED GEM EGGS: ${PROGRESSION.getEggs().toLocaleString()} • ${rem.toLocaleString()}/${BUGS_PER_EGG.toLocaleString()} TO NEXT • SPEND IN SHOP!`;
+      earned === 1 ? 'EGG' : 'EGGS'
+    }`;
+    victoryEggsTotal.textContent = `OWNED: ${PROGRESSION.getEggs().toLocaleString()}`;
     victoryModal.classList.remove('hidden');
   } else {
     victoryModal.classList.add('hidden');
@@ -1823,7 +1774,7 @@ let lastCannonBarBg = '';
 function updateLiveClickerMeters(): void {
   const cps = engine.getCurrentCps();
   const isAtCap = cps >= MAX_CPS_CAP || engine.capHitFlash > 0.15;
-  setText(cpsBadge, isAtCap ? `MAX ${MAX_CPS_CAP} CPS CAP!` : `${cps} / ${MAX_CPS_CAP} CPS`);
+  setText(cpsBadge, isAtCap ? `MAX ${MAX_CPS_CAP} CPS` : `${cps} / ${MAX_CPS_CAP} CPS`);
   cpsBadge.classList.toggle('capped', isAtCap);
 
   setText(meterCpsText, `${cps} / ${MAX_CPS_CAP}`);
@@ -1837,8 +1788,8 @@ function updateLiveClickerMeters(): void {
   setText(
     frenzyLabel,
     engine.cannonCornBoostTimer > 0
-      ? `FRENZY (${fMult.toFixed(2)}X) • 2X CORN!`
-      : `FRENZY (${fMult.toFixed(2)}X)`
+      ? `FRENZY ${fMult.toFixed(1)}X • 2X!`
+      : `FRENZY ${fMult.toFixed(1)}X`
   );
   const frenzyW = `${Math.round(engine.frenzyMeter * 100)}%`;
   if (frenzyW !== lastMeterFrenzyWidth) {
@@ -1848,9 +1799,9 @@ function updateLiveClickerMeters(): void {
 
   if (engine.clickerLevels.harvestBasket > 0) {
     const step = engine.waveClickCounter % 12;
-    setText(basketLabel, `MEGA COB: ${step} / 12`);
+    setText(basketLabel, `COB ${step}/12`);
   } else {
-    setText(basketLabel, 'MEGA COB: LOCKED');
+    setText(basketLabel, 'COB: OFF');
   }
 
   // Cluck Cannon live gauge + equipped loadout icon & active buff timer!
@@ -1858,7 +1809,7 @@ function updateLiveClickerMeters(): void {
   if (lastCannonTitleId !== eqCannon.id) {
     lastCannonTitleId = eqCannon.id;
     iconCluckCannon.src = PIXEL_ATLAS.getIconUrl(eqCannon.iconId);
-    btnCluckCannon.title = `${eqCannon.name} (${eqCannon.chargeSec}s charge) — ${eqCannon.description} [TAB]`;
+    btnCluckCannon.title = `${eqCannon.name} (${eqCannon.chargeSec}s) — ${eqCannon.description}`;
   }
 
   const cannonPct = Math.min(100, Math.floor(engine.cannonCharge * 100));
@@ -1882,15 +1833,15 @@ function updateLiveClickerMeters(): void {
   btnCluckCannon.classList.toggle('buff-active', !cannonReady && buffActive);
 
   if (cannonReady) {
-    setText(lblCannonState, `FIRE ${eqCannon.shortLabel}! [TAB]`);
+    setText(lblCannonState, `FIRE! [TAB]`);
   } else if (engine.cannonTimeStopVisualTimer > 0) {
-    setText(lblCannonState, `TIME STOP ${engine.cannonTimeStopVisualTimer.toFixed(1)}S!`);
+    setText(lblCannonState, `FREEZE ${engine.cannonTimeStopVisualTimer.toFixed(1)}S`);
   } else if (engine.cannonDamageBoostTimer > 0) {
-    setText(lblCannonState, `2X DMG ${engine.cannonDamageBoostTimer.toFixed(1)}S!`);
+    setText(lblCannonState, `2X DMG ${engine.cannonDamageBoostTimer.toFixed(1)}S`);
   } else if (engine.cannonCornBoostTimer > 0) {
-    setText(lblCannonState, `2X CORN ${engine.cannonCornBoostTimer.toFixed(1)}S!`);
+    setText(lblCannonState, `2X CORN ${engine.cannonCornBoostTimer.toFixed(1)}S`);
   } else if (engine.cannonCharge >= 1) {
-    setText(lblCannonState, `${eqCannon.shortLabel} READY!`);
+    setText(lblCannonState, `READY`);
   } else {
     setText(lblCannonState, `${eqCannon.shortLabel} ${cannonPct}%`);
   }
@@ -1901,14 +1852,14 @@ function updateLiveClickerMeters(): void {
     const activeCount = engine.enemies.length;
     setText(
       btnSbxClear,
-      activeCount > 0 ? `CLEAR ENEMIES (${activeCount})` : 'CLEAR ENEMIES'
+      activeCount > 0 ? `CLEAR (${activeCount})` : 'CLEAR'
     );
   }
 
   if (engine.waveActive) {
     syncLiveShopAffordability();
     const rem = engine.getPendingWaveEnemyTotal();
-    setText(btnStartWave, `WAVE ${engine.waveNumber} ACTIVE (${rem} LEFT)`);
+    setText(btnStartWave, `WAVE ${engine.waveNumber} (${rem} LEFT)`);
     if (selectedTowerId !== null) {
       const now = performance.now();
       if (now - lastInspLiveSyncMs >= 160) {
@@ -1972,8 +1923,8 @@ engine.onAutoPeck = (res) => {
       triggerPixelHenPeckFrame();
     }
     const label = pendingAutoFloatMega
-      ? `+${pendingAutoFloatCorn.toLocaleString()} AUTO COB!`
-      : `+${pendingAutoFloatCorn.toLocaleString()} AUTO`;
+      ? `+${pendingAutoFloatCorn.toLocaleString()} COB!`
+      : `+${pendingAutoFloatCorn.toLocaleString()}`;
     const color = pendingAutoFloatMega ? '#4ADE80' : '#7DD3FC';
     spawnClickFloat(label, color);
     pendingAutoFloatCorn = 0;
@@ -1987,7 +1938,7 @@ btnHenClick.addEventListener('pointerdown', (e) => {
   const res = engine.handleHenClick(performance.now());
   if (!res.accepted) {
     if (res.reason === 'between_waves') {
-      spawnClickFloat('START WAVE FIRST!', '#94A3B8', e.clientX, e.clientY);
+      spawnClickFloat('START WAVE!', '#94A3B8', e.clientX, e.clientY);
     }
     updateLiveClickerMeters();
     return;
@@ -1996,15 +1947,15 @@ btnHenClick.addEventListener('pointerdown', (e) => {
   triggerPixelHenPeckFrame();
 
   if (res.isMegaCob) {
-    spawnClickFloat(`+${res.amountEarned.toLocaleString()} MEGA COB!`, '#4ADE80', e.clientX, e.clientY);
+    spawnClickFloat(`+${res.amountEarned.toLocaleString()} COB!`, '#4ADE80', e.clientX, e.clientY);
   } else if (res.isCrit && res.isTwinPeck) {
-    spawnClickFloat(`+${res.amountEarned.toLocaleString()} TWIN CRIT!`, '#F472B6', e.clientX, e.clientY);
+    spawnClickFloat(`+${res.amountEarned.toLocaleString()} 2X CRIT!`, '#F472B6', e.clientX, e.clientY);
   } else if (res.isCrit) {
     spawnClickFloat(`+${res.amountEarned.toLocaleString()} CRIT!`, '#FEF08A', e.clientX, e.clientY);
   } else if (res.isTwinPeck) {
-    spawnClickFloat(`+${res.amountEarned.toLocaleString()} TWIN!`, '#38BDF8', e.clientX, e.clientY);
+    spawnClickFloat(`+${res.amountEarned.toLocaleString()} 2X!`, '#38BDF8', e.clientX, e.clientY);
   } else {
-    spawnClickFloat(`+${res.amountEarned.toLocaleString()} CORN`, '#FFFFFF', e.clientX, e.clientY);
+    spawnClickFloat(`+${res.amountEarned.toLocaleString()}`, '#FFFFFF', e.clientX, e.clientY);
   }
   updateLiveClickerMeters();
 });
@@ -2291,7 +2242,7 @@ function isSecretCodeModalOpen(): boolean {
 function openSecretCodeModal(): void {
   secretCodeInput.value = '';
   secretCodeFeedback.className = 'secret-code-feedback';
-  secretCodeFeedback.textContent = 'ENTER A CODE AND PRESS REDEEM';
+  secretCodeFeedback.textContent = 'ENTER A CODE';
   secretCodeModal.classList.remove('hidden');
   window.setTimeout(() => secretCodeInput.focus(), 20);
 }
@@ -2301,30 +2252,255 @@ function closeSecretCodeModal(): void {
   secretCodeInput.blur();
 }
 
+// ==================== 2.5D VAULT PUZZLE & COMPLETE KEYPAD ====================
+let keypadBuffer = '';
+let keypadAutoSubmitTimer: number | null = null;
+let keypadErrorResetTimer: number | null = null;
+let keypadSubmitting = false;
+
+function formatKeypadBuffer(buf: string): string {
+  const slots: string[] = [];
+  for (let i = 0; i < PUZZLE_KEYPAD_CODE.length; i++) {
+    slots.push(i < buf.length ? buf[i] : '_');
+  }
+  return slots.join(' ');
+}
+
+function syncPuzzleHeaderUi(): void {
+  const pressed = vaultPuzzle.getButtonsPressedCount();
+  const total = vaultPuzzle.getTotalButtonsCount();
+  if (pressed >= total) {
+    puzzleStatusPill.textContent = 'SECRET DOOR OPEN';
+    puzzleStatusPill.classList.add('ready');
+  } else {
+    puzzleStatusPill.textContent = `BUTTONS: ${pressed} / ${total}`;
+    puzzleStatusPill.classList.remove('ready');
+  }
+}
+
+function clearKeypadTimers(): void {
+  if (keypadAutoSubmitTimer !== null) {
+    window.clearTimeout(keypadAutoSubmitTimer);
+    keypadAutoSubmitTimer = null;
+  }
+  if (keypadErrorResetTimer !== null) {
+    window.clearTimeout(keypadErrorResetTimer);
+    keypadErrorResetTimer = null;
+  }
+}
+
+function openPuzzleKeypadModal(): void {
+  clearKeypadTimers();
+  keypadSubmitting = false;
+  keypadBuffer = '';
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display';
+  puzzleKeypadDisplay.textContent = formatKeypadBuffer('');
+  puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
+  puzzleKeypadModal.classList.remove('hidden');
+  engine.audio.playUpgrade();
+}
+
+function closePuzzleKeypadModal(): void {
+  clearKeypadTimers();
+  keypadSubmitting = false;
+  vaultPuzzle.setKeypadOpen(false);
+  puzzleKeypadModal.classList.add('hidden');
+}
+
+function triggerPuzzleCompleteUnlock(): void {
+  clearKeypadTimers();
+  keypadSubmitting = true;
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display success';
+  puzzleKeypadMsg.textContent = 'UNLOCKED!';
+  PROGRESSION.unlockCompleteCluckViaPuzzle();
+  engine.invalidateStatsCache();
+  engine.audio.playEggReveal('legendary');
+  vaultPuzzle.markCompleted();
+  renderMainMenu();
+  renderGemEggShop();
+  refreshFullUi();
+
+  window.setTimeout(() => {
+    puzzleKeypadModal.classList.add('hidden');
+    puzzleUnlockImg.src = PIXEL_ATLAS.getChickenSprite('complete_cluck')?.portraitUrl ?? '';
+    puzzleUnlockTitle.textContent = `${CHICKEN_DEFS.complete_cluck.name.toUpperCase()} UNLOCKED!`;
+    puzzleUnlockSub.textContent = 'Mastered & Aether unlocked.';
+    puzzleUnlockModal.classList.remove('hidden');
+  }, 220);
+}
+
+function submitPuzzleKeypad(): void {
+  if (keypadSubmitting) return;
+  clearKeypadTimers();
+  if (keypadBuffer === PUZZLE_KEYPAD_CODE) {
+    triggerPuzzleCompleteUnlock();
+    return;
+  }
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display error';
+  puzzleKeypadMsg.textContent = 'WRONG CODE';
+  engine.audio.playBlockedClick();
+  keypadErrorResetTimer = window.setTimeout(() => {
+    keypadBuffer = '';
+    puzzleKeypadDisplay.className = 'puzzle-keypad-display';
+    puzzleKeypadDisplay.textContent = formatKeypadBuffer('');
+    puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
+  }, 420);
+}
+
+function appendKeypadChar(ch: string): void {
+  if (keypadSubmitting || keypadBuffer.length >= PUZZLE_KEYPAD_CODE.length) return;
+  clearKeypadTimers();
+  keypadBuffer += ch;
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display';
+  puzzleKeypadDisplay.textContent = formatKeypadBuffer(keypadBuffer);
+  puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
+  engine.audio.playUpgrade();
+
+  if (keypadBuffer === PUZZLE_KEYPAD_CODE) {
+    keypadAutoSubmitTimer = window.setTimeout(() => {
+      submitPuzzleKeypad();
+    }, 180);
+  }
+}
+
+function deleteKeypadChar(): void {
+  if (keypadSubmitting || keypadBuffer.length === 0) return;
+  clearKeypadTimers();
+  keypadBuffer = keypadBuffer.slice(0, -1);
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display';
+  puzzleKeypadDisplay.textContent = formatKeypadBuffer(keypadBuffer);
+  engine.audio.playUpgrade();
+}
+
+function clearKeypadChars(): void {
+  if (keypadSubmitting) return;
+  clearKeypadTimers();
+  keypadBuffer = '';
+  puzzleKeypadDisplay.className = 'puzzle-keypad-display';
+  puzzleKeypadDisplay.textContent = formatKeypadBuffer('');
+  puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
+  engine.audio.playUpgrade();
+}
+
+function initPuzzleKeypadButtons(): void {
+  const frag = document.createDocumentFragment();
+  for (let code = 65; code <= 90; code++) {
+    const letter = String.fromCharCode(code);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'keypad-key-btn';
+    btn.textContent = letter;
+    btn.addEventListener('click', () => appendKeypadChar(letter));
+    frag.appendChild(btn);
+  }
+  puzzleKeypadGrid.appendChild(frag);
+}
+initPuzzleKeypadButtons();
+
+vaultPuzzle.onStatusChange = () => syncPuzzleHeaderUi();
+vaultPuzzle.onOpenKeypad = () => openPuzzleKeypadModal();
+vaultPuzzle.onButtonPressedSound = () => engine.audio.playUpgrade();
+vaultPuzzle.onDoorUnlockedSound = () => engine.audio.playEggReveal('epic');
+
+function openPuzzleMode(): void {
+  inPuzzleMode = true;
+  clearKeypadTimers();
+  keypadSubmitting = false;
+  puzzleKeypadModal.classList.add('hidden');
+  puzzleUnlockModal.classList.add('hidden');
+  vaultPuzzle.reset();
+  syncPuzzleHeaderUi();
+  puzzleScreen.classList.remove('hidden');
+}
+
+function closePuzzleMode(goToShop: boolean): void {
+  if (!inPuzzleMode) return;
+  clearKeypadTimers();
+  vaultPuzzle.clearInputs();
+  vaultPuzzle.setKeypadOpen(false);
+  inPuzzleMode = false;
+  puzzleKeypadModal.classList.add('hidden');
+  puzzleUnlockModal.classList.add('hidden');
+  puzzleScreen.classList.add('hidden');
+  if (goToShop) {
+    openGemEggShop();
+  } else {
+    openMainMenu();
+  }
+}
+
+let puzzlePointerDown = false;
+function forwardPuzzlePointer(e: PointerEvent): void {
+  const rect = puzzleCanvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const cx = ((e.clientX - rect.left) / rect.width) * PUZZLE_CANVAS_W;
+  const cy = ((e.clientY - rect.top) / rect.height) * PUZZLE_CANVAS_H;
+  vaultPuzzle.handleCanvasPointer(cx, cy);
+}
+
+puzzleCanvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  puzzlePointerDown = true;
+  forwardPuzzlePointer(e);
+});
+window.addEventListener('pointermove', (e) => {
+  if (inPuzzleMode && puzzlePointerDown && !vaultPuzzle.isKeypadOpen()) {
+    forwardPuzzlePointer(e);
+  }
+});
+window.addEventListener('pointerup', () => {
+  puzzlePointerDown = false;
+});
+
+btnPuzzleExit.addEventListener('click', () => {
+  engine.audio.playUpgrade();
+  closePuzzleMode(false);
+});
+btnKeypadClose.addEventListener('click', () => {
+  engine.audio.playUpgrade();
+  closePuzzleKeypadModal();
+});
+btnKeypadClr.addEventListener('click', () => clearKeypadChars());
+btnKeypadDel.addEventListener('click', () => deleteKeypadChar());
+btnKeypadOk.addEventListener('click', () => submitPuzzleKeypad());
+btnPuzzleClaim.addEventListener('click', () => {
+  engine.audio.playUpgrade();
+  closePuzzleMode(true);
+});
+
 function submitSecretCode(): void {
   const res = PROGRESSION.redeemSecretCode(secretCodeInput.value);
-  if (res.status === 'success') {
+  if (res.status === 'launch_puzzle') {
+    secretCodeInput.value = '';
+    closeSecretCodeModal();
+    engine.audio.playEggReveal('epic');
+    openPuzzleMode();
+  } else if (res.status === 'locked_puzzle') {
+    secretCodeFeedback.className = 'secret-code-feedback warn';
+    secretCodeFeedback.textContent = `UNLOCK ALL ${res.required} UNITS FIRST (${res.owned}/${res.required})`;
+    engine.audio.playBlockedClick();
+  } else if (res.status === 'success') {
     secretCodeInput.value = '';
     secretCodeFeedback.className = 'secret-code-feedback success';
-    secretCodeFeedback.textContent = `+${res.rewardEggs.toLocaleString()} GEM EGGS CLAIMED! (OWNED: ${res.totalEggs.toLocaleString()})`;
+    secretCodeFeedback.textContent = `+${res.rewardEggs.toLocaleString()} EGGS! (OWNED: ${res.totalEggs.toLocaleString()})`;
     engine.audio.playEggReveal('legendary');
     renderMainMenu();
     renderGemEggShop();
     refreshFullUi();
   } else if (res.status === 'already_redeemed') {
     secretCodeFeedback.className = 'secret-code-feedback warn';
-    secretCodeFeedback.textContent = `CODE "${res.code}" WAS ALREADY REDEEMED!`;
+    secretCodeFeedback.textContent = 'ALREADY USED';
     engine.audio.playBlockedClick();
   } else {
     secretCodeFeedback.className = 'secret-code-feedback error';
-    secretCodeFeedback.textContent = 'INVALID SECRET CODE!';
+    secretCodeFeedback.textContent = 'INVALID CODE';
     engine.audio.playBlockedClick();
   }
 }
 
 menuHeroChicken.addEventListener('click', (e) => {
   e.stopPropagation();
-  if (!inMainMenu || inGemShop || inCutscene || inIdleMode) return;
+  if (!inMainMenu || inGemShop || inCutscene || inIdleMode || inPuzzleMode) return;
 
   const now = performance.now();
   if (now - lastOmniTapMs > 3500) {
@@ -2390,19 +2566,17 @@ function isRunningStandaloneApp(): boolean {
 
 function syncAppInstallUi(): void {
   if (isRunningStandaloneApp()) {
-    setText(lblMenuApp, 'OFFLINE FILE');
-    appPwaDesc.textContent =
-      'ChickenTD is already running in standalone / offline mode! You can also save a portable .html copy below.';
+    setText(lblMenuApp, 'APP');
+    appPwaDesc.textContent = 'Running standalone. You can also download an offline HTML copy.';
     btnPwaInstallNow.classList.add('hidden');
     appPwaManualSteps.classList.add('hidden');
   } else if (deferredInstallPrompt) {
-    setText(lblMenuApp, 'INSTALL APP');
-    appPwaDesc.textContent =
-      'One-click install ready! Adds ChickenTD directly to your Applications / Dock / Start Menu / Home Screen:';
+    setText(lblMenuApp, 'INSTALL');
+    appPwaDesc.textContent = 'Ready to install.';
     btnPwaInstallNow.classList.remove('hidden');
     appPwaManualSteps.classList.add('hidden');
   } else {
-    setText(lblMenuApp, 'GET APP');
+    setText(lblMenuApp, 'APP');
     btnPwaInstallNow.classList.add('hidden');
     appPwaManualSteps.classList.remove('hidden');
   }
@@ -2459,7 +2633,7 @@ btnPwaInstallNow.addEventListener('click', async () => {
 
 btnDownloadPortable.addEventListener('click', async () => {
   engine.audio.playUpgrade();
-  setText(lblDownloadPortable, 'PREPARING OFFLINE FILE...');
+  setText(lblDownloadPortable, 'DOWNLOADING...');
   btnDownloadPortable.disabled = true;
   try {
     let htmlPayload = '';
@@ -2475,7 +2649,6 @@ btnDownloadPortable.addEventListener('click', async () => {
       }
     }
     if (!htmlPayload) {
-      // Fallback if running from local file:// or dev server
       htmlPayload = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     }
     const blob = new Blob([htmlPayload], { type: 'text/html;charset=utf-8' });
@@ -2487,13 +2660,13 @@ btnDownloadPortable.addEventListener('click', async () => {
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
-    setText(lblDownloadPortable, 'DOWNLOADED CHICKENTD.HTML!');
+    setText(lblDownloadPortable, 'DOWNLOADED!');
   } catch {
-    setText(lblDownloadPortable, 'DOWNLOAD OFFLINE FILE (CHICKENTD.HTML)');
+    setText(lblDownloadPortable, 'DOWNLOAD HTML');
   } finally {
     btnDownloadPortable.disabled = false;
     window.setTimeout(() => {
-      setText(lblDownloadPortable, 'DOWNLOAD OFFLINE FILE (CHICKENTD.HTML)');
+      setText(lblDownloadPortable, 'DOWNLOAD HTML');
     }, 2600);
   }
 });
@@ -2528,6 +2701,61 @@ window.addEventListener('keydown', (e) => {
       } else {
         closeCutsceneModal();
       }
+    }
+    return;
+  }
+
+  if (inPuzzleMode) {
+    if (!puzzleUnlockModal.classList.contains('hidden')) {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        closePuzzleMode(true);
+      }
+      return;
+    }
+    if (vaultPuzzle.isKeypadOpen()) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePuzzleKeypadModal();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        deleteKeypadChar();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        submitPuzzleKeypad();
+      } else if (/^[a-zA-Z]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        appendKeypadChar(e.key.toUpperCase());
+      }
+      return;
+    }
+
+    const lk = e.key.toLowerCase();
+    if (
+      lk === 'w' ||
+      lk === 'a' ||
+      lk === 's' ||
+      lk === 'd' ||
+      lk === 'arrowup' ||
+      lk === 'arrowdown' ||
+      lk === 'arrowleft' ||
+      lk === 'arrowright'
+    ) {
+      e.preventDefault();
+      vaultPuzzle.setKeyDown(lk, true);
+      return;
+    }
+    if (lk === 'e' || e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!vaultPuzzle.tryInteract()) {
+        engine.audio.playBlockedClick();
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePuzzleMode(false);
+      return;
     }
     return;
   }
@@ -2572,6 +2800,16 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     engine.startNextWave();
   }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (inPuzzleMode) {
+    vaultPuzzle.setKeyDown(e.key, false);
+  }
+});
+
+window.addEventListener('blur', () => {
+  vaultPuzzle.clearInputs();
 });
 
 window.addEventListener('beforeunload', () => {
@@ -2635,6 +2873,12 @@ function loop(nowMs: number): void {
   try {
     const dt = Math.max(0.001, Math.min(0.08, (nowMs - lastPerfMs) / 1000));
     lastPerfMs = nowMs;
+
+    if (inPuzzleMode) {
+      vaultPuzzle.tick(dt);
+      vaultPuzzle.render(puzzleCanvas, nowMs / 1000);
+      return;
+    }
 
     if (inIdleMode) {
       idleSim.syncWallClock(Date.now());

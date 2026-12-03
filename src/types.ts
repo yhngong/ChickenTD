@@ -616,6 +616,7 @@ export interface PlayerSaveData {
   unlockedCannons: Partial<Record<CannonTypeId, boolean>>;
   equippedCannon: CannonTypeId;
   redeemedCodes?: Partial<Record<string, boolean>>;
+  completePuzzleSolved?: boolean;
 }
 
 export interface EggBankResult {

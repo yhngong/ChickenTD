@@ -35,9 +35,13 @@ export const SECRET_PROMO_CODES: Readonly<Record<string, number>> = {
   DEVSLOPEGGS: 1024,
 };
 
+export const PUZZLE_SECRET_CODE = 'PUZZLEBREAKER';
+
 export type RedeemCodeResult =
   | { status: 'success'; code: string; rewardEggs: number; totalEggs: number }
   | { status: 'already_redeemed'; code: string }
+  | { status: 'launch_puzzle' }
+  | { status: 'locked_puzzle'; owned: number; required: number }
   | { status: 'invalid' };
 
 export const MUTATION_ORDER: readonly ('common' | 'rare' | 'epic' | 'legendary')[] = [
@@ -60,7 +64,7 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
   common: {
     id: 'common',
     name: 'Common',
-    subtitle: 'Feral Spur Gene',
+    subtitle: 'Common',
     chance: 0.55,
     color: '#4ADE80',
     borderColor: '#22C55E',
@@ -75,12 +79,12 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     grantsCamo: false,
     bonusCritChance: 0,
     bonusKnockback: 0,
-    summary: '+15% DMG • +6% Fire Rate • -4% Corn Cost',
+    summary: '+15% DMG • +6% Spd • -4% Cost',
   },
   rare: {
     id: 'rare',
     name: 'Rare',
-    subtitle: 'Cobalt Overdrive',
+    subtitle: 'Rare',
     chance: 0.28,
     color: '#38BDF8',
     borderColor: '#0284C7',
@@ -95,12 +99,12 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     grantsCamo: false,
     bonusCritChance: 0.03,
     bonusKnockback: 0,
-    summary: '+34% DMG • +12% Spd • +7.5% Range • +1 Pierce • -7.5% Cost',
+    summary: '+34% DMG • +12% Spd • +1 Pierce',
   },
   epic: {
     id: 'epic',
     name: 'Epic',
-    subtitle: 'Void-Crazed DNA',
+    subtitle: 'Epic',
     chance: 0.13,
     color: '#C084FC',
     borderColor: '#9333EA',
@@ -115,12 +119,12 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     grantsCamo: true,
     bonusCritChance: 0.06,
     bonusKnockback: 6,
-    summary: '+64% DMG • +19.5% Spd • +13.5% Rng • +2 Pierce • Camo • -11% Cost',
+    summary: '+64% DMG • +20% Spd • Camo',
   },
   legendary: {
     id: 'legendary',
     name: 'Legendary',
-    subtitle: 'Celestial True-Form',
+    subtitle: 'Legendary',
     chance: 0.04,
     color: '#FACC15',
     borderColor: '#F59E0B',
@@ -135,13 +139,12 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     grantsCamo: true,
     bonusCritChance: 0.1125,
     bonusKnockback: 13.5,
-    summary:
-      '+112.5% DMG • +30% Spd • +1 Shot • +4 Pierce • 11% Crit & KB • -16.5% Cost',
+    summary: '+113% DMG • +30% Spd • +1 Shot • Camo',
   },
   mastered: {
     id: 'mastered',
     name: 'Mastered',
-    subtitle: 'Sovereign Blade Mastery',
+    subtitle: 'Mastered',
     chance: 0,
     color: '#2DD4BF',
     borderColor: '#14B8A6',
@@ -156,12 +159,12 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     grantsCamo: true,
     bonusCritChance: 0,
     bonusKnockback: 0,
-    summary: '+150% DMG • +200% Range (Wide-Map Boomerang Blades)',
+    summary: '+150% DMG • +200% Range',
   },
   aether: {
     id: 'aether',
     name: 'Aether',
-    subtitle: 'Aetherial Overdrive',
+    subtitle: 'Aether',
     chance: 0,
     color: '#E879F9',
     borderColor: '#C084FC',
@@ -176,7 +179,7 @@ export const MUTATION_DEFS: Record<MutationTier, MutationDef> = {
     grantsCamo: true,
     bonusCritChance: 0,
     bonusKnockback: 0,
-    summary: '+300% DMG • +0% Extra Range (Close-Range Shredder)',
+    summary: '+300% DMG',
   },
 };
 
@@ -198,6 +201,7 @@ function createDefaultSaveData(): PlayerSaveData {
     unlockedCannons: { shockwave: true },
     equippedCannon: 'shockwave',
     redeemedCodes: {},
+    completePuzzleSolved: false,
   };
 }
 
@@ -322,10 +326,11 @@ export class ProgressionStore {
         }
       }
 
+      const completePuzzleSolved = Boolean(parsed.completePuzzleSolved);
       const ownsAllOthers = REQUIRED_FOR_COMPLETE_CLUCK_IDS.every(
         (id) => unlockedUnits[id] === true
       );
-      if (ownsAllOthers) {
+      if (ownsAllOthers && completePuzzleSolved) {
         unlockedUnits.complete_cluck = true;
         if (unitMutations.complete_cluck !== 'aether') {
           unitMutations.complete_cluck = 'mastered';
@@ -386,6 +391,7 @@ export class ProgressionStore {
         unlockedCannons,
         equippedCannon,
         redeemedCodes,
+        completePuzzleSolved,
       };
     } catch {
       return fallback;
@@ -509,7 +515,7 @@ export class ProgressionStore {
     return this.data.gemEggsOpened;
   }
 
-  private hasAllOtherChickens(): boolean {
+  public hasAllOtherChickens(): boolean {
     for (const id of REQUIRED_FOR_COMPLETE_CLUCK_IDS) {
       if (!STARTER_CHICKEN_IDS.includes(id) && this.data.unlockedUnits[id] !== true) {
         return false;
@@ -520,7 +526,8 @@ export class ProgressionStore {
 
   public isUnlocked(id: ChickenTypeId): boolean {
     if (id === 'complete_cluck') {
-      const unlocked = this.hasAllOtherChickens();
+      const unlocked =
+        this.hasAllOtherChickens() && this.data.completePuzzleSolved === true;
       if (unlocked) {
         this.data.unlockedUnits.complete_cluck = true;
         if (
@@ -536,6 +543,20 @@ export class ProgressionStore {
     return this.data.unlockedUnits[id] === true;
   }
 
+  public unlockCompleteCluckViaPuzzle(): boolean {
+    if (!this.hasAllOtherChickens()) return false;
+    this.data.completePuzzleSolved = true;
+    this.data.unlockedUnits.complete_cluck = true;
+    if (
+      this.data.unitMutations.complete_cluck !== 'mastered' &&
+      this.data.unitMutations.complete_cluck !== 'aether'
+    ) {
+      this.data.unitMutations.complete_cluck = 'mastered';
+    }
+    this.save();
+    return true;
+  }
+
   public getNonCompleteUnlockedCount(): number {
     let count = 0;
     for (const id of REQUIRED_FOR_COMPLETE_CLUCK_IDS) {
@@ -544,9 +565,15 @@ export class ProgressionStore {
     return count;
   }
 
+  public getVisibleChickenIds(): readonly ChickenTypeId[] {
+    return this.isUnlocked('complete_cluck')
+      ? CHICKEN_ORDER
+      : REQUIRED_FOR_COMPLETE_CLUCK_IDS;
+  }
+
   public getUnlockedCount(): number {
     let count = 0;
-    for (const id of CHICKEN_ORDER) {
+    for (const id of this.getVisibleChickenIds()) {
       if (this.isUnlocked(id)) count++;
     }
     return count;
@@ -620,6 +647,16 @@ export class ProgressionStore {
    */
   public redeemSecretCode(rawInput: string): RedeemCodeResult {
     const code = rawInput.trim().toUpperCase();
+    if (code === PUZZLE_SECRET_CODE) {
+      if (!this.hasAllOtherChickens()) {
+        return {
+          status: 'locked_puzzle',
+          owned: this.getNonCompleteUnlockedCount(),
+          required: REQUIRED_FOR_COMPLETE_CLUCK_IDS.length,
+        };
+      }
+      return { status: 'launch_puzzle' };
+    }
     if (!code || !(code in SECRET_PROMO_CODES)) {
       return { status: 'invalid' };
     }
@@ -723,17 +760,6 @@ export class ProgressionStore {
           mutationUpgraded: upgraded,
           plusLevel: nextPlus,
         });
-      }
-    }
-
-    // Automatically forge & unlock "The Complete Cluck" (preset to Mastered) once all 38 other Chickens are owned!
-    if (this.hasAllOtherChickens()) {
-      this.data.unlockedUnits.complete_cluck = true;
-      if (
-        this.data.unitMutations.complete_cluck !== 'mastered' &&
-        this.data.unitMutations.complete_cluck !== 'aether'
-      ) {
-        this.data.unitMutations.complete_cluck = 'mastered';
       }
     }
 

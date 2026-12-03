@@ -20,7 +20,7 @@ export const STARTING_EGGS = 25;
 export const MAX_CPS_CAP = 12;
 export const CAMPAIGN_WAVES = 25;
 
-// ==================== 5 CLUCK CANNON LOADOUTS (BUY WITH GEM EGGS) ====================
+// ==================== 5 CANNONS ====================
 export const CANNON_ORDER: readonly CannonTypeId[] = [
   'shockwave',
   'time_stop',
@@ -32,67 +32,62 @@ export const CANNON_ORDER: readonly CannonTypeId[] = [
 export const CANNON_DEFS: Record<CannonTypeId, CannonDef> = {
   shockwave: {
     id: 'shockwave',
-    name: 'Shockwave Cannon',
+    name: 'Shockwave',
     shortLabel: 'SHOCKWAVE',
     iconId: 'cannon',
     gemEggCost: 0,
     chargeSec: 22,
     accentColor: '#22D3EE',
-    badgeText: 'BLAST + KNOCKBACK',
-    description:
-      'Sweeps a full-lane shockwave beam that deals wave-scaled damage, 68px knockback & 58% slow!',
+    badgeText: 'PUSH + SLOW',
+    description: 'Pushes and slows all enemies.',
   },
   time_stop: {
     id: 'time_stop',
-    name: 'Time-Stop Cannon',
+    name: 'Time Stop',
     shortLabel: 'TIME STOP',
     iconId: 'cannon_timestop',
     gemEggCost: 2,
     chargeSec: 24,
     accentColor: '#C084FC',
-    badgeText: 'STOP TIME (5.0S)',
-    description:
-      'Stops time across the map! Freezes all Bugs solid at 0 speed for 5.0s (Fox Bosses 3.8s) + rift hit!',
+    badgeText: '5S FREEZE',
+    description: 'Freezes all enemies for 5s.',
   },
   damage_boost: {
     id: 'damage_boost',
-    name: 'Damage Boost Cannon',
-    shortLabel: 'DMG BOOST',
+    name: 'Power Boost',
+    shortLabel: '2X DMG',
     iconId: 'cannon_dmgboost',
     gemEggCost: 2,
     chargeSec: 24,
     accentColor: '#F97316',
-    badgeText: '2X DMG + 35% SPD (8S)',
-    description:
-      'Supercharges ALL Chicken Troops with 2.0x Damage & +35% Attack Speed for 8.0s + shock burst!',
+    badgeText: '2X DMG (8S)',
+    description: '2x tower DMG & +35% speed for 8s.',
   },
   orbital_nova: {
     id: 'orbital_nova',
-    name: 'Orbital Nova Cannon',
-    shortLabel: 'NOVA BEAM',
+    name: 'Nova Beam',
+    shortLabel: 'NOVA',
     iconId: 'cannon_nova',
     gemEggCost: 3,
     chargeSec: 28,
     accentColor: '#F43F5E',
-    badgeText: '4.5X NUKE + SHATTER',
-    description:
-      'Calls down a 4.5x antimatter beam (2.5x vs Foxes) that shatters armor & boosts enemy damage taken +35% for 8s!',
+    badgeText: 'NUKE + WEAKEN',
+    description: 'Heavy blast & +35% DMG taken for 8s.',
   },
   cornstorm: {
     id: 'cornstorm',
-    name: 'Cornstorm Cannon',
-    shortLabel: 'CORNSTORM',
+    name: 'Cornstorm',
+    shortLabel: '2X CORN',
     iconId: 'cannon_cornstorm',
     gemEggCost: 3,
     chargeSec: 22,
     accentColor: '#4ADE80',
-    badgeText: '2X CORN + 90PX KB',
-    description:
-      '90px mega-knockback gale + instant Corn windfall & 2.0x Henhouse/Farmhand Corn yield for 8.0s!',
+    badgeText: '2X CORN + PUSH',
+    description: 'Big pushback & 2x Corn for 8s.',
   },
 };
 
-// ==================== 6 SELECTABLE MODES / DIFFICULTIES (INCLUDING SANDBOX!) ====================
+// ==================== 6 MODES ====================
 export const DIFFICULTY_ORDER: readonly DifficultyId[] = [
   'easy',
   'normal',
@@ -105,7 +100,7 @@ export const DIFFICULTY_ORDER: readonly DifficultyId[] = [
 export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
   easy: {
     id: 'easy',
-    name: 'Chickadee',
+    name: 'Easy',
     badge: 'EASY',
     startingCorn: 225,
     startingEggs: 40,
@@ -114,11 +109,11 @@ export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
     enemyCountMult: 0.75,
     enemySpeedMult: 0.9,
     accentColor: '#4ADE80',
-    description: '225 Corn • 40 Eggs • -15% Shop Costs • 0.75x Enemies',
+    description: '225 Corn • 40 Lives • 0.75x Foes',
   },
   normal: {
     id: 'normal',
-    name: 'Barnyard',
+    name: 'Normal',
     badge: 'NORMAL',
     startingCorn: 150,
     startingEggs: 25,
@@ -127,11 +122,11 @@ export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
     enemyCountMult: 1.0,
     enemySpeedMult: 1.0,
     accentColor: '#FACC15',
-    description: '150 Corn • 25 Eggs • 1.00x Shop Costs • 1.0x Enemies',
+    description: '150 Corn • 25 Lives • 1x Foes',
   },
   hard: {
     id: 'hard',
-    name: 'Fox-Hunt',
+    name: 'Hard',
     badge: 'HARD',
     startingCorn: 130,
     startingEggs: 15,
@@ -140,11 +135,11 @@ export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
     enemyCountMult: 1.65,
     enemySpeedMult: 1.08,
     accentColor: '#FB923C',
-    description: '130 Corn • 15 Eggs • +12% Costs • 1.65x Enemies (Faster Gem Eggs!)',
+    description: '130 Corn • 15 Lives • 1.65x Foes',
   },
   nightmare: {
     id: 'nightmare',
-    name: 'Henpocalypse',
+    name: 'Nightmare',
     badge: 'NIGHTMARE',
     startingCorn: 120,
     startingEggs: 5,
@@ -153,12 +148,12 @@ export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
     enemyCountMult: 2.4,
     enemySpeedMult: 1.15,
     accentColor: '#F43F5E',
-    description: '120 Corn • 5 Eggs • +20% Costs • 2.4x Enemies (2.4x Faster Gem Eggs!)',
+    description: '120 Corn • 5 Lives • 2.4x Foes',
   },
   true_fox_hunt: {
     id: 'true_fox_hunt',
-    name: 'True Fox-Hunt',
-    badge: 'TRUE FOX',
+    name: 'Fox Hunt',
+    badge: 'FOX HUNT',
     startingCorn: 170,
     startingEggs: 5,
     costMult: 1.4,
@@ -166,11 +161,11 @@ export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
     enemyCountMult: 1.45,
     enemySpeedMult: 1.18,
     accentColor: '#E879F9',
-    description: '170 Corn • 5 Eggs • +40% Costs • Foxes Spawn Way Earlier!',
+    description: '170 Corn • 5 Lives • Early Foxes',
   },
   sandbox: {
     id: 'sandbox',
-    name: 'Sandbox Lab',
+    name: 'Sandbox',
     badge: 'SANDBOX',
     startingCorn: 999999999999,
     startingEggs: 999,
@@ -179,14 +174,10 @@ export const DIFFICULTY_DEFS: Record<DifficultyId, DifficultyDef> = {
     enemyCountMult: 1.0,
     enemySpeedMult: 1.0,
     accentColor: '#22D3EE',
-    description: 'INF Corn • Summon Any Bug or Fox Boss • Kills Give 0 Gem Eggs!',
+    description: 'Infinite Corn • Test Any Foe',
   },
 };
 
-// 57 Playable Chicken Units:
-// - First 18 units (up to 'mecha' Cyber-Cluck 9000) are unlocked from the start!
-// - Next 38 units are earned from Gem Eggs in the Shop!
-// - #57 ('complete_cluck' — The Complete Cluck) unlocks ONLY when all 56 other Chickens are owned!
 export const CHICKEN_ORDER: readonly ChickenTypeId[] = [
   'bantam',
   'pecker',
@@ -265,8 +256,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 1. BRAWLER BANTAM — Cheap fast close-range martial artist
   bantam: {
     id: 'bantam',
-    name: 'Brawler Bantam',
-    role: 'Close Melee Flurry',
+    name: 'Brawler',
+    role: 'Melee',
     baseCost: 95,
     featherColor: '#FEF2F2',
     bellyColor: '#FECACA',
@@ -274,7 +265,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'feather_slash',
     tiers: [
       {
-        tierName: 'Dojo Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1,
         fireRate: 2.4,
@@ -288,10 +279,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.05,
         camoSight: false,
-        description: 'Rapid short-range karate wing slashes hit 3 bugs at once.',
+        description: 'Every 5th hit slams.',
       },
       {
-        tierName: 'Black-Belt Spur',
+        tierName: 'Tier 2',
         upgradeCost: 90,
         damage: 1.5,
         fireRate: 3.1,
@@ -305,10 +296,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.25,
         camoSight: false,
-        description: 'Faster wing strikes slice through 5 adjacent bugs.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Cyclone Talon',
+        tierName: 'Tier 3',
         upgradeCost: 225,
         damage: 3,
         fireRate: 3.8,
@@ -322,10 +313,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.45,
         camoSight: true,
-        description: 'Twin wind-cuts briefly stagger bugs and sense Camo Moths!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Shogun Rooster',
+        tierName: 'Tier 4',
         upgradeCost: 580,
         damage: 5.5,
         fireRate: 5.0,
@@ -339,7 +330,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.85,
         camoSight: true,
-        description: 'Relentless triple razor-gale shreds corners and Foxes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -347,8 +338,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 2. PECKER HEN — Balanced fast seed shooter
   pecker: {
     id: 'pecker',
-    name: 'Pecker Hen',
-    role: 'Fast Seed Shooter',
+    name: 'Pecker',
+    role: 'Fast Shot',
     baseCost: 120,
     featherColor: '#FFF7EA',
     bellyColor: '#FFE5BD',
@@ -356,7 +347,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'seed',
     tiers: [
       {
-        tierName: 'Barnyard Scout',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 0.5,
         fireRate: 1.9,
@@ -370,10 +361,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.0,
         camoSight: false,
-        description: 'Spits sharp corn kernels at nearby bugs.',
+        description: 'Every 4th seed pierces armor.',
       },
       {
-        tierName: 'Rapid Beak',
+        tierName: 'Tier 2',
         upgradeCost: 110,
         damage: 1,
         fireRate: 2.65,
@@ -387,10 +378,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.1,
         camoSight: false,
-        description: 'Faster firing speed, +0.5 damage, and +1 pierce.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Twin-Spit Hen',
+        tierName: 'Tier 3',
         upgradeCost: 260,
         damage: 1.5,
         fireRate: 3.15,
@@ -404,10 +395,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.2,
         camoSight: false,
-        description: 'Fires twin kernel volleys every peck!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Gatling Cluck',
+        tierName: 'Tier 4',
         upgradeCost: 680,
         damage: 2.5,
         fireRate: 5.2,
@@ -421,7 +412,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.35,
         camoSight: true,
-        description: 'Triple-stream gatling barrage + Camo Sight!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -429,8 +420,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 3. HONEYCOMB HEN — Sticky honey crowd-control sprayer
   honey: {
     id: 'honey',
-    name: 'Honeycomb Hen',
-    role: 'Sticky Honey Sprayer',
+    name: 'Honey Hen',
+    role: 'Slow',
     baseCost: 175,
     featherColor: '#FEF08A',
     bellyColor: '#FDE047',
@@ -438,7 +429,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'honey',
     tiers: [
       {
-        tierName: 'Amber Dripper',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 0.5,
         fireRate: 1.35,
@@ -452,10 +443,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.0,
         camoSight: false,
-        description: 'Splashes sticky honey that slows bugs by 44% for 3.6s.',
+        description: 'Every 3rd pot snares foes.',
       },
       {
-        tierName: 'Royal Jelly',
+        tierName: 'Tier 2',
         upgradeCost: 155,
         damage: 1,
         fireRate: 1.7,
@@ -469,10 +460,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 1,
         foxDamageMult: 1.1,
         camoSight: false,
-        description: '54% sticky slow + mild acidic nectar dissolves shells.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Corrosive Syrup',
+        tierName: 'Tier 3',
         upgradeCost: 360,
         damage: 2,
         fireRate: 2.1,
@@ -486,10 +477,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 3.5,
         foxDamageMult: 1.35,
         camoSight: true,
-        description: 'Twin globs snare Foxes, spot Camo & melt bugs at 3.5 DPS!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Hive Empress',
+        tierName: 'Tier 4',
         upgradeCost: 840,
         damage: 4.5,
         fireRate: 2.7,
@@ -503,7 +494,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 9,
         foxDamageMult: 1.7,
         camoSight: true,
-        description: '68% ultra-mire honey storm + 9 DPS nectar corrosion!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -511,8 +502,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 4. OUTBACK BOOMER-HEN — Sweeping curved boomerang thrower
   boomerang: {
     id: 'boomerang',
-    name: 'Outback Hen',
-    role: 'Curving Boomerang',
+    name: 'Boomerang',
+    role: 'Curve',
     baseCost: 210,
     featherColor: '#FDE68A',
     bellyColor: '#FDBA74',
@@ -520,7 +511,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'boomerang',
     tiers: [
       {
-        tierName: 'Timber Boomer',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1,
         fireRate: 1.45,
@@ -534,10 +525,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.05,
         camoSight: false,
-        description: 'Throws curving pixel boomerangs that slice 5 bugs in an arc.',
+        description: 'Slices out and back.',
       },
       {
-        tierName: 'Ironbark Curveblade',
+        tierName: 'Tier 2',
         upgradeCost: 185,
         damage: 2,
         fireRate: 1.85,
@@ -551,10 +542,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.2,
         camoSight: false,
-        description: 'Sharper hardwood edge carves through 8 bugs per throw.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Ember-Edge Ricochet',
+        tierName: 'Tier 3',
         upgradeCost: 430,
         damage: 3.5,
         fireRate: 2.35,
@@ -568,10 +559,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 2.5,
         foxDamageMult: 1.45,
         camoSight: false,
-        description: 'Twin glowing boomerangs slice 12 armored pests + 2.5 burn DPS!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Cyclone Outback King',
+        tierName: 'Tier 4',
         upgradeCost: 1020,
         damage: 7,
         fireRate: 3.4,
@@ -585,7 +576,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 5,
         foxDamageMult: 1.85,
         camoSight: true,
-        description: '3 hyper-speed boomerangs carve 18 bugs with Camo Sight!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -593,8 +584,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 5. SILKIE FROST-HEN — Cryo crowd-control
   chilly: {
     id: 'chilly',
-    name: 'Silkie Frost-Hen',
-    role: 'Crowd Slow & Chill',
+    name: 'Frost Hen',
+    role: 'Freeze',
     baseCost: 220,
     featherColor: '#E0F7FF',
     bellyColor: '#BAE6FD',
@@ -602,7 +593,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'snow',
     tiers: [
       {
-        tierName: 'Fluffy Snowball',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 0.5,
         fireRate: 1.25,
@@ -616,10 +607,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.0,
         camoSight: false,
-        description: 'Chills clusters of bugs, slowing them by 35%.',
+        description: '3 hits trigger ice burst.',
       },
       {
-        tierName: 'Icicle Plume',
+        tierName: 'Tier 2',
         upgradeCost: 190,
         damage: 1,
         fireRate: 1.55,
@@ -633,10 +624,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.0,
         camoSight: true,
-        description: '46% slow, wider frost burst, and spots Camo Moths!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Cryo Gust',
+        tierName: 'Tier 3',
         upgradeCost: 420,
         damage: 2.5,
         fireRate: 1.95,
@@ -650,10 +641,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.25,
         camoSight: true,
-        description: 'Twin frost bursts that even chill Giant Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Blizzard Empress',
+        tierName: 'Tier 4',
         upgradeCost: 980,
         damage: 6,
         fireRate: 2.5,
@@ -667,7 +658,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.6,
         camoSight: true,
-        description: 'Massive 65% deep-freeze blizzards across the lane!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -675,8 +666,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 6. PLAGUE PULLET — Corrosive acid splash & high DoT
   alchemist: {
     id: 'alchemist',
-    name: 'Plague Pullet',
-    role: 'Corrosive Acid Flask',
+    name: 'Alchemist',
+    role: 'Acid',
     baseCost: 260,
     featherColor: '#D1FAE5',
     bellyColor: '#6EE7B7',
@@ -684,7 +675,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'acid',
     tiers: [
       {
-        tierName: 'Venom Vial',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1,
         fireRate: 1.05,
@@ -698,10 +689,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 3,
         foxDamageMult: 1.2,
         camoSight: false,
-        description: 'Armor-melting acid splash deals 3 poison DPS over 3s.',
+        description: 'Acid pools pop on death.',
       },
       {
-        tierName: 'Blight Brew',
+        tierName: 'Tier 2',
         upgradeCost: 225,
         damage: 2.5,
         fireRate: 1.3,
@@ -715,10 +706,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 7,
         foxDamageMult: 1.4,
         camoSight: true,
-        description: '7 poison DPS + fumes reveal Camo Night-Moths!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Fox-Rot Concoction',
+        tierName: 'Tier 3',
         upgradeCost: 520,
         damage: 5.5,
         fireRate: 1.65,
@@ -732,10 +723,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 14,
         foxDamageMult: 1.85,
         camoSight: true,
-        description: 'Twin flasks melt Armored Beetles and Foxes at 14 DPS!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Grand Apothecary',
+        tierName: 'Tier 4',
         upgradeCost: 1240,
         damage: 12,
         fireRate: 2.1,
@@ -749,7 +740,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 28,
         foxDamageMult: 2.3,
         camoSight: true,
-        description: 'Triple toxic cauldrons dissolve entire waves at 28 DPS!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -757,8 +748,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 7. RANGER ROOSTER — Long-range Fox sniper
   ranger: {
     id: 'ranger',
-    name: 'Ranger Rooster',
-    role: 'Long-Range Fox Sniper',
+    name: 'Ranger',
+    role: 'Sniper',
     baseCost: 275,
     featherColor: '#FDE68A',
     bellyColor: '#FCD34D',
@@ -766,7 +757,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'sniper',
     tiers: [
       {
-        tierName: 'Acorn Marksman',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 4.5,
         fireRate: 0.85,
@@ -781,10 +772,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 1.9,
         camoSight: false,
         savageCritChance: 0.1,
-        description: 'Huge range armor-piercing shot; 1.9x vs Foxes & 10% Savage Crit!',
+        description: 'Marks foes & executes low HP.',
       },
       {
-        tierName: 'Night-Vision Scope',
+        tierName: 'Tier 2',
         upgradeCost: 245,
         damage: 9,
         fireRate: 1.05,
@@ -799,10 +790,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 2.3,
         camoSight: true,
         savageCritChance: 0.15,
-        description: 'Detects Camo Moths, cracks Iron Beetles & 2.3x vs Foxes.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Big-Game Hunter',
+        tierName: 'Tier 3',
         upgradeCost: 560,
         damage: 20,
         fireRate: 1.35,
@@ -817,10 +808,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 2.9,
         camoSight: true,
         savageCritChance: 0.22,
-        description: 'Heavy-caliber stagger shells deal 2.9x Fox boss damage!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Apex Fox-Buster',
+        tierName: 'Tier 4',
         upgradeCost: 1380,
         damage: 52,
         fireRate: 1.85,
@@ -835,7 +826,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.8,
         camoSight: true,
         savageCritChance: 0.3,
-        description: 'Near-full-map rail-acorn obliterates Giant Fox bosses!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -843,8 +834,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 8. ORPINGTON LOBBER — Explosive egg mortar
   lobber: {
     id: 'lobber',
-    name: 'Orpington Lobber',
-    role: 'Explosive Egg Mortar',
+    name: 'Lobber',
+    role: 'Mortar',
     baseCost: 325,
     featherColor: '#FDBA74',
     bellyColor: '#FED7AA',
@@ -852,7 +843,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'egg_bomb',
     tiers: [
       {
-        tierName: 'Scrambled Lobber',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 2.6,
         fireRate: 0.96,
@@ -866,10 +857,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.2,
         camoSight: false,
-        description: 'Lobs explosive eggs that crack Armored Beetles in an AoE.',
+        description: 'Bombs split into 3 clusters.',
       },
       {
-        tierName: 'Jumbo Yolk Bomb',
+        tierName: 'Tier 2',
         upgradeCost: 265,
         damage: 5.2,
         fireRate: 1.16,
@@ -883,10 +874,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.4,
         camoSight: false,
-        description: 'Huge splash radius wipes out dense bug waves.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Habanero Omelette',
+        tierName: 'Tier 3',
         upgradeCost: 600,
         damage: 11,
         fireRate: 1.42,
@@ -900,10 +891,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 8,
         foxDamageMult: 1.7,
         camoSight: false,
-        description: 'Spicy chili eggs set bugs & Foxes ablaze for 8 DPS!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Egg-pocalypse',
+        tierName: 'Tier 4',
         upgradeCost: 1450,
         damage: 25,
         fireRate: 1.85,
@@ -917,7 +908,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 20,
         foxDamageMult: 2.15,
         camoSight: true,
-        description: 'Twin fiery egg meteors scorch whole swarms for 20 DPS!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -925,8 +916,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 9. ARCANE WYANDOTTE — High-pierce lightning mage with Camo
   wizard: {
     id: 'wizard',
-    name: 'Arcane Wyandotte',
-    role: 'Storm Rune Mage',
+    name: 'Wizard',
+    role: 'Chain Zap',
     baseCost: 350,
     featherColor: '#E9D5FF',
     bellyColor: '#C084FC',
@@ -934,7 +925,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'lightning',
     tiers: [
       {
-        tierName: 'Spark Apprentice',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 2,
         fireRate: 1.55,
@@ -948,10 +939,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.25,
         camoSight: true,
-        description: 'Innate Camo Sight! Zaps 5 bugs & ignores beetle armor.',
+        description: 'Lightning chains across foes.',
       },
       {
-        tierName: 'Forked Storm',
+        tierName: 'Tier 2',
         upgradeCost: 290,
         damage: 3.5,
         fireRate: 1.95,
@@ -965,10 +956,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.45,
         camoSight: true,
-        description: 'Casts forked twin lightning arcs across 7 targets each!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Tempest Weaver',
+        tierName: 'Tier 3',
         upgradeCost: 650,
         damage: 7,
         fireRate: 2.5,
@@ -982,10 +973,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 4,
         foxDamageMult: 1.8,
         camoSight: true,
-        description: 'Triple thunderbolts shock groups and scorch Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Tempest Runemaster',
+        tierName: 'Tier 4',
         upgradeCost: 1560,
         damage: 14,
         fireRate: 3.3,
@@ -999,7 +990,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 9,
         foxDamageMult: 2.25,
         camoSight: true,
-        description: 'Quad arcane lightning storm obliterates entire lanes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1007,8 +998,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // SUPPORT #1: ROOST BEACON (Watchtower Support! Buffs Range, Speed, Camo & Armor-Pierce!)
   roost_beacon: {
     id: 'roost_beacon',
-    name: 'Roost Beacon',
-    role: 'Support Watchtower',
+    name: 'Beacon',
+    role: 'Range Buff',
     baseCost: 380,
     featherColor: '#FEF3C7',
     bellyColor: '#FDE68A',
@@ -1017,7 +1008,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     isSupport: true,
     tiers: [
       {
-        tierName: 'War-Drum Lookout',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 0,
         fireRate: 0.5,
@@ -1043,10 +1034,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'AURA: Nearby Chickens gain +16% Attack Speed & +15% Range!',
+        description: 'Buffs ally range & Camo.',
       },
       {
-        tierName: 'Lantern Watchtower',
+        tierName: 'Tier 2',
         upgradeCost: 340,
         damage: 0,
         fireRate: 0.6,
@@ -1072,10 +1063,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'AURA: Grants CAMO SIGHT, +22% Speed, +20% Range & +1 Pierce!',
+        description: 'Stronger aura & range.',
       },
       {
-        tierName: 'Tactical Command Coop',
+        tierName: 'Tier 3',
         upgradeCost: 780,
         damage: 0,
         fireRate: 0.7,
@@ -1101,10 +1092,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'AURA: Grants ARMOR-PIERCE + Camo, +30% Spd, +18% DMG & +2 Pierce!',
+        description: 'Wider aura & bigger buffs.',
       },
       {
-        tierName: 'Grand Roost Citadel',
+        tierName: 'Tier 4',
         upgradeCost: 1950,
         damage: 14,
         fireRate: 2.2,
@@ -1130,7 +1121,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.05,
           bonusKnockback: 0,
         },
-        description: 'AURA: +42% Spd, +32% DMG, +32% Rng, Armor-Pierce/Camo + Ballista Flare!',
+        description: 'Major support aura.',
       },
     ],
   },
@@ -1138,8 +1129,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 10. SHINOBI CHICK — Camo & high-pierce shuriken master
   ninja: {
     id: 'ninja',
-    name: 'Shinobi Chick',
-    role: 'Camo Shuriken Master',
+    name: 'Ninja',
+    role: 'Camo Crit',
     baseCost: 390,
     featherColor: '#E2E8F0',
     bellyColor: '#CBD5E1',
@@ -1147,7 +1138,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'shuriken',
     tiers: [
       {
-        tierName: 'Feather Shuriken',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1.5,
         fireRate: 2.15,
@@ -1161,10 +1152,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.25,
         camoSight: true,
-        description: 'Innate Camo Sight! Spinning shuriken slices 4 bugs.',
+        description: 'Every 4th throw strips armor.',
       },
       {
-        tierName: 'Double Kunai',
+        tierName: 'Tier 2',
         upgradeCost: 310,
         damage: 2.5,
         fireRate: 2.65,
@@ -1178,10 +1169,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.45,
         camoSight: true,
-        description: 'Throws 2 razor shurikens at once with 6 pierce each!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Shadow Wing',
+        tierName: 'Tier 3',
         upgradeCost: 690,
         damage: 4.5,
         fireRate: 3.35,
@@ -1195,10 +1186,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.75,
         camoSight: true,
-        description: '3 high-velocity shurikens shred bug lines & Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Grandmaster Chick',
+        tierName: 'Tier 4',
         upgradeCost: 1650,
         damage: 8,
         fireRate: 4.4,
@@ -1212,7 +1203,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 2.15,
         camoSight: true,
-        description: '5-blade tempest slices through 12 enemies per throw!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1220,8 +1211,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 11. BUCCANEER BROILER — Heavy Fox-crushing cannonballs
   pirate: {
     id: 'pirate',
-    name: 'Buccaneer Broiler',
-    role: 'Heavy Fox Cannon',
+    name: 'Pirate',
+    role: 'Cannon',
     baseCost: 430,
     featherColor: '#CBD5E1',
     bellyColor: '#F8FAFC',
@@ -1229,7 +1220,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'cannonball',
     tiers: [
       {
-        tierName: 'Deck Gunner',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 4.5,
         fireRate: 0.95,
@@ -1243,10 +1234,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 2.1,
         camoSight: false,
-        description: 'Heavy iron cannonballs bowl through 6 bugs; 2.1x vs Foxes!',
+        description: 'Cannonballs split into bombs.',
       },
       {
-        tierName: 'Grape-Shot Salvo',
+        tierName: 'Tier 2',
         upgradeCost: 360,
         damage: 7,
         fireRate: 1.2,
@@ -1260,10 +1251,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 2.4,
         camoSight: true,
-        description: 'Crow-nest lookout spots Camo + twin broadside cannonballs!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Galleon Broadside',
+        tierName: 'Tier 3',
         upgradeCost: 780,
         damage: 13,
         fireRate: 1.5,
@@ -1277,10 +1268,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 3,
         foxDamageMult: 2.8,
         camoSight: true,
-        description: '3 explosive cannonballs smash Giant Foxes for 2.8x!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Dreadnought Admiral',
+        tierName: 'Tier 4',
         upgradeCost: 1780,
         damage: 27,
         fireRate: 2.0,
@@ -1294,7 +1285,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 8,
         foxDamageMult: 3.4,
         camoSight: true,
-        description: 'Devastating 3-gun naval barrage wrecks Fox bosses!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1302,8 +1293,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 12. MARIACHI ROOSTER — 360-degree AoE sonic pulse tower
   bard: {
     id: 'bard',
-    name: 'Mariachi Rooster',
-    role: '360° Sonic Shockwave',
+    name: 'Mariachi',
+    role: '360° Slow',
     baseCost: 490,
     featherColor: '#FEF3C7',
     bellyColor: '#FDE68A',
@@ -1311,7 +1302,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'sonic',
     tiers: [
       {
-        tierName: 'Fiesta Strummer',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 2,
         fireRate: 1.35,
@@ -1325,10 +1316,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 1.2,
         camoSight: true,
-        description: '360° guitar shockwave hits up to 12 bugs & Camo Moths!',
+        description: 'Sonic waves slow nearby foes.',
       },
       {
-        tierName: 'Salsa Reverb',
+        tierName: 'Tier 2',
         upgradeCost: 390,
         damage: 4,
         fireRate: 1.75,
@@ -1342,10 +1333,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 2,
         foxDamageMult: 1.45,
         camoSight: true,
-        description: 'Wider 360° bass drop slows by 32% & shakes off armor!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'El Mariachi Fuego',
+        tierName: 'Tier 3',
         upgradeCost: 860,
         damage: 8,
         fireRate: 2.2,
@@ -1359,10 +1350,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 6,
         foxDamageMult: 1.8,
         camoSight: true,
-        description: 'Fiery acoustic waves burn 28 enemies around the bend!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Legend of El Gallo',
+        tierName: 'Tier 4',
         upgradeCost: 1950,
         damage: 17,
         fireRate: 2.9,
@@ -1376,7 +1367,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 13,
         foxDamageMult: 2.35,
         camoSight: true,
-        description: 'Massive 360° stadium shockwaves stun & melt whole waves!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1384,8 +1375,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // SUPPORT #2: ESPRESSO BREW-HEN (Barista Support! Buffs Damage, Pierce & Fox mult!)
   brew_hen: {
     id: 'brew_hen',
-    name: 'Espresso Brew-Hen',
-    role: 'Support Roast Barista',
+    name: 'Barista',
+    role: 'Speed Buff',
     baseCost: 640,
     featherColor: '#FFF7ED',
     bellyColor: '#FDBA74',
@@ -1394,7 +1385,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     isSupport: true,
     tiers: [
       {
-        tierName: 'Mocha Tonic',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 2,
         fireRate: 1.2,
@@ -1420,10 +1411,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'AURA: Brews +20% Damage, +8% Speed & +1 Pierce for nearby Chickens!',
+        description: 'Buffs ally speed & crit.',
       },
       {
-        tierName: 'Double-Shot Espresso',
+        tierName: 'Tier 2',
         upgradeCost: 540,
         damage: 4,
         fireRate: 1.5,
@@ -1449,10 +1440,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.04,
           bonusKnockback: 0,
         },
-        description: 'AURA: +32% Damage, +14% Speed, +2 Pierce, +22% vs Foxes & Armor-Pierce!',
+        description: 'Stronger aura & range.',
       },
       {
-        tierName: 'Frenzy Dark-Roast',
+        tierName: 'Tier 3',
         upgradeCost: 1180,
         damage: 8,
         fireRate: 1.85,
@@ -1478,10 +1469,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.07,
           bonusKnockback: 0,
         },
-        description: 'AURA: +46% Damage, +20% Spd, +3 Pierce, +34% vs Foxes & 7% Crit!',
+        description: 'Wider aura & bigger buffs.',
       },
       {
-        tierName: 'Grand Barista Roaster',
+        tierName: 'Tier 4',
         upgradeCost: 2750,
         damage: 16,
         fireRate: 2.35,
@@ -1507,7 +1498,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.12,
           bonusKnockback: 0,
         },
-        description: 'BARISTA AURA: +65% DMG, +28% Spd, +5 Pierce, +50% Boss & 12% Crit!',
+        description: 'Major support aura.',
       },
     ],
   },
@@ -1515,8 +1506,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 13. SUN CHANTECLER — Rapid solar plasma deity
   phoenix: {
     id: 'phoenix',
-    name: 'Sun Chantecler',
-    role: 'Solar Flare Rooster',
+    name: 'Phoenix',
+    role: 'Fire Orbs',
     baseCost: 780,
     featherColor: '#FEF08A',
     bellyColor: '#FDE047',
@@ -1524,7 +1515,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'solar',
     tiers: [
       {
-        tierName: 'Solar Rooster',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 3,
         fireRate: 5.5,
@@ -1538,10 +1529,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 4,
         foxDamageMult: 1.5,
         camoSight: true,
-        description: 'Blazing rapid-fire plasma orbs melt armor, Camo & Foxes!',
+        description: '2 fireballs orbit around it.',
       },
       {
-        tierName: 'Corona Crest',
+        tierName: 'Tier 2',
         upgradeCost: 680,
         damage: 5.5,
         fireRate: 6.8,
@@ -1555,10 +1546,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 9,
         foxDamageMult: 1.8,
         camoSight: true,
-        description: 'Superheated solar bolts deal 5.5 AoE damage at 6.8/s!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Twin Solar Sovereign',
+        tierName: 'Tier 3',
         upgradeCost: 1480,
         damage: 9,
         fireRate: 7.8,
@@ -1572,10 +1563,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 16,
         foxDamageMult: 2.2,
         camoSight: true,
-        description: 'Dual plasma streams vaporize Fox bosses & bug hordes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Hypernova Phoenix',
+        tierName: 'Tier 4',
         upgradeCost: 3200,
         damage: 17,
         fireRate: 9.5,
@@ -1589,7 +1580,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 27.5,
         foxDamageMult: 2.75,
         camoSight: true,
-        description: 'Ultimate avian deity! Triple solar beams melt anything.',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1597,8 +1588,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 14. CYBER-CLUCK 9000 — Chrome twin plasma railgunner
   mecha: {
     id: 'mecha',
-    name: 'Cyber-Cluck 9000',
-    role: 'Twin Laser Railgun',
+    name: 'Cyber Hen',
+    role: 'Laser',
     baseCost: 950,
     featherColor: '#E2E8F0',
     bellyColor: '#94A3B8',
@@ -1606,7 +1597,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'plasma',
     tiers: [
       {
-        tierName: 'Titanium Drone',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 8,
         fireRate: 3.4,
@@ -1620,10 +1611,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 0,
         foxDamageMult: 2.2,
         camoSight: true,
-        description: 'Twin hyper-velocity cyan laser rails pierce 8 targets!',
+        description: 'Laser ramps up on Bosses.',
       },
       {
-        tierName: 'Overclocked Core',
+        tierName: 'Tier 2',
         upgradeCost: 820,
         damage: 14,
         fireRate: 4.4,
@@ -1637,10 +1628,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 6,
         foxDamageMult: 2.6,
         camoSight: true,
-        description: 'Ionized twin rails detonate on impact & shred Foxes 2.6x!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Orbital Poultry',
+        tierName: 'Tier 3',
         upgradeCost: 1750,
         damage: 24,
         fireRate: 5.5,
@@ -1654,10 +1645,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 12,
         foxDamageMult: 3.1,
         camoSight: true,
-        description: 'Triple orbital rail-lasers vaporize Kitsunes & Beetles!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Omega Mecha-Rooster',
+        tierName: 'Tier 4',
         upgradeCost: 3650,
         damage: 44,
         fireRate: 6.8,
@@ -1671,7 +1662,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 22.5,
         foxDamageMult: 3.8,
         camoSight: true,
-        description: 'Quad-rail cybernetic colossus built to erase Alpha Foxes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1681,8 +1672,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 15. IRON-SPUR BRAWLER — Heavy Gauntlet Palm-Strike Brawler with Knockback!
   iron_spurs: {
     id: 'iron_spurs',
-    name: 'Iron-Spur Brawler',
-    role: 'Gauntlet Palm Striker',
+    name: 'Iron Spur',
+    role: 'Heavy Punch',
     baseCost: 1150,
     featherColor: '#FFFFFF',
     bellyColor: '#F1F5F9',
@@ -1690,7 +1681,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'iron_fist',
     tiers: [
       {
-        tierName: 'Dojo Bantamweight',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 9,
         fireRate: 3.6,
@@ -1706,10 +1697,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 22,
         savageCritChance: 0.08,
-        description: 'Rapid iron-gauntlet palm waves knock bugs backward along the path!',
+        description: 'Every 5th punch stuns.',
       },
       {
-        tierName: 'Mohawk Spur-Fighter',
+        tierName: 'Tier 2',
         upgradeCost: 920,
         damage: 16,
         fireRate: 4.5,
@@ -1725,10 +1716,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 30,
         savageCritChance: 0.12,
-        description: 'Fierce mohawk fury! Stronger knockback & 12% 3x Savage Crit!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Frenzied Iron-Claw',
+        tierName: 'Tier 3',
         upgradeCost: 2100,
         damage: 29,
         fireRate: 5.6,
@@ -1744,10 +1735,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 38,
         savageCritChance: 0.18,
-        description: 'Blazing violet-fire gauntlets shove Foxes back & crit 18% of hits!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Titan Fist Champion',
+        tierName: 'Tier 4',
         upgradeCost: 4600,
         damage: 54,
         fireRate: 7.0,
@@ -1763,7 +1754,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 46,
         savageCritChance: 0.24,
-        description: 'Relentless 4-fist shockwave combo juggles entire waves backward!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1771,8 +1762,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 16. GRANITE BASTION-HEN — 360° Tremor Wall & Crowd Knockback Tank!
   bastion_shield: {
     id: 'bastion_shield',
-    name: 'Granite Bastion-Hen',
-    role: '360° Fortress Slam',
+    name: 'Bastion',
+    role: '360° Push',
     baseCost: 1620,
     featherColor: '#F8FAFC',
     bellyColor: '#CBD5E1',
@@ -1780,7 +1771,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'tremor_slam',
     tiers: [
       {
-        tierName: 'Stonewall Pullet',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 18,
         fireRate: 1.9,
@@ -1795,10 +1786,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 2.1,
         camoSight: true,
         knockback: 26,
-        description: '360° tower-shield slam knocks back & slows 24 nearby enemies!',
+        description: 'Slams knock foes back.',
       },
       {
-        tierName: 'Cobalt Bulwark',
+        tierName: 'Tier 2',
         upgradeCost: 1350,
         damage: 34,
         fireRate: 2.3,
@@ -1813,10 +1804,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 2.5,
         camoSight: true,
         knockback: 34,
-        description: 'Heavy granite shockwave cracks armor & shoves packs back!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Obsidian Juggernaut',
+        tierName: 'Tier 3',
         upgradeCost: 2950,
         damage: 64,
         fireRate: 2.85,
@@ -1831,10 +1822,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.1,
         camoSight: true,
         knockback: 44,
-        description: '58% tremor stun + massive 360° lane pushback!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Immortal Citadel Cluck',
+        tierName: 'Tier 4',
         upgradeCost: 6400,
         damage: 124,
         fireRate: 3.5,
@@ -1849,7 +1840,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.8,
         camoSight: true,
         knockback: 56,
-        description: 'Unbreakable 360° quake fortress locks down Giant Foxes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1857,8 +1848,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 17. TESLA COCHIN — Gigavolt storm coil tower
   tesla: {
     id: 'tesla',
-    name: 'Tesla Cochin',
-    role: 'Gigavolt Storm Coil',
+    name: 'Tesla',
+    role: 'Stun Coil',
     baseCost: 1900,
     featherColor: '#E0F2FE',
     bellyColor: '#7DD3FC',
@@ -1866,7 +1857,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'tesla_arc',
     tiers: [
       {
-        tierName: 'Dynamo Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 11,
         fireRate: 3.8,
@@ -1880,10 +1871,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 8,
         foxDamageMult: 2.3,
         camoSight: true,
-        description: 'Twin gigavolt coils arc through 10 pests with 8 shock DPS!',
+        description: 'Chain lightning stuns bugs.',
       },
       {
-        tierName: 'Arc-Reactor Hen',
+        tierName: 'Tier 2',
         upgradeCost: 1600,
         damage: 19,
         fireRate: 4.5,
@@ -1897,10 +1888,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 16,
         foxDamageMult: 2.7,
         camoSight: true,
-        description: 'High-voltage arcs jolt packs on impact & roast Foxes!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Gigavolt Sovereign',
+        tierName: 'Tier 3',
         upgradeCost: 3400,
         damage: 32,
         fireRate: 5.4,
@@ -1914,10 +1905,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 32,
         foxDamageMult: 3.2,
         camoSight: true,
-        description: 'Triple ball-lightning bolts melt armor at 32 DPS!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Thunderhead Overlord',
+        tierName: 'Tier 4',
         upgradeCost: 7200,
         damage: 58,
         fireRate: 6.6,
@@ -1931,7 +1922,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 60,
         foxDamageMult: 3.9,
         camoSight: true,
-        description: 'Quad megawatt tempest vaporizes late-game Fox packs!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -1939,8 +1930,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 18. RIFT SURGE-PRIESTESS — Sky-Pillar Ritual Surge Caster!
   surge_oracle: {
     id: 'surge_oracle',
-    name: 'Rift Surge-Priestess',
-    role: 'Sky-Pillar Ritualist',
+    name: 'Oracle',
+    role: 'Sky Beam',
     baseCost: 2800,
     featherColor: '#F8FAFC',
     bellyColor: '#E2E8F0',
@@ -1948,7 +1939,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'surge_pillar',
     tiers: [
       {
-        tierName: 'Shrine Maiden Hen',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 24,
         fireRate: 2.1,
@@ -1963,10 +1954,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 2.5,
         camoSight: true,
         knockback: 28,
-        description: 'Calls down cyan sky-pillars directly onto foes with knockback & hex!',
+        description: 'Calls lightning from above.',
       },
       {
-        tierName: 'Scourge Oracle',
+        tierName: 'Tier 2',
         upgradeCost: 2200,
         damage: 44,
         fireRate: 2.6,
@@ -1981,10 +1972,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.0,
         camoSight: true,
         knockback: 36,
-        description: 'Twin ritual sky-surges blast Foxes backward & burn at 34 DPS!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Herald of Chaos',
+        tierName: 'Tier 3',
         upgradeCost: 4800,
         damage: 80,
         fireRate: 3.2,
@@ -2000,10 +1991,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 44,
         savageCritChance: 0.14,
-        description: 'Multi-hit chaos pillars shred Kitsunes & Wraiths from above!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'High Bane-Priestess',
+        tierName: 'Tier 4',
         upgradeCost: 10200,
         damage: 148,
         fireRate: 4.0,
@@ -2019,7 +2010,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.2,
-        description: 'Grand Rift Priestess! Triple sky-pillars dominate entire lanes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2027,8 +2018,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 19. CHRONO LEGHORN — Time-dilation AoE disruptor
   chrono: {
     id: 'chrono',
-    name: 'Chrono Leghorn',
-    role: 'Time-Warp Disruptor',
+    name: 'Chrono',
+    role: 'Rewind',
     baseCost: 3800,
     featherColor: '#FEF9C3',
     bellyColor: '#99F6E4',
@@ -2036,7 +2027,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'chrono_orb',
     tiers: [
       {
-        tierName: 'Clockwork Pullet',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 22,
         fireRate: 2.4,
@@ -2050,10 +2041,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 14,
         foxDamageMult: 2.4,
         camoSight: true,
-        description: 'Twin time-rift orbs detonate to slow enemies by 48%!',
+        description: 'Every 3rd hit rewinds foes.',
       },
       {
-        tierName: 'Paradox Weaver',
+        tierName: 'Tier 2',
         upgradeCost: 3200,
         damage: 38,
         fireRate: 3.0,
@@ -2067,10 +2058,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 28,
         foxDamageMult: 2.9,
         camoSight: true,
-        description: '56% chrono-stasis bubbles drag fast Kitsunes to a crawl!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Time-Stop Rooster',
+        tierName: 'Tier 3',
         upgradeCost: 6800,
         damage: 68,
         fireRate: 3.7,
@@ -2084,10 +2075,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 55,
         foxDamageMult: 3.5,
         camoSight: true,
-        description: 'Triple temporal spheres lock down whole lanes at 63% slow!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Lord of Eternity',
+        tierName: 'Tier 4',
         upgradeCost: 14500,
         damage: 125,
         fireRate: 4.6,
@@ -2101,7 +2092,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 110,
         foxDamageMult: 4.2,
         camoSight: true,
-        description: '68% max chrono-freeze + 110 entropy DPS erases timelines!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2109,8 +2100,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // SUPPORT #3: OVERCLOCK ENGIE-HEN (Gem Egg Support @ 4,400 Corn — Dynamo Speed Tuner!)
   overclock_engie: {
     id: 'overclock_engie',
-    name: 'Overclock Engie-Hen',
-    role: 'Support Speed Tuner',
+    name: 'Engineer',
+    role: 'Haste Buff',
     baseCost: 4400,
     featherColor: '#FEF9C3',
     bellyColor: '#FDE047',
@@ -2119,7 +2110,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     isSupport: true,
     tiers: [
       {
-        tierName: 'Workshop Mechanic',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 18,
         fireRate: 2.8,
@@ -2145,10 +2136,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'OVERCLOCK AURA: Nearby units gain +28% Fire Rate, +15% DMG & Camo!',
+        description: 'Boosts ally speed & DMG.',
       },
       {
-        tierName: 'Capacitor Tuner',
+        tierName: 'Tier 2',
         upgradeCost: 3700,
         damage: 32,
         fireRate: 3.4,
@@ -2174,10 +2165,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.05,
           bonusKnockback: 0,
         },
-        description: 'OVERCLOCK AURA: +38% Fire Rate, +25% DMG, +18% Range & Armor-Pierce!',
+        description: 'Stronger aura & range.',
       },
       {
-        tierName: 'Hyper-Volt Overclock',
+        tierName: 'Tier 3',
         upgradeCost: 8200,
         damage: 58,
         fireRate: 4.2,
@@ -2203,10 +2194,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.08,
           bonusKnockback: 8,
         },
-        description: 'OVERCLOCK AURA: +52% Fire Rate, +38% DMG & +24% Range to allies!',
+        description: 'Wider aura & bigger buffs.',
       },
       {
-        tierName: 'Hyper-Dynamo Chief',
+        tierName: 'Tier 4',
         upgradeCost: 17500,
         damage: 110,
         fireRate: 5.2,
@@ -2232,7 +2223,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.12,
           bonusKnockback: 14,
         },
-        description: 'DYNAMO AURA: +72% Fire Rate, +55% DMG, +30% Rng & +6 Pierce!',
+        description: 'Major support aura.',
       },
     ],
   },
@@ -2240,8 +2231,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 20. HACKER NERD-HEN — Full-map cyber laser slow sniper!
   cyber_sniper: {
     id: 'cyber_sniper',
-    name: 'Hacker Nerd-Hen',
-    role: 'Matrix Laser Sniper',
+    name: 'Hacker',
+    role: 'Mark Beam',
     baseCost: 5200,
     featherColor: '#E2E8F0',
     bellyColor: '#BBF7D0',
@@ -2249,7 +2240,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'matrix_beam',
     tiers: [
       {
-        tierName: 'Script-Kiddie Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 36,
         fireRate: 1.75,
@@ -2263,10 +2254,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 20,
         foxDamageMult: 2.9,
         camoSight: true,
-        description: 'Hacks orbital satellites from 390 range to slow foes by 52%!',
+        description: 'Marks Bosses & slows.',
       },
       {
-        tierName: 'Firewall Breaker',
+        tierName: 'Tier 2',
         upgradeCost: 4400,
         damage: 66,
         fireRate: 2.2,
@@ -2280,10 +2271,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 42,
         foxDamageMult: 3.5,
         camoSight: true,
-        description: 'Twin matrix strikes cripple Fox Boss movement across the map!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Cyberpunk Overclock',
+        tierName: 'Tier 3',
         upgradeCost: 9400,
         damage: 120,
         fireRate: 2.8,
@@ -2298,10 +2289,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.2,
         camoSight: true,
         knockback: 22,
-        description: 'Full-map orbital EMP bombardments stall Giant Fox convoys!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Mainframe God-Hacker',
+        tierName: 'Tier 4',
         upgradeCost: 19800,
         damage: 225,
         fireRate: 3.5,
@@ -2316,7 +2307,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.0,
         camoSight: true,
         knockback: 32,
-        description: 'Global range 68% cyber-lockdown + triple satellite deletion!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2324,8 +2315,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 21. AEGIS MECHA RX-9 — Armored exosuit anti-Fox ion lancer
   aegis_mech: {
     id: 'aegis_mech',
-    name: 'Aegis Mecha RX-9',
-    role: 'Exosuit Ion Lancer',
+    name: 'Aegis Mech',
+    role: 'Ion Blast',
     baseCost: 7600,
     featherColor: '#F8FAFC',
     bellyColor: '#93C5FD',
@@ -2333,7 +2324,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'ion_lance',
     tiers: [
       {
-        tierName: 'Mobile Suit Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 42,
         fireRate: 2.4,
@@ -2347,10 +2338,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 18,
         foxDamageMult: 3.2,
         camoSight: true,
-        description: 'Twin beam-rifle lances deal 3.2x boss damage across the map!',
+        description: 'Every 4th shot double-blasts.',
       },
       {
-        tierName: 'Wing-Zero Spur',
+        tierName: 'Tier 2',
         upgradeCost: 6400,
         damage: 76,
         fireRate: 3.0,
@@ -2364,10 +2355,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 36,
         foxDamageMult: 3.8,
         camoSight: true,
-        description: 'Twin buster rifles core straight through Kitsune packs!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Hyper-Mega Rooster',
+        tierName: 'Tier 3',
         upgradeCost: 13500,
         damage: 135,
         fireRate: 3.7,
@@ -2381,10 +2372,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 70,
         foxDamageMult: 4.5,
         camoSight: true,
-        description: 'Triple hyper-mega ion cannons deal 4.5x vs Giant Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Celestial Mecha-King',
+        tierName: 'Tier 4',
         upgradeCost: 28500,
         damage: 250,
         fireRate: 4.6,
@@ -2398,7 +2389,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 135,
         foxDamageMult: 5.4,
         camoSight: true,
-        description: 'Full-map 5.4x Fox-slaying mecha overlord!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2406,8 +2397,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 22. MUSASHI BLADE-HEN (NEW #5) — Dual-Katana Savage Crit Ronin!
   samurai_shogun: {
     id: 'samurai_shogun',
-    name: 'Musashi Blade-Hen',
-    role: 'Savage Crit Ronin',
+    name: 'Samurai',
+    role: 'Crit Slash',
     baseCost: 10800,
     featherColor: '#FEF2F2',
     bellyColor: '#FECDD3',
@@ -2415,7 +2406,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'moon_slash',
     tiers: [
       {
-        tierName: 'Wandering Ronin',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 48,
         fireRate: 3.4,
@@ -2430,10 +2421,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.1,
         camoSight: true,
         savageCritChance: 0.25,
-        description: '25% Savage Blow chance (3x DMG!) on twin crescent blade waves!',
+        description: 'Every 3rd slash crits 3x.',
       },
       {
-        tierName: 'Twin-Heavens Kensei',
+        tierName: 'Tier 2',
         upgradeCost: 9000,
         damage: 86,
         fireRate: 4.2,
@@ -2448,10 +2439,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.7,
         camoSight: true,
         savageCritChance: 0.3,
-        description: '30% Savage Crits slice effortlessly through Armored Foxes!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Crimson Moon Shogun',
+        tierName: 'Tier 3',
         upgradeCost: 19200,
         damage: 155,
         fireRate: 5.2,
@@ -2467,10 +2458,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 18,
         savageCritChance: 0.36,
-        description: '36% Savage Blows + triple blood-moon arcs shred boss waves!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Miyamoto Sword-Saint',
+        tierName: 'Tier 4',
         upgradeCost: 40000,
         damage: 285,
         fireRate: 6.4,
@@ -2486,7 +2477,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 26,
         savageCritChance: 0.42,
-        description: '42% 3x Savage Crit mastery! Turns Cyber-Reynards into confetti!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2494,8 +2485,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 23. STAR CRUSADER — Summoned Spirit Brawler
   stand_hen: {
     id: 'stand_hen',
-    name: 'Star Crusader',
-    role: 'Summoned Spirit Brawler',
+    name: 'Star Hen',
+    role: 'Spirit',
     baseCost: 15000,
     featherColor: '#FEF3C7',
     bellyColor: '#FDE68A',
@@ -2503,7 +2494,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'stand_fist',
     tiers: [
       {
-        tierName: 'Astral Avatar',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 52,
         fireRate: 5.5,
@@ -2517,10 +2508,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 35,
         foxDamageMult: 2.9,
         camoSight: true,
-        description: 'Manifests an Astral Guardian that dashes to foes and throws rapid punch flurries!',
+        description: 'Summons a punching spirit.',
       },
       {
-        tierName: 'Starlight Talon',
+        tierName: 'Tier 2',
         upgradeCost: 12500,
         damage: 92,
         fireRate: 6.8,
@@ -2534,10 +2525,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 75,
         foxDamageMult: 3.5,
         camoSight: true,
-        description: 'Faster Guardian dash speed, wider shockwave punches & 3.5x Boss pummeling!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Astral Time-Skip',
+        tierName: 'Tier 3',
         upgradeCost: 26000,
         damage: 165,
         fireRate: 8.2,
@@ -2551,10 +2542,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 150,
         foxDamageMult: 4.2,
         camoSight: true,
-        description: 'Guardian warps to targets at 840 spd with 58% Time-Skip punch barrages!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Celestial Ascendant',
+        tierName: 'Tier 4',
         upgradeCost: 55000,
         damage: 310,
         fireRate: 10.0,
@@ -2568,7 +2559,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 300,
         foxDamageMult: 5.0,
         camoSight: true,
-        description: 'Golden Ascended Guardian! 10/sec hyper-flurry fist storms pummel Alpha Foxes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2576,8 +2567,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 24. NECRO-CLUCK LICH (NEW #6) — Soul-Flame Wisp Summoner & Fear Knockback!
   necro_lich: {
     id: 'necro_lich',
-    name: 'Necro-Cluck Lich',
-    role: 'Soul-Flame Summoner',
+    name: 'Necromancer',
+    role: 'Ghosts',
     baseCost: 21500,
     featherColor: '#ECFDF5',
     bellyColor: '#A7F3D0',
@@ -2585,7 +2576,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'soul_wisp',
     tiers: [
       {
-        tierName: 'Graveyard Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 78,
         fireRate: 3.4,
@@ -2600,10 +2591,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.2,
         camoSight: true,
         knockback: 22,
-        description: 'Summons twin ghost-skull wisps with 85 soul-burn DPS & dread push!',
+        description: 'Slain bugs spawn ally ghosts.',
       },
       {
-        tierName: 'Bone-Crown Weaver',
+        tierName: 'Tier 2',
         upgradeCost: 18000,
         damage: 140,
         fireRate: 4.2,
@@ -2618,10 +2609,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.8,
         camoSight: true,
         knockback: 28,
-        description: 'Triple spectral skulls haunt lanes & melt Fox armor at 170 DPS!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Phantom Arch-Lich',
+        tierName: 'Tier 3',
         upgradeCost: 38000,
         damage: 255,
         fireRate: 5.1,
@@ -2636,10 +2627,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.5,
         camoSight: true,
         knockback: 36,
-        description: 'Cursed emerald firestorms terrify Wraith & Kitsune packs!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Lord of the Under-Coop',
+        tierName: 'Tier 4',
         upgradeCost: 80000,
         damage: 470,
         fireRate: 6.2,
@@ -2654,7 +2645,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.3,
         camoSight: true,
         knockback: 45,
-        description: 'Quad wraith legions! 650 soul-fire DPS devours Mega Bosses!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2662,8 +2653,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 25. VALKYRIE BRAHMA — Divine Asgardian gatling lancer
   valkyrie: {
     id: 'valkyrie',
-    name: 'Valkyrie Brahma',
-    role: 'Celestial Spear Storm',
+    name: 'Valkyrie',
+    role: 'Sky Spear',
     baseCost: 30500,
     featherColor: '#FFFBEB',
     bellyColor: '#FDE68A',
@@ -2671,7 +2662,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'valkyrie_spear',
     tiers: [
       {
-        tierName: 'Asgard Pullet',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 78,
         fireRate: 5.8,
@@ -2686,10 +2677,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.4,
         camoSight: true,
         savageCritChance: 0.18,
-        description: 'Showers twin radiant spears at 5.8/s through 12 targets!',
+        description: 'Spears trigger lightning.',
       },
       {
-        tierName: 'Bifrost Lancer',
+        tierName: 'Tier 2',
         upgradeCost: 25500,
         damage: 145,
         fireRate: 6.8,
@@ -2704,10 +2695,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.0,
         camoSight: true,
         savageCritChance: 0.24,
-        description: 'Triple rainbow-fire Gungnir lances shred boss convoys!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Chooser of the Slain',
+        tierName: 'Tier 3',
         upgradeCost: 54000,
         damage: 275,
         fireRate: 8.0,
@@ -2722,10 +2713,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.8,
         camoSight: true,
         savageCritChance: 0.3,
-        description: 'Blinding divine spear tempest melts everything in sight!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'All-Mother Freya-Hen',
+        tierName: 'Tier 4',
         upgradeCost: 114000,
         damage: 530,
         fireRate: 9.4,
@@ -2740,7 +2731,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.8,
         camoSight: true,
         savageCritChance: 0.36,
-        description: 'Valhalla unleashed! 37+ divine spears/sec with 36% 3x Crits!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2748,8 +2739,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // SUPPORT #4: SHRINE IDOL-HEN (Gem Egg Support @ 36,000 Corn — Temple/Idol Crit & Multishot Choir!)
   idol_diva: {
     id: 'idol_diva',
-    name: 'Shrine Idol-Hen',
-    role: 'Support Crit & Shot Idol',
+    name: 'Idol',
+    role: 'Crit Buff',
     baseCost: 36000,
     featherColor: '#FDF2F8',
     bellyColor: '#FBCFE8',
@@ -2758,7 +2749,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     isSupport: true,
     tiers: [
       {
-        tierName: 'Starlight Idol',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 65,
         fireRate: 3.4,
@@ -2784,10 +2775,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.1,
           bonusKnockback: 10,
         },
-        description: 'IDOL AURA: Allies gain +32% DMG, +20% Spd, +10% Crit & Knockback!',
+        description: 'Buffs ally crit & damage.',
       },
       {
-        tierName: 'Sacred Bell Diva',
+        tierName: 'Tier 2',
         upgradeCost: 30000,
         damage: 120,
         fireRate: 4.2,
@@ -2813,10 +2804,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.15,
           bonusKnockback: 15,
         },
-        description: 'IDOL AURA: +48% DMG, +28% Spd, +15% Savage Crit & +42% vs Foxes!',
+        description: 'Stronger aura & range.',
       },
       {
-        tierName: 'Harmonic Sun-Choir',
+        tierName: 'Tier 3',
         upgradeCost: 64000,
         damage: 215,
         fireRate: 5.0,
@@ -2842,10 +2833,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.2,
           bonusKnockback: 20,
         },
-        description: 'IDOL AURA: +68% DMG, +38% Spd, +20% Crit & +58% Boss Damage!',
+        description: 'Wider aura & bigger buffs.',
       },
       {
-        tierName: 'Celestial Encore Shrine',
+        tierName: 'Tier 4',
         upgradeCost: 135000,
         damage: 390,
         fireRate: 6.2,
@@ -2871,7 +2862,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.25,
           bonusKnockback: 26,
         },
-        description: 'SHRINE AURA: +1 MULTISHOT, +92% DMG, +48% Spd & +25% Crit to allies!',
+        description: 'Major support aura.',
       },
     ],
   },
@@ -2879,8 +2870,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 26. CRIMSON TENGU-HEN — Hyper-Speed Dash-Blitz Fox-Boss Assassin!
   tengu_shadow: {
     id: 'tengu_shadow',
-    name: 'Crimson Tengu-Hen',
-    role: 'Sky-Dive Fox Assassin',
+    name: 'Tengu',
+    role: 'Assassin',
     baseCost: 44000,
     featherColor: '#334155',
     bellyColor: '#94A3B8',
@@ -2888,7 +2879,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'shadow_talon',
     tiers: [
       {
-        tierName: 'Night-Crow Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 135,
         fireRate: 4.6,
@@ -2903,10 +2894,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.2,
         camoSight: true,
         savageCritChance: 0.2,
-        description: 'Blazing crimson dash-streaks slice 8 foes with 4.2x Fox damage!',
+        description: 'Executes low-HP Bosses.',
       },
       {
-        tierName: 'Scarlet Gale Tengu',
+        tierName: 'Tier 2',
         upgradeCost: 36000,
         damage: 240,
         fireRate: 5.6,
@@ -2921,10 +2912,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.9,
         camoSight: true,
         savageCritChance: 0.25,
-        description: '4.9x Fox Boss slayer + 25% Savage Crit crimson talons!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Immortal Sky-Reaver',
+        tierName: 'Tier 3',
         upgradeCost: 76000,
         damage: 440,
         fireRate: 6.8,
@@ -2940,10 +2931,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 22,
         savageCritChance: 0.3,
-        description: 'Instant-velocity shadow blitzes erase Phoenix & Mecha Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Blood-Moon Tengu Lord',
+        tierName: 'Tier 4',
         upgradeCost: 160000,
         damage: 810,
         fireRate: 8.2,
@@ -2959,7 +2950,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 30,
         savageCritChance: 0.35,
-        description: '6.6x Fox Boss multiplier + 35% 3x Savage Crits at 8.2/sec!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -2967,8 +2958,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 27. STAR-CLUCK ARMADA — Orbital antimatter warhead fleet
   star_dread: {
     id: 'star_dread',
-    name: 'Star-Cluck Armada',
-    role: 'Antimatter Fleet Nuke',
+    name: 'Star Armada',
+    role: 'Orbital',
     baseCost: 63000,
     featherColor: '#E0F2FE',
     bellyColor: '#BAE6FD',
@@ -2976,7 +2967,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'antimatter',
     tiers: [
       {
-        tierName: 'Cruiser Rooster',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 320,
         fireRate: 2.6,
@@ -2991,10 +2982,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.9,
         camoSight: true,
         savageCritChance: 0.2,
-        description: 'Fires twin orbital antimatter warheads with 3.9x Fox blast!',
+        description: 'Orbital strikes shatter armor.',
       },
       {
-        tierName: 'Battlecarrier Hen',
+        tierName: 'Tier 2',
         upgradeCost: 52000,
         damage: 590,
         fireRate: 3.2,
@@ -3009,10 +3000,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.6,
         camoSight: true,
         savageCritChance: 0.26,
-        description: '3 capital-ship torpedoes vaporize fortified Fox formations!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Dreadnought Fleet',
+        tierName: 'Tier 3',
         upgradeCost: 110000,
         damage: 1120,
         fireRate: 3.9,
@@ -3027,10 +3018,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.4,
         camoSight: true,
         savageCritChance: 0.32,
-        description: 'Planet-cracking antimatter salvos obliterate Alpha bosses!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Galactic Flagship',
+        tierName: 'Tier 4',
         upgradeCost: 230000,
         damage: 2180,
         fireRate: 4.8,
@@ -3045,7 +3036,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 6.4,
         camoSight: true,
         savageCritChance: 0.38,
-        description: 'Supreme starfleet command! 4 antimatter nukes per volley!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3053,8 +3044,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 28. ABYSSAL WYRM-ROOSTER — Coiled Elder Dragon Nova Nuker!
   abyss_wyrm: {
     id: 'abyss_wyrm',
-    name: 'Abyssal Wyrm-Rooster',
-    role: 'Elder Dragon Nuker',
+    name: 'Abyss Wyrm',
+    role: 'Dragon',
     baseCost: 94000,
     featherColor: '#1E293B',
     bellyColor: '#67E8F9',
@@ -3062,7 +3053,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'wyrm_orb',
     tiers: [
       {
-        tierName: 'Feral Drake-Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 360,
         fireRate: 2.9,
@@ -3078,10 +3069,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 36,
         savageCritChance: 0.22,
-        description: 'Hurls abyssal cyan dragon-spheres with massive blast & knockback!',
+        description: 'Plasma orbs melt armor.',
       },
       {
-        tierName: 'Awakened Wyrm-Hen',
+        tierName: 'Tier 2',
         upgradeCost: 76000,
         damage: 680,
         fireRate: 3.7,
@@ -3097,10 +3088,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 45,
         savageCritChance: 0.28,
-        description: 'Rushing triple dragon-flare combo nukes entire boss packs!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Raging Elder Dragon',
+        tierName: 'Tier 3',
         upgradeCost: 162000,
         damage: 1280,
         fireRate: 4.6,
@@ -3116,10 +3107,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 55,
         savageCritChance: 0.34,
-        description: 'Cataclysmic 128-AoE dragon detonations push Cosmic Foxes back!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Apocalypse Dragon-King',
+        tierName: 'Tier 4',
         upgradeCost: 340000,
         damage: 2480,
         fireRate: 5.8,
@@ -3135,7 +3126,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 68,
         savageCritChance: 0.4,
-        description: 'Ancient Elder Dragon! 4 world-ending blasts per volley!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3143,8 +3134,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 29. QUASAR SERAMA — 360-degree cosmic supernova pulse
   quasar: {
     id: 'quasar',
-    name: 'Quasar Serama',
-    role: '360° Supernova Pulse',
+    name: 'Quasar',
+    role: 'Nova',
     baseCost: 120000,
     featherColor: '#FAE8FF',
     bellyColor: '#F0ABFC',
@@ -3152,7 +3143,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'quasar_pulse',
     tiers: [
       {
-        tierName: 'Nebula Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 540,
         fireRate: 3.4,
@@ -3167,10 +3158,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 4.3,
         camoSight: true,
         savageCritChance: 0.22,
-        description: '360° cosmic supernova rings scorch 50 targets at once!',
+        description: '360° nova + 3 star orbs.',
       },
       {
-        tierName: 'Pulsar Beacon',
+        tierName: 'Tier 2',
         upgradeCost: 98000,
         damage: 1020,
         fireRate: 4.2,
@@ -3185,10 +3176,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.1,
         camoSight: true,
         savageCritChance: 0.28,
-        description: 'Rapid pulsar waves melt every Fox & Camo bug in 220 range!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Magnetar Flare',
+        tierName: 'Tier 3',
         upgradeCost: 205000,
         damage: 1950,
         fireRate: 5.2,
@@ -3203,10 +3194,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 6.0,
         camoSight: true,
         savageCritChance: 0.34,
-        description: '5.2/sec magnetar shockwaves crush 95 enemies across lanes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Big-Bang Serama',
+        tierName: 'Tier 4',
         upgradeCost: 430000,
         damage: 3800,
         fireRate: 6.6,
@@ -3221,7 +3212,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 7.0,
         camoSight: true,
         savageCritChance: 0.4,
-        description: 'Relentless 360° Big-Bang detonations engulf half the meadow!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3229,8 +3220,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 30. EMPRESS CHRONOS (NEW #9) — Almighty Chronos Divine Time-Freeze Goddess!
   chronos_empress: {
     id: 'chronos_empress',
-    name: 'Empress Chronos',
-    role: 'Time-Freeze Goddess',
+    name: 'Chronos',
+    role: 'Time Stop',
     baseCost: 190000,
     featherColor: '#FFFBEB',
     bellyColor: '#FEF08A',
@@ -3238,7 +3229,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'judgment_ray',
     tiers: [
       {
-        tierName: 'Almighty Maiden',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 480,
         fireRate: 4.6,
@@ -3254,10 +3245,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 28,
         savageCritChance: 0.24,
-        description: '3 golden judgment spears freeze timelines by 60% across 360 range!',
+        description: 'Every 3rd hit freezes Bosses.',
       },
       {
-        tierName: 'Bride of Eternity',
+        tierName: 'Tier 2',
         upgradeCost: 155000,
         damage: 900,
         fireRate: 5.6,
@@ -3273,10 +3264,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 36,
         savageCritChance: 0.3,
-        description: 'Quad celestial clock-hands lock Cosmic Foxes in golden stasis!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Chronos the Infinite',
+        tierName: 'Tier 3',
         upgradeCost: 330000,
         damage: 1720,
         fireRate: 6.8,
@@ -3292,10 +3283,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 46,
         savageCritChance: 0.36,
-        description: 'Max 68% divine time-halt + 1,520 solar-grace DPS across the map!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Supreme Goddess Chronos',
+        tierName: 'Tier 4',
         upgradeCost: 690000,
         damage: 3350,
         fireRate: 8.4,
@@ -3311,7 +3302,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 58,
         savageCritChance: 0.42,
-        description: '5 olympian time-lances per volley freeze & erase Freeplay armadas!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3319,8 +3310,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 31. OMNICLUCK PRIME — Ultimate Cosmic Egg-God
   omega_god: {
     id: 'omega_god',
-    name: 'Omnicluck Prime',
-    role: 'Apex Cosmic Egg-God',
+    name: 'Omnicluck',
+    role: 'Cosmic Ray',
     baseCost: 250000,
     featherColor: '#FFFFFF',
     bellyColor: '#FEF08A',
@@ -3328,7 +3319,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'genesis_beam',
     tiers: [
       {
-        tierName: 'Cosmic Egg Avatar',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 450,
         fireRate: 6.5,
@@ -3343,10 +3334,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.0,
         camoSight: true,
         savageCritChance: 0.26,
-        description: 'Fires triple prismatic genesis beams at 6.5/s across the map!',
+        description: 'Cosmic ray + 3 gold orbs.',
       },
       {
-        tierName: 'Seraphim Rooster',
+        tierName: 'Tier 2',
         upgradeCost: 205000,
         damage: 850,
         fireRate: 7.8,
@@ -3361,10 +3352,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.9,
         camoSight: true,
         savageCritChance: 0.32,
-        description: 'Quad celestial rays vaporize Alpha Foxes with 5.9x wrath!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Multiverse Hen',
+        tierName: 'Tier 3',
         upgradeCost: 430000,
         damage: 1620,
         fireRate: 9.2,
@@ -3379,10 +3370,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 6.9,
         camoSight: true,
         savageCritChance: 0.38,
-        description: '5-stream reality-shattering genesis barrage at 9.2/s!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Apex Egg-God',
+        tierName: 'Tier 4',
         upgradeCost: 900000,
         damage: 3150,
         fireRate: 11.0,
@@ -3397,7 +3388,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 8.0,
         camoSight: true,
         savageCritChance: 0.44,
-        description: 'Omnipotent 6-beam Egg-God! Prismatic guardian of the Nest!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3405,8 +3396,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 32. GAIA MOTHER-HEN — Mythic Prismatic World-Tree Sovereign!
   gaia_creator: {
     id: 'gaia_creator',
-    name: 'Gaia Mother-Hen',
-    role: 'Prismatic World-Tree',
+    name: 'Gaia',
+    role: 'Nature',
     baseCost: 430000,
     featherColor: '#ECFCCB',
     bellyColor: '#FEF08A',
@@ -3414,7 +3405,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'nature_prism',
     tiers: [
       {
-        tierName: 'Spirit of Eden',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 620,
         fireRate: 6.4,
@@ -3429,10 +3420,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 5.4,
         camoSight: true,
         savageCritChance: 0.28,
-        description: 'Mythic World-Tree! Unleashes 4 rainbow nature prisms with 5.4x Boss wrath!',
+        description: '3 nature orbs + bloom bursts.',
       },
       {
-        tierName: 'World-Tree Sovereign',
+        tierName: 'Tier 2',
         upgradeCost: 350000,
         damage: 1180,
         fireRate: 7.6,
@@ -3448,10 +3439,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 30,
         savageCritChance: 0.34,
-        description: '5 elemental crystal streams shred every trait & boss layer!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Gaia the Creator',
+        tierName: 'Tier 3',
         upgradeCost: 730000,
         damage: 2240,
         fireRate: 9.0,
@@ -3467,10 +3458,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.4,
-        description: '6-way mythic prism storm! 40% 3x Savage Crits vaporize Freeplay!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Genesis Mother-Goddess',
+        tierName: 'Tier 4',
         upgradeCost: 1520000,
         damage: 4300,
         fireRate: 10.6,
@@ -3486,7 +3477,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.46,
-        description: '7 rainbow genesis prisms per shot at 10.6/s! Pure creation power!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3494,8 +3485,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 33. SINGULARITY HEN (NEW #11) — Event-Horizon Black-Hole Gravimetric Titan!
   void_singularity: {
     id: 'void_singularity',
-    name: 'Singularity Hen',
-    role: 'Black-Hole Horizon',
+    name: 'Singularity',
+    role: 'Black Hole',
     baseCost: 660000,
     featherColor: '#312E81',
     bellyColor: '#C084FC',
@@ -3503,7 +3494,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'black_hole',
     tiers: [
       {
-        tierName: 'Event-Horizon Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1550,
         fireRate: 3.8,
@@ -3519,10 +3510,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 58,
         savageCritChance: 0.28,
-        description: 'Collapsing black holes hurl enemies backward & crush 122 AoE!',
+        description: 'Black holes pull foes in.',
       },
       {
-        tierName: 'Schwarzschild Rooster',
+        tierName: 'Tier 2',
         upgradeCost: 540000,
         damage: 2950,
         fireRate: 4.6,
@@ -3538,10 +3529,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 70,
         savageCritChance: 0.34,
-        description: 'Gravity wells warp Nebula Cosmic Foxes backward down the road!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Hyper-Mass Singularity',
+        tierName: 'Tier 3',
         upgradeCost: 1120000,
         damage: 5600,
         fireRate: 5.6,
@@ -3557,10 +3548,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 84,
         savageCritChance: 0.4,
-        description: '4 supermassive singularities devour entire Freeplay boss legions!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Void-Eater Omega',
+        tierName: 'Tier 4',
         upgradeCost: 2350000,
         damage: 10600,
         fireRate: 6.8,
@@ -3576,7 +3567,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 100,
         savageCritChance: 0.46,
-        description: 'Reality-collapsing 5-black-hole barrage! Nothing escapes the horizon!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3584,8 +3575,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // 34. GOLDEN ROOST-DEITY — 1,000,000-Corn Olympian Sky-Smite Deity!
   golden_deity: {
     id: 'golden_deity',
-    name: 'Golden Roost-Deity',
-    role: 'Olympian Sky-Smite God',
+    name: 'Golden Deity',
+    role: 'Sky Wrath',
     baseCost: 1000000,
     featherColor: '#FEF9C3',
     bellyColor: '#FACC15',
@@ -3593,7 +3584,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'god_wrath',
     tiers: [
       {
-        tierName: 'Olympian Roost-God',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1150,
         fireRate: 8.4,
@@ -3609,10 +3600,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.3,
-        description: 'Olympian Roost Deity! Rains 5 golden sky-bolts + Knockback + 30% Crit!',
+        description: 'Sky pillars deal % HP damage.',
       },
       {
-        tierName: 'Golden Miracle Deity',
+        tierName: 'Tier 2',
         upgradeCost: 820000,
         damage: 2100,
         fireRate: 9.6,
@@ -3628,10 +3619,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.36,
-        description: '6 divine lightning-suns smite every corner of the battlefield!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Awakened Sky-Father',
+        tierName: 'Tier 3',
         upgradeCost: 1750000,
         damage: 3850,
         fireRate: 11.0,
@@ -3647,10 +3638,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 68,
         savageCritChance: 0.42,
-        description: '7-pillar heavenly judgment at 11.0/s! 42% 3x Savage Crits!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Supreme Golden All-Cluck',
+        tierName: 'Tier 4',
         upgradeCost: 3600000,
         damage: 7200,
         fireRate: 12.6,
@@ -3666,18 +3657,16 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 85,
         savageCritChance: 0.48,
-        description: '100+ golden sky-smites/sec, 48% 3x Crits & 9.0x Boss erasure!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
 
-  // ==================== 16 NEW EXPANSION UNITS (STARTERS, SUPPORTS, & MYTHICS UNDER COMPLETE CLUCK) ====================
-
   // E1. PEBBLESHOT CHICK (Starter #3) — Scrappy slingshot chick with high pierce & early knockback!
   sling_chick: {
     id: 'sling_chick',
-    name: 'Pebbleshot Chick',
-    role: 'Ricochet Slingshot',
+    name: 'Slingshot',
+    role: 'Ricochet',
     baseCost: 145,
     featherColor: '#FEFCE8',
     bellyColor: '#FDE68A',
@@ -3685,7 +3674,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'pebble_shot',
     tiers: [
       {
-        tierName: 'River-Stone Sling',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1.1,
         fireRate: 1.55,
@@ -3700,10 +3689,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 1.15,
         camoSight: false,
         knockback: 8,
-        description: 'Snaps smooth river-stones through 4 bugs with light knockback!',
+        description: 'Shots bounce between foes.',
       },
       {
-        tierName: 'Twin-Band Pouch',
+        tierName: 'Tier 2',
         upgradeCost: 135,
         damage: 1.8,
         fireRate: 2.0,
@@ -3718,10 +3707,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 1.3,
         camoSight: false,
         knockback: 12,
-        description: 'High-tension elastic band skips stones across 6 pests.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Flint-Cracker Sling',
+        tierName: 'Tier 3',
         upgradeCost: 320,
         damage: 3.4,
         fireRate: 2.5,
@@ -3737,10 +3726,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: false,
         knockback: 16,
         savageCritChance: 0.1,
-        description: 'Fires twin flint stones that crack armored beetle shells!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Meteor Slingshot Ace',
+        tierName: 'Tier 4',
         upgradeCost: 720,
         damage: 6.8,
         fireRate: 3.2,
@@ -3756,7 +3745,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 22,
         savageCritChance: 0.18,
-        description: '3-stone meteor volley with Camo Sight, knockback & 18% Savage Crits!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3764,8 +3753,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E2. PRICKLY CACTUS-HEN (Starter #9) — Multi-needle desert fan sprayer with bleed DoT!
   cactus_hen: {
     id: 'cactus_hen',
-    name: 'Prickly Cactus-Hen',
-    role: 'Multi-Thorn Volley',
+    name: 'Cactus Hen',
+    role: '360° Thorns',
     baseCost: 305,
     featherColor: '#DCFCE7',
     bellyColor: '#86EFAC',
@@ -3773,7 +3762,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'cactus_needle',
     tiers: [
       {
-        tierName: 'Sprout Spine-Hen',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1.0,
         fireRate: 1.35,
@@ -3787,10 +3776,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 1.8,
         foxDamageMult: 1.25,
         camoSight: false,
-        description: 'Fans out 3 sharp cactus spines that prickle enemies over time!',
+        description: 'Shoots thorns all around.',
       },
       {
-        tierName: 'Saguaro Sentry',
+        tierName: 'Tier 2',
         upgradeCost: 260,
         damage: 1.8,
         fireRate: 1.7,
@@ -3804,10 +3793,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 4.0,
         foxDamageMult: 1.45,
         camoSight: false,
-        description: '4 barbed desert needles snag swarms and slow their advance.',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Blooming Thorn-Crown',
+        tierName: 'Tier 3',
         upgradeCost: 590,
         damage: 3.4,
         fireRate: 2.15,
@@ -3822,10 +3811,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 1.75,
         camoSight: true,
         savageCritChance: 0.12,
-        description: '5-needle spread with Camo Sight and heavy cactus-venom DoT!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Desert Mirage Monarch',
+        tierName: 'Tier 4',
         upgradeCost: 1280,
         damage: 6.4,
         fireRate: 2.65,
@@ -3840,7 +3829,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 2.2,
         camoSight: true,
         savageCritChance: 0.18,
-        description: '6-way exploding needle storm shreds road bends & Foxes alike!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -3848,8 +3837,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E3. RAMEN CHEF-HEN (Gem Egg Support #5) — Savory broth splasher + Fox-Slayer & Pierce Support Aura!
   ramen_chef: {
     id: 'ramen_chef',
-    name: 'Ramen Chef-Hen',
-    role: 'Support Broth Chef',
+    name: 'Ramen Chef',
+    role: 'DMG Buff',
     baseCost: 1380,
     featherColor: '#FFFBEB',
     bellyColor: '#FED7AA',
@@ -3858,7 +3847,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     isSupport: true,
     tiers: [
       {
-        tierName: 'Noodle Stall Cook',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 4,
         fireRate: 1.3,
@@ -3884,10 +3873,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'Ladles hot broth & buffs nearby allies: +12% DMG, +1 Pierce & +20% vs Foxes!',
+        description: 'Buffs ally DMG & armor pierce.',
       },
       {
-        tierName: 'Tonkotsu Master',
+        tierName: 'Tier 2',
         upgradeCost: 1150,
         damage: 8.5,
         fireRate: 1.6,
@@ -3913,10 +3902,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0,
           bonusKnockback: 0,
         },
-        description: 'Rich tonkotsu aura grants Armor-Piercing, +20% DMG, +2 Pierce & +32% vs Foxes!',
+        description: 'Stronger aura & range.',
       },
       {
-        tierName: 'Spicy Miso Shogun',
+        tierName: 'Tier 3',
         upgradeCost: 2600,
         damage: 18,
         fireRate: 1.95,
@@ -3942,10 +3931,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.05,
           bonusKnockback: 0,
         },
-        description: 'Chili-oil feast! Allies gain +30% DMG, +3 Pierce, +48% Fox DMG & +5% Crit!',
+        description: 'Wider aura & bigger buffs.',
       },
       {
-        tierName: 'Celestial Michelin Rooster',
+        tierName: 'Tier 4',
         upgradeCost: 5600,
         damage: 38,
         fireRate: 2.4,
@@ -3971,7 +3960,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.08,
           bonusKnockback: 4,
         },
-        description: '5-Star Ramen Aura: +42% DMG, +70% vs Foxes, +4 Pierce, Camo & Armor-Pierce!',
+        description: 'Major support aura.',
       },
     ],
   },
@@ -3979,8 +3968,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E4. SIX-BEAK DESPERADO — High-speed Western revolver crit marksman!
   cowboy_desperado: {
     id: 'cowboy_desperado',
-    name: 'Six-Beak Desperado',
-    role: 'Fan-the-Hammer Crit',
+    name: 'Cowboy',
+    role: 'Deadeye',
     baseCost: 2350,
     featherColor: '#FEF3C7',
     bellyColor: '#FDE68A',
@@ -3988,7 +3977,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'revolver_slug',
     tiers: [
       {
-        tierName: 'Frontier Deputy',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 9,
         fireRate: 3.2,
@@ -4004,10 +3993,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 10,
         savageCritChance: 0.2,
-        description: 'Quick-draw sheriff with Camo Sight & 20% 3x Savage Crit shots!',
+        description: '6th shot deals 4x crit.',
       },
       {
-        tierName: 'Twin-Iron Outlaw',
+        tierName: 'Tier 2',
         upgradeCost: 1950,
         damage: 16,
         fireRate: 4.1,
@@ -4023,10 +4012,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 14,
         savageCritChance: 0.26,
-        description: 'Dual silver six-shooters fire twin armor-cracking slugs!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'High-Noon Deadeye',
+        tierName: 'Tier 3',
         upgradeCost: 4300,
         damage: 30,
         fireRate: 5.2,
@@ -4042,10 +4031,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 20,
         savageCritChance: 0.34,
-        description: 'Ricochet incendiary rounds with 34% 3x Savage Blows!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Sundown Legend Marshal',
+        tierName: 'Tier 4',
         upgradeCost: 9200,
         damage: 58,
         fireRate: 6.6,
@@ -4061,7 +4050,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 28,
         savageCritChance: 0.42,
-        description: 'Fans 3 blazing Peacekeepers at 6.6/s with 42% 3x Savage Crits!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4069,8 +4058,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E5. BERSERKER JARL-HEN — Curving Nordic frost-axe cleaver & knockback bruiser!
   viking_jarl: {
     id: 'viking_jarl',
-    name: 'Berserker Jarl-Hen',
-    role: 'Throwing-Axe Cleaver',
+    name: 'Viking',
+    role: 'Frost Axe',
     baseCost: 3350,
     featherColor: '#F1F5F9',
     bellyColor: '#CBD5E1',
@@ -4078,7 +4067,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'viking_axe',
     tiers: [
       {
-        tierName: 'Fjord Raider',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 16,
         fireRate: 1.85,
@@ -4094,10 +4083,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: false,
         knockback: 22,
         savageCritChance: 0.15,
-        description: 'Hurls heavy curving frost-axes that cleave 10 enemies & knock Foxes back!',
+        description: 'Returning axe chills foes.',
       },
       {
-        tierName: 'Runeforged Huscarl',
+        tierName: 'Tier 2',
         upgradeCost: 2750,
         damage: 30,
         fireRate: 2.25,
@@ -4113,10 +4102,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 30,
         savageCritChance: 0.2,
-        description: 'Twin rune-etched axes gain Camo Sight, frostburn & 30px knockback!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Valhalla Storm-Jarl',
+        tierName: 'Tier 3',
         upgradeCost: 6100,
         damage: 58,
         fireRate: 2.75,
@@ -4132,10 +4121,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 40,
         savageCritChance: 0.26,
-        description: 'Sweeping blizzard axes carve entire armored columns backward!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Ragnarok High-King',
+        tierName: 'Tier 4',
         upgradeCost: 13200,
         damage: 118,
         fireRate: 3.35,
@@ -4151,7 +4140,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 52,
         savageCritChance: 0.32,
-        description: '3 Ragnarok Leviathan axes freeze lanes & hurl Bosses 52px back!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4159,8 +4148,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E6. MIASMA DOCTOR-HEN — Wide-area Camo blight alchemist with massive corrosive DoT!
   plague_doctor: {
     id: 'plague_doctor',
-    name: 'Miasma Doctor-Hen',
-    role: 'Blight Cloud Alchemist',
+    name: 'Plague Doc',
+    role: 'Blight',
     baseCost: 6500,
     featherColor: '#1E293B',
     bellyColor: '#475569',
@@ -4168,7 +4157,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'miasma_vial',
     tiers: [
       {
-        tierName: 'Apothecary Crow-Hen',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 24,
         fireRate: 1.5,
@@ -4182,10 +4171,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 42,
         foxDamageMult: 2.2,
         camoSight: true,
-        description: 'Shatters wide 76-AoE emerald blight flasks with Camo Sight & 42/s DoT!',
+        description: 'Spreads armor-melting poison.',
       },
       {
-        tierName: 'Censer Physician',
+        tierName: 'Tier 2',
         upgradeCost: 5200,
         damage: 45,
         fireRate: 1.85,
@@ -4199,10 +4188,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         burnDps: 88,
         foxDamageMult: 2.65,
         camoSight: true,
-        description: 'Twin miasma censers blanket the road in armor-melting toxin!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Grand Pestilence Sage',
+        tierName: 'Tier 3',
         upgradeCost: 11400,
         damage: 86,
         fireRate: 2.25,
@@ -4217,10 +4206,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.2,
         camoSight: true,
         savageCritChance: 0.16,
-        description: '106-AoE virulent clouds dissolve Wraith Camo-Foxes in seconds!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Emerald Elixir Archon',
+        tierName: 'Tier 4',
         upgradeCost: 24500,
         damage: 170,
         fireRate: 2.75,
@@ -4235,7 +4224,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         foxDamageMult: 3.9,
         camoSight: true,
         savageCritChance: 0.24,
-        description: '3 massive plague-stars inflict 390/s corrosive DoT & 58% slow!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4243,8 +4232,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E7. PHARAOH CLUCK-ANKHAMUN — Piercing desert sun-ankh beams & scarab curse!
   pharaoh_ra: {
     id: 'pharaoh_ra',
-    name: 'Pharaoh Cluck-Ra',
-    role: 'Solar Obelisk Beam',
+    name: 'Pharaoh',
+    role: 'Sun Beam',
     baseCost: 9300,
     featherColor: '#FEF9C3',
     bellyColor: '#FACC15',
@@ -4252,7 +4241,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'ankh_beam',
     tiers: [
       {
-        tierName: 'Dune Tomb Guardian',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 42,
         fireRate: 2.3,
@@ -4268,10 +4257,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 18,
         savageCritChance: 0.15,
-        description: 'Fires twin golden Ankh sun-beams that sear 12 pests in a line!',
+        description: 'Sun beam ramps up on Bosses.',
       },
       {
-        tierName: 'Pyramid Sun-Priest',
+        tierName: 'Tier 2',
         upgradeCost: 7600,
         damage: 78,
         fireRate: 2.8,
@@ -4287,10 +4276,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 24,
         savageCritChance: 0.2,
-        description: 'Curse of Ra slows Fox Bosses & scorches armor with desert fire!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Dynasty God-King',
+        tierName: 'Tier 3',
         upgradeCost: 16500,
         damage: 148,
         fireRate: 3.35,
@@ -4306,10 +4295,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 32,
         savageCritChance: 0.26,
-        description: '3 solar obelisk lances smite bosses with 3.8x Fox damage!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Immortal Avatar of Ra',
+        tierName: 'Tier 4',
         upgradeCost: 35000,
         damage: 295,
         fireRate: 4.0,
@@ -4325,7 +4314,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.32,
-        description: '4 blinding sun-god beams erase entire desert convoys!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4333,8 +4322,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E8. BASS-DROP DJ ROOSTER — 360-Degree Neon Sub-Bass Knockback & Slow Booth!
   storm_dj: {
     id: 'storm_dj',
-    name: 'Bass-Drop DJ Hen',
-    role: '360° Sub-Bass Pulse',
+    name: 'DJ Hen',
+    role: '360° Bass',
     baseCost: 13200,
     featherColor: '#0F172A',
     bellyColor: '#38BDF8',
@@ -4342,7 +4331,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'bass_pulse',
     tiers: [
       {
-        tierName: 'Club Turntable Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 48,
         fireRate: 2.1,
@@ -4358,10 +4347,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 26,
         savageCritChance: 0.16,
-        description: 'Drops 360° neon sub-bass shockwaves that knock back & slow up to 45 enemies!',
+        description: 'Bass drops push & slow foes.',
       },
       {
-        tierName: 'Synthwave Headliner',
+        tierName: 'Tier 2',
         upgradeCost: 10800,
         damage: 90,
         fireRate: 2.55,
@@ -4377,10 +4366,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 34,
         savageCritChance: 0.22,
-        description: 'Heavy wub-wub bass rings rattle Giant Foxes 34px backward!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Festival Laser Maestro',
+        tierName: 'Tier 3',
         upgradeCost: 23500,
         damage: 175,
         fireRate: 3.1,
@@ -4396,10 +4385,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 44,
         savageCritChance: 0.28,
-        description: '205-radius 360° rave shockwaves lock down entire intersections!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Galactic Megawatt DJ',
+        tierName: 'Tier 4',
         upgradeCost: 50000,
         damage: 350,
         fireRate: 3.75,
@@ -4415,7 +4404,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 56,
         savageCritChance: 0.34,
-        description: 'Earth-shaking 228-radius sub-bass drops with 56px knockback & 34% Crits!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4423,8 +4412,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E9. AEGIS PALADIN-HEN (Gem Egg Support #6) — Radiant Templar Hammer + Holy Damage/KB/Camo Support Aura!
   paladin_crusader: {
     id: 'paladin_crusader',
-    name: 'Aegis Paladin-Hen',
-    role: 'Support Holy Templar',
+    name: 'Paladin',
+    role: 'Boss Buff',
     baseCost: 18500,
     featherColor: '#F8FAFC',
     bellyColor: '#FEF08A',
@@ -4433,7 +4422,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     isSupport: true,
     tiers: [
       {
-        tierName: 'Squire of the Nest',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 55,
         fireRate: 1.9,
@@ -4460,10 +4449,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.04,
           bonusKnockback: 6,
         },
-        description: 'Holy Aegis Aura grants nearby Chickens +20% DMG, Camo, Armor-Pierce & +6 KB!',
+        description: 'Buffs ally DMG & Boss power.',
       },
       {
-        tierName: 'Sunshield Templar',
+        tierName: 'Tier 2',
         upgradeCost: 15000,
         damage: 105,
         fireRate: 2.3,
@@ -4490,10 +4479,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.06,
           bonusKnockback: 10,
         },
-        description: 'Twin blessed hammers + +30% DMG, +34% Fox DMG & +10 Knockback aura!',
+        description: 'Stronger aura & range.',
       },
       {
-        tierName: 'Grand Marshal Aegis',
+        tierName: 'Tier 3',
         upgradeCost: 33000,
         damage: 205,
         fireRate: 2.75,
@@ -4520,10 +4509,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.09,
           bonusKnockback: 14,
         },
-        description: 'Sanctified banner grants +42% DMG, +18% Spd/Rng, +9% Crit & +14 KB!',
+        description: 'Wider aura & bigger buffs.',
       },
       {
-        tierName: 'High Seraph Paladin',
+        tierName: 'Tier 4',
         upgradeCost: 70000,
         damage: 410,
         fireRate: 3.3,
@@ -4550,7 +4539,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
           bonusCritChance: 0.12,
           bonusKnockback: 20,
         },
-        description: 'Supreme Aegis Aura: +56% DMG, +1 Multishot, +65% Fox DMG & +20 Knockback!',
+        description: 'Major support aura.',
       },
     ],
   },
@@ -4558,8 +4547,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E10. CRIMSON ONI-ROOSTER — Heavy Kanabo Club Slammer with colossal Knockback & Savage Crits!
   oni_warlord: {
     id: 'oni_warlord',
-    name: 'Crimson Oni-Rooster',
-    role: 'Kanabo Slam Demon',
+    name: 'Oni',
+    role: 'Boss Stun',
     baseCost: 26000,
     featherColor: '#EF4444',
     bellyColor: '#FCA5A5',
@@ -4567,7 +4556,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'kanabo_crush',
     tiers: [
       {
-        tierName: 'Horned Ashura Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 135,
         fireRate: 2.1,
@@ -4583,10 +4572,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 46,
         savageCritChance: 0.3,
-        description: 'Iron Kanabo shockwaves hurl Bosses 46px back with 30% 3x Savage Blows!',
+        description: 'Heavy slams push Bosses back.',
       },
       {
-        tierName: 'Raging Demon Shogun',
+        tierName: 'Tier 2',
         upgradeCost: 21500,
         damage: 255,
         fireRate: 2.55,
@@ -4602,10 +4591,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 58,
         savageCritChance: 0.36,
-        description: 'Twin demon-fire club slams smash armored Foxes with 36% 3x Crits!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Hellfire Kijin Titan',
+        tierName: 'Tier 3',
         upgradeCost: 46000,
         damage: 480,
         fireRate: 3.05,
@@ -4621,10 +4610,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 72,
         savageCritChance: 0.42,
-        description: '72px knockback slams & 42% Savage Crits bully Alpha & Mecha Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Calamity Oni Emperor',
+        tierName: 'Tier 4',
         upgradeCost: 98000,
         damage: 940,
         fireRate: 3.65,
@@ -4640,7 +4629,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 88,
         savageCritChance: 0.48,
-        description: 'Triple Kanabo cataclysm! 88px knockback & 48% 3x Savage Strikes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4648,8 +4637,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E11. STARWEAVER HEN — Long-Range Constellation Comet Mage!
   astral_astrologer: {
     id: 'astral_astrologer',
-    name: 'Starweaver Hen',
-    role: 'Constellation Comet',
+    name: 'Starweaver',
+    role: 'Comets',
     baseCost: 53000,
     featherColor: '#312E81',
     bellyColor: '#A5B4FC',
@@ -4657,7 +4646,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'star_comet',
     tiers: [
       {
-        tierName: 'Stargazer Mystic',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 185,
         fireRate: 3.0,
@@ -4673,10 +4662,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 24,
         savageCritChance: 0.22,
-        description: 'Summons 3 falling starlight comets across 295 range!',
+        description: 'Rains comets from space.',
       },
       {
-        tierName: 'Zodiac Oracle',
+        tierName: 'Tier 2',
         upgradeCost: 43000,
         damage: 350,
         fireRate: 3.6,
@@ -4692,10 +4681,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 32,
         savageCritChance: 0.28,
-        description: '4 cosmic zodiac meteors chill & burn enemies across the map!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Nebula Astrolabe Sage',
+        tierName: 'Tier 3',
         upgradeCost: 92000,
         damage: 660,
         fireRate: 4.3,
@@ -4711,10 +4700,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.34,
-        description: '5 star-comets rain astral fire onto Solar Phoenix Foxes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Celestial Weaver of Fate',
+        tierName: 'Tier 4',
         upgradeCost: 195000,
         damage: 1280,
         fireRate: 5.1,
@@ -4730,7 +4719,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.4,
-        description: '6-comet constellation storm blankets 380 range with 40% 3x Crits!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4738,8 +4727,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E12. ABYSSAL KRAKEN-HEN — Crushing Deep-Sea Whirlpool & Crowd-Control Titan!
   leviathan_kraken: {
     id: 'leviathan_kraken',
-    name: 'Abyssal Kraken-Hen',
-    role: 'Tidal Whirlpool Titan',
+    name: 'Kraken',
+    role: 'Whirlpool',
     baseCost: 76000,
     featherColor: '#0F766E',
     bellyColor: '#5EEAD4',
@@ -4747,7 +4736,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'abyss_whirl',
     tiers: [
       {
-        tierName: 'Trench Leviathan',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 280,
         fireRate: 2.6,
@@ -4763,10 +4752,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.22,
-        description: 'Unleashes spinning abyssal whirlpools with 56% slow & 42px knockback!',
+        description: 'Spawns slowing whirlpools.',
       },
       {
-        tierName: 'Maelstrom Sovereign',
+        tierName: 'Tier 2',
         upgradeCost: 62000,
         damage: 520,
         fireRate: 3.15,
@@ -4782,10 +4771,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.28,
-        description: '3 crushing maelstroms drag Giant Foxes backward in freezing undertow!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Hadal Pelagic God',
+        tierName: 'Tier 3',
         upgradeCost: 132000,
         damage: 980,
         fireRate: 3.8,
@@ -4801,10 +4790,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 66,
         savageCritChance: 0.34,
-        description: '4 deep-trench vortices crush 120-AoE swarms with 66% slow!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'World-Serpent Charybdis',
+        tierName: 'Tier 4',
         upgradeCost: 280000,
         damage: 1900,
         fireRate: 4.5,
@@ -4820,7 +4809,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 80,
         savageCritChance: 0.4,
-        description: '5 ocean-swallowing Charybdis whirlpools lock bosses at maximum 68% slow!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4828,8 +4817,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E13. SERAPHIM CLUCK-EL — 6-Winged Celestial Halo Spear Archangel!
   archangel_seraph: {
     id: 'archangel_seraph',
-    name: 'Seraphim Cluck-el',
-    role: '6-Winged Halo Spear',
+    name: 'Seraph',
+    role: 'Smite',
     baseCost: 150000,
     featherColor: '#FFFFFF',
     bellyColor: '#FEF3C7',
@@ -4837,7 +4826,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'seraph_lance',
     tiers: [
       {
-        tierName: 'Throne Winged-Hen',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 440,
         fireRate: 4.4,
@@ -4853,10 +4842,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 32,
         savageCritChance: 0.26,
-        description: '6-winged Seraph hurls 3 blazing halo spears across 345 range!',
+        description: 'Holy spears mark Bosses.',
       },
       {
-        tierName: 'Choir of Judgment',
+        tierName: 'Tier 2',
         upgradeCost: 122000,
         damage: 820,
         fireRate: 5.3,
@@ -4872,10 +4861,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.32,
-        description: '4 radiant lances purify armored & Camo Foxes with holy fire!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Empyrean Archangel',
+        tierName: 'Tier 3',
         upgradeCost: 260000,
         damage: 1540,
         fireRate: 6.3,
@@ -4891,10 +4880,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.38,
-        description: '5 golden halo lances at 6.3/s with 38% 3x Savage Judgment!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Supreme Metatron Cluck',
+        tierName: 'Tier 4',
         upgradeCost: 550000,
         damage: 2950,
         fireRate: 7.5,
@@ -4910,7 +4899,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 68,
         savageCritChance: 0.44,
-        description: '6-stream heavenly spear barrage smites Cosmic Foxes across 430 range!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -4918,8 +4907,8 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   // E14. KAIJU CLUCK-ZILLA — Colossal Atomic-Breath Meltdown Monster!
   mech_zilla: {
     id: 'mech_zilla',
-    name: 'Kaiju Cluck-Zilla',
-    role: 'Atomic Breath Titan',
+    name: 'Mecha Zilla',
+    role: 'Atomic Ray',
     baseCost: 320000,
     featherColor: '#1E293B',
     bellyColor: '#38BDF8',
@@ -4927,7 +4916,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'atomic_breath',
     tiers: [
       {
-        tierName: 'Dorsal-Spine Hatchling',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 780,
         fireRate: 5.2,
@@ -4943,10 +4932,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 44,
         savageCritChance: 0.25,
-        description: 'glowing dorsal spines charge twin 112-AoE atomic plasma torrents!',
+        description: 'Atomic beam melts Bosses.',
       },
       {
-        tierName: 'Cherenkov Behemoth',
+        tierName: 'Tier 2',
         upgradeCost: 260000,
         damage: 1460,
         fireRate: 6.2,
@@ -4962,10 +4951,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 56,
         savageCritChance: 0.31,
-        description: '3 neon-blue atomic breath streams vaporize boss armor!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Thermonuclear King-Kaiju',
+        tierName: 'Tier 3',
         upgradeCost: 560000,
         damage: 2750,
         fireRate: 7.4,
@@ -4981,10 +4970,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 68,
         savageCritChance: 0.37,
-        description: '4 meltdown beams inflict 3,000/s atomic burn across 146 AoE!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Apex Kaiju-Cluck Zero',
+        tierName: 'Tier 4',
         upgradeCost: 1180000,
         damage: 5300,
         fireRate: 8.8,
@@ -5000,16 +4989,14 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 82,
         savageCritChance: 0.44,
-        description: '5 Cherenkov atomic-breath laser torrents obliterate Freeplay waves!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
-
-  // E15. HELIOS SUN-EMPEROR (1,450,000 Corn Mythic — Above Golden Roost-Deity, Below Complete Cluck!)
   solar_emperor: {
     id: 'solar_emperor',
-    name: 'Helios Sun-Emperor',
-    role: 'Dyson Corona Sovereign',
+    name: 'Sun Emperor',
+    role: 'Sun Meteor',
     baseCost: 1450000,
     featherColor: '#FFFBEB',
     bellyColor: '#FDE047',
@@ -5017,7 +5004,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'corona_flare',
     tiers: [
       {
-        tierName: 'Dyson-Sphere Monarch',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1450,
         fireRate: 9.0,
@@ -5033,10 +5020,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 46,
         savageCritChance: 0.34,
-        description: 'Harnesses a captive star! 5 white-hot corona flares & 1,800/s fusion burn!',
+        description: 'Drops giant solar meteors.',
       },
       {
-        tierName: 'Hypergiant Sol-Sovereign',
+        tierName: 'Tier 2',
         upgradeCost: 1150000,
         damage: 2650,
         fireRate: 10.4,
@@ -5052,10 +5039,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 58,
         savageCritChance: 0.4,
-        description: '6 stellar prominences incinerate Cosmic Foxes across 465 range!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Magnetar Crown Deity',
+        tierName: 'Tier 3',
         upgradeCost: 2450000,
         damage: 4850,
         fireRate: 11.8,
@@ -5071,10 +5058,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 72,
         savageCritChance: 0.45,
-        description: '7 magnetar plasma flares at 11.8/s with 45% 3x Savage Crits!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Unconquered Sol Invictus',
+        tierName: 'Tier 4',
         upgradeCost: 5100000,
         damage: 9000,
         fireRate: 13.2,
@@ -5090,16 +5077,14 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 88,
         savageCritChance: 0.5,
-        description: '8 miniature suns per volley! 14,000/s fusion burn & 9.4x Boss damage!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
-
-  // E16. ASTRAL GENESIS-WYRM (2,150,000 Corn Penultimate Mythic — Right Under The Complete Cluck!)
   eternity_weaver: {
     id: 'eternity_weaver',
-    name: 'Astral Genesis-Wyrm',
-    role: 'Reality-Rift Architect',
+    name: 'Genesis Wyrm',
+    role: 'Rift Slash',
     baseCost: 2150000,
     featherColor: '#F5D0FE',
     bellyColor: '#67E8F9',
@@ -5107,7 +5092,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'rift_slash',
     tiers: [
       {
-        tierName: 'Horizon Rift-Drake',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 1850,
         fireRate: 9.6,
@@ -5123,10 +5108,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.36,
-        description: 'Tears 6 dimensional rift crescents through space-time with 36% 3x Crits!',
+        description: 'Cleaves X-shaped space rifts.',
       },
       {
-        tierName: 'Multiverse Prism-Wyrm',
+        tierName: 'Tier 2',
         upgradeCost: 1750000,
         damage: 3400,
         fireRate: 11.0,
@@ -5142,10 +5127,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 66,
         savageCritChance: 0.42,
-        description: '7 reality-cleaving crescents banish Cosmic Fox legions backward!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Ouroboros Continuum',
+        tierName: 'Tier 3',
         upgradeCost: 3700000,
         damage: 6200,
         fireRate: 12.4,
@@ -5161,10 +5146,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 80,
         savageCritChance: 0.47,
-        description: '8 infinite continuum slashes at 12.4/s with 47% 3x Savage Blows!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Eternity Architect Omega',
+        tierName: 'Tier 4',
         upgradeCost: 7600000,
         damage: 11400,
         fireRate: 13.8,
@@ -5180,7 +5165,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 94,
         savageCritChance: 0.52,
-        description: 'Second only to The Complete Cluck! 8 reality rifts & 52% Savage Crits!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -5189,7 +5174,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   malevolent_chicken: {
     id: 'malevolent_chicken',
     name: 'Malevolent Chicken',
-    role: 'Dismantle & Shrine Curse',
+    role: 'Cursed Slash',
     baseCost: 820000,
     featherColor: '#FFF1F2',
     bellyColor: '#FFE4E6',
@@ -5197,7 +5182,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'dismantle_slash',
     tiers: [
       {
-        tierName: 'Cursed Finger Chick',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 760,
         fireRate: 5.8,
@@ -5213,11 +5198,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 38,
         savageCritChance: 0.28,
-        description:
-          'Pink-haired Cursed Vessel! Fires razor Dismantle shockwaves that cleave lanes & shatter armor!',
+        description: 'Slashes foes; Lv7 drops Shrine.',
       },
       {
-        tierName: 'Vessel of Shibuya',
+        tierName: 'Tier 2',
         upgradeCost: 680000,
         damage: 1420,
         fireRate: 6.8,
@@ -5233,11 +5217,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 48,
         savageCritChance: 0.34,
-        description:
-          'Spiderweb Dismantle shockwaves carve 82-AoE rifts with 6.7x Boss wrath & 34% 3x Crits!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Four-Winged Calamity',
+        tierName: 'Tier 3',
         upgradeCost: 1450000,
         damage: 2650,
         fireRate: 8.0,
@@ -5253,11 +5236,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 62,
         savageCritChance: 0.4,
-        description:
-          'Relentless cursed shockwave storm inflicts 3,400/s bleed & 40% 3x Black-Flash Crits!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'Ryomen Rooster',
+        tierName: 'Tier 4',
         upgradeCost: 3000000,
         damage: 5000,
         fireRate: 9.4,
@@ -5273,8 +5255,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 78,
         savageCritChance: 0.46,
-        description:
-          '46% 3x Savage Crits & 8.6x Boss Cleave! Reach Tier 7 MAX to summon Malevolent Shrine!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
@@ -5284,7 +5265,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
   limitless_chicken: {
     id: 'limitless_chicken',
     name: 'Honored Chicken',
-    role: 'Infinity & Hollow Purple',
+    role: 'Infinity',
     baseCost: 820000,
     featherColor: '#F8FAFC',
     bellyColor: '#1E293B',
@@ -5292,7 +5273,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'limitless_punch',
     tiers: [
       {
-        tierName: 'Six-Eyes Brawler',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 720,
         fireRate: 6.2,
@@ -5308,11 +5289,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.3,
-        description:
-          'Starts with Infinity (80% slow in its fixed 150 radius!) + heavy Blue-infused punches!',
+        description: '80% slow; Lv7 Hollow Purple.',
       },
       {
-        tierName: 'Lapse Blue Striker',
+        tierName: 'Tier 2',
         upgradeCost: 680000,
         damage: 1360,
         fireRate: 7.3,
@@ -5328,11 +5308,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.36,
-        description:
-          'Fixed 150 Infinity zone (80% slow)! Heavy Lapse-Blue punches hit 6.9x vs Foxes!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Black-Flash Sensei',
+        tierName: 'Tier 3',
         upgradeCost: 1450000,
         damage: 2550,
         fireRate: 8.5,
@@ -5348,11 +5327,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 66,
         savageCritChance: 0.42,
-        description:
-          '80% Infinity slow traps foes inside crushing Black-Flash fist combos!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'The Honored Rooster',
+        tierName: 'Tier 4',
         upgradeCost: 3000000,
         damage: 4900,
         fireRate: 9.8,
@@ -5368,19 +5346,16 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 82,
         savageCritChance: 0.48,
-        description:
-          '80% Infinity slow & 8.9x Boss punches! Reach Tier 7 MAX to unlock Hollow Purple!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
-
-  // 57. THE COMPLETE CLUCK — Completionist Pinnacle! Unlocked ONLY by owning all 56 other Chickens!
   // Base range is tight (120 -> 155 px) so swapping between Mastered (+150% DMG, +200% Range => 360 -> 465 px)
   // and Aether (+300% DMG, +0% Range => 120 -> 155 px) creates a true strategic range-vs-DPS choice!
   complete_cluck: {
     id: 'complete_cluck',
     name: 'The Complete Cluck',
-    role: 'Boomerang Blade Storm',
+    role: 'Apex',
     baseCost: 3000000,
     featherColor: '#ECFDF5',
     bellyColor: '#99F6E4',
@@ -5388,7 +5363,7 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
     projectileStyle: 'infinity_blade',
     tiers: [
       {
-        tierName: 'Forged Sovereign Cluck',
+        tierName: 'Tier 1',
         upgradeCost: 0,
         damage: 2900,
         fireRate: 11.8,
@@ -5404,11 +5379,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 42,
         savageCritChance: 0.42,
-        description:
-          'Elliptical boomeranging sword-arcs + fires a concentrated Phantasmal Deathray every 8s that splashes nearby foes!',
+        description: 'Boomerang blades + 8s Deathray.',
       },
       {
-        tierName: 'Prismatic Vortex Monarch',
+        tierName: 'Tier 2',
         upgradeCost: 2600000,
         damage: 5400,
         fireRate: 13.2,
@@ -5424,10 +5398,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 54,
         savageCritChance: 0.48,
-        description: '7 crossing boomerang blades slice enemies outbound AND on return!',
+        description: 'More damage & speed.',
       },
       {
-        tierName: 'Astral Infinity Sovereign',
+        tierName: 'Tier 3',
         upgradeCost: 5600000,
         damage: 10200,
         fireRate: 14.8,
@@ -5443,10 +5417,10 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 66,
         savageCritChance: 0.54,
-        description: '8 returning infinity-blades at 14.8/s with 54% 3x Savage Strikes!',
+        description: 'Bigger range & power.',
       },
       {
-        tierName: 'True Complete Cluck',
+        tierName: 'Tier 4',
         upgradeCost: 11800000,
         damage: 19500,
         fireRate: 16.5,
@@ -5462,70 +5436,70 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
         camoSight: true,
         knockback: 80,
         savageCritChance: 0.62,
-        description: 'All 56 Chickens forged into one boomerang blade tempest! 62% Crits & 11.5x vs Foxes!',
+        description: 'Heavy Boss & crowd damage.',
       },
     ],
   },
 };
 
 const UNIT_GIMMICK_TAG: Record<ChickenTypeId, string> = {
-  bantam: '5th-Jab KO Uppercut shockwave!',
-  pecker: 'Every 4th shot fires an Armor-Cracking Golden Seed!',
-  sling_chick: 'Pinball Ricochet pebbles bounce enemy-to-enemy!',
-  honey: 'Every 3rd pot snares foes solid in Golden Amber!',
-  boomerang: 'Wide returning boomerang slices outbound & inbound!',
-  chilly: '3x Frostbite stacks trigger an Ice-Shatter Nova!',
-  alchemist: 'Plagued foes explode into contagious acid clouds on death!',
-  ranger: 'Paints +30% DMG Bullseye Marks & 2.4x Executes <25% HP!',
-  cactus_hen: 'Fires a 360-degree ring of desert needles all around itself!',
-  lobber: 'Jumbo Egg Mortar splits into 3 bouncing cluster-eggs!',
-  wizard: 'Forked rune-lightning arcs & jumps across whole swarms!',
-  roost_beacon: 'Watchtower aura grants Range, Camo Sight & Flare support!',
-  ninja: 'Every 4th throw hurls a Shadow-Clone Fan & strips armor!',
-  pirate: 'Broadside Cannonball bursts into 3 cluster shrapnel bombs!',
-  bard: '360-degree Sonic Mariachi shockwaves slow & rattle foes!',
-  brew_hen: 'Espresso aura supercharges nearby allies Fire Rate & Crit!',
-  phoenix: '2 Orbiting Solar Fireballs sear nearby foes passively!',
-  mecha: 'Lock-On Rail Laser ramps up to 2.4x DMG on tough Bosses!',
-  iron_spurs: 'Every 5th gauntlet strike lands a Heavy KO Boss-Slam!',
-  ramen_chef: 'Rich Broth aura boosts ally DMG, vs-Fox power & Armor-Pierce!',
-  bastion_shield: '360-degree Granite Tremor slams knock whole lanes backward!',
-  tesla: 'Gigavolt Chain-Arcs jump 10+ targets & micro-stun bugs!',
-  cowboy_desperado: '6th-Shot DEADEYE fires a 4x Golden Rail-Magnum slug!',
-  surge_oracle: 'Calls down Heavenly Surge Pillars directly from the sky!',
-  viking_jarl: 'Returning Frost-Axe cleaves outbound & returning with chill!',
-  chrono: 'Every 3rd orb REWINDS hit enemies backward up the road!',
-  overclock_engie: 'Dynamo aura overclocks ally Attack Speed & Shot Power!',
-  cyber_sniper: 'Orbital Matrix Beam marks bosses (+30% DMG) & slows!',
-  plague_doctor: 'Blight pools + Contagion Death-Pop spreads armor-melt!',
-  aegis_mech: 'Every 4th Ion Buster triggers a Twin Overcharge Blast!',
-  pharaoh_ra: 'Lock-On Solar Obelisk Beam ramps up to 2.4x Boss Melt!',
-  samurai_shogun: 'Every 3rd slash unleashes a guaranteed 3x Crit Iaijutsu Wave!',
-  storm_dj: '360-degree Sub-Bass Drops knock back & slow the entire Pit!',
-  stand_hen: 'Summons an Astral Guardian Spirit that dashes & flurry-punches!',
-  paladin_crusader: 'Holy Templar aura grants +DMG, Knockback & Boss-Slaying!',
-  necro_lich: 'Slain cursed foes rise as Ghost-Wisps marching UP the road!',
-  oni_warlord: 'Crushing Kanabo slams stun & hurl Giant Foxes backward!',
-  valkyrie: 'Twin Celestial Spears pierce lanes with lightning aftershocks!',
-  idol_diva: 'Starlight Choir aura boosts ally Crit Chance, DMG & Power!',
-  tengu_shadow: 'High-speed Crimson Dash-Slash executes wounded Fox Bosses!',
-  astral_astrologer: 'Rains Constellation Star-Comets vertically from orbit!',
-  star_dread: 'Calls down Orbital Antimatter Fleet strikes that shatter armor!',
-  leviathan_kraken: 'Spawns spinning Abyssal Whirlpools on the road!',
-  abyss_wyrm: 'Draconic Plasma Orbs detonate in armor-melting shockwaves!',
-  quasar: '360-degree Supernova Pulse + 3 Orbiting Star-Wisps!',
-  archangel_seraph: 'Radiant Halo-Spears smite & vulnerability-mark Fox Bosses!',
-  chronos_empress: 'Every 3rd strike REWINDS & freezes Giant Foxes in time!',
-  omega_god: 'Piercing Genesis Ray + 3 Orbiting Sacred Golden Eggs!',
-  mech_zilla: 'Lock-On Atomic Breath Beam ramps up to 2.5x Kaiju Melt!',
-  gaia_creator: '3 Orbiting World-Tree Prisms + Blooming Nature Bursts!',
-  void_singularity: 'Imploding Black Holes pull enemies inward before collapsing!',
-  malevolent_chicken: 'Dismantle shockwaves; T7 MAX drops a Giant Shrine every 10s!',
-  limitless_chicken: 'Innate 80%-slow Infinity (fixed 150 rng); T7 MAX fires Hollow Purple!',
-  golden_deity: 'Heavenly Wrath Pillars deal bonus % HP Divine Judgment!',
-  solar_emperor: 'Calls down colossal Dyson Corona Meteors from the sun!',
-  eternity_weaver: 'Crossing X-shaped Reality Rifts cleave & warp space-time!',
-  complete_cluck: 'Boomerang Blades + 8s Concentrated Phantasmal Deathray splash!',
+  bantam: 'Every 5th hit slams.',
+  pecker: 'Every 4th seed pierces armor.',
+  sling_chick: 'Shots bounce between foes.',
+  honey: 'Every 3rd pot snares foes.',
+  boomerang: 'Slices out and back.',
+  chilly: '3 hits trigger ice burst.',
+  alchemist: 'Acid pools pop on death.',
+  ranger: 'Marks foes & executes low HP.',
+  cactus_hen: 'Shoots thorns all around.',
+  lobber: 'Bombs split into 3 clusters.',
+  wizard: 'Lightning chains across foes.',
+  roost_beacon: 'Buffs ally range & Camo.',
+  ninja: 'Every 4th throw strips armor.',
+  pirate: 'Cannonballs split into bombs.',
+  bard: 'Sonic waves slow nearby foes.',
+  brew_hen: 'Buffs ally speed & crit.',
+  phoenix: '2 fireballs orbit around it.',
+  mecha: 'Laser ramps up on Bosses.',
+  iron_spurs: 'Every 5th punch stuns.',
+  ramen_chef: 'Buffs ally DMG & armor pierce.',
+  bastion_shield: 'Slams knock foes back.',
+  tesla: 'Chain lightning stuns bugs.',
+  cowboy_desperado: '6th shot deals 4x crit.',
+  surge_oracle: 'Calls lightning from above.',
+  viking_jarl: 'Returning axe chills foes.',
+  chrono: 'Every 3rd hit rewinds foes.',
+  overclock_engie: 'Boosts ally speed & DMG.',
+  cyber_sniper: 'Marks Bosses & slows.',
+  plague_doctor: 'Spreads armor-melting poison.',
+  aegis_mech: 'Every 4th shot double-blasts.',
+  pharaoh_ra: 'Sun beam ramps up on Bosses.',
+  samurai_shogun: 'Every 3rd slash crits 3x.',
+  storm_dj: 'Bass drops push & slow foes.',
+  stand_hen: 'Summons a punching spirit.',
+  paladin_crusader: 'Buffs ally DMG & Boss power.',
+  necro_lich: 'Slain bugs spawn ally ghosts.',
+  oni_warlord: 'Heavy slams push Bosses back.',
+  valkyrie: 'Spears trigger lightning.',
+  idol_diva: 'Buffs ally crit & damage.',
+  tengu_shadow: 'Executes low-HP Bosses.',
+  astral_astrologer: 'Rains comets from space.',
+  star_dread: 'Orbital strikes shatter armor.',
+  leviathan_kraken: 'Spawns slowing whirlpools.',
+  abyss_wyrm: 'Plasma orbs melt armor.',
+  quasar: '360° nova + 3 star orbs.',
+  archangel_seraph: 'Holy spears mark Bosses.',
+  chronos_empress: 'Every 3rd hit freezes Bosses.',
+  omega_god: 'Cosmic ray + 3 gold orbs.',
+  mech_zilla: 'Atomic beam melts Bosses.',
+  gaia_creator: '3 nature orbs + bloom bursts.',
+  void_singularity: 'Black holes pull foes in.',
+  malevolent_chicken: 'Slashes foes; Lv7 drops Shrine.',
+  limitless_chicken: '80% slow; Lv7 Hollow Purple.',
+  golden_deity: 'Sky pillars deal % HP damage.',
+  solar_emperor: 'Drops giant solar meteors.',
+  eternity_weaver: 'Cleaves X-shaped space rifts.',
+  complete_cluck: 'Boomerang blades + 8s Deathray.',
 };
 
 const MORTAR_OR_SKY_SET = new Set<ChickenTypeId>([
@@ -5668,10 +5642,9 @@ function buildSevenTierChickenDefs(
   for (const id of Object.keys(rawRecord) as ChickenTypeId[]) {
     const raw = rawRecord[id];
     const baseFour = raw.tiers.map((t, idx) => declutterTierStats(id, t, idx));
-    // Inject signature gimmick reminder into Tier 1 description!
     baseFour[0] = {
       ...baseFour[0],
-      description: `${UNIT_GIMMICK_TAG[id]} ${baseFour[0].description}`,
+      description: UNIT_GIMMICK_TAG[id],
     };
 
     const t4 = baseFour[3];
@@ -5687,7 +5660,7 @@ function buildSevenTierChickenDefs(
 
     const t5: ChickenTierStats = {
       ...t4,
-      tierName: `${raw.name} Overdrive`,
+      tierName: 'Tier 5',
       upgradeCost: cost5,
       damage: roundCleanDmg(t4.damage * 3.8 * projCompensation),
       burnDps: Math.round(t4.burnDps * 3.8),
@@ -5701,12 +5674,12 @@ function buildSevenTierChickenDefs(
       knockback: t4.knockback ? Math.round(t4.knockback * 1.12) : undefined,
       savageCritChance: Math.min(0.75, Number(((t4.savageCritChance ?? 0.04) + 0.05).toFixed(2))),
       supportAura: scaleSupportAura(t4.supportAura, 1.35, 1.26, 1.22, 1, 0.03),
-      description: `TIER 5 OVERDRIVE: ~4.8x Boss DPS & enhanced ${UNIT_GIMMICK_TAG[id]}`,
+      description: 'Overdrive: ~4x power.',
     };
 
     const t6: ChickenTierStats = {
       ...t4,
-      tierName: `Transcendent ${raw.name}`,
+      tierName: 'Tier 6',
       upgradeCost: cost6,
       damage: roundCleanDmg(t4.damage * 16.5 * projCompensation),
       burnDps: Math.round(t4.burnDps * 16.0),
@@ -5720,17 +5693,17 @@ function buildSevenTierChickenDefs(
       knockback: t4.knockback ? Math.round(t4.knockback * 1.25) : undefined,
       savageCritChance: Math.min(0.78, Number(((t4.savageCritChance ?? 0.05) + 0.11).toFixed(2))),
       supportAura: scaleSupportAura(t4.supportAura, 1.75, 1.54, 1.44, 3, 0.06),
-      description: `TIER 6 TRANSCENDENT: Massive Freeplay power spike! ${UNIT_GIMMICK_TAG[id]}`,
+      description: 'Mega Freeplay boost.',
     };
 
     const t7: ChickenTierStats = {
       ...t4,
       tierName:
         id === 'malevolent_chicken'
-          ? 'King of Curses: Malevolent Shrine'
+          ? 'Malevolent Shrine'
           : id === 'limitless_chicken'
-          ? 'Honored One: Hollow Purple'
-          : `Omega ${raw.name}`,
+          ? 'Hollow Purple'
+          : 'Tier 7',
       upgradeCost: cost7,
       damage: roundCleanDmg(t4.damage * 78.0 * projCompensation),
       burnDps: Math.round(t4.burnDps * 72.0),
@@ -5746,10 +5719,10 @@ function buildSevenTierChickenDefs(
       supportAura: scaleSupportAura(t4.supportAura, 2.25, 1.88, 1.68, 5, 0.10),
       description:
         id === 'malevolent_chicken'
-          ? 'TIER 7 MAX DOMAIN EXPANSION: Summons a Giant Malevolent Shrine every 10s that drops onto the targeted enemy for massive splash damage!'
+          ? 'Drops a Shrine every 10s!'
           : id === 'limitless_chicken'
-          ? 'TIER 7 MAX HOLLOW PURPLE: Fuses Blue & Red every 10s to launch a giant map-piercing Hollow Purple orb + innate 80%-slow Infinity!'
-          : `TIER 7 OMEGA MAX: Wave-50 Endgame Pinnacle! ${UNIT_GIMMICK_TAG[id]}`,
+          ? 'Fires Hollow Purple every 10s!'
+          : 'Max power!',
     };
 
     out[id] = {
@@ -5771,7 +5744,7 @@ export const CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> =
 export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   ant: {
     id: 'ant',
-    name: 'Red Ant',
+    name: 'Ant',
     isFoxBoss: false,
     isArmored: false,
     isCamo: false,
@@ -5785,7 +5758,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   aphid: {
     id: 'aphid',
-    name: 'Blue Aphid',
+    name: 'Aphid',
     isFoxBoss: false,
     isArmored: false,
     isCamo: false,
@@ -5799,7 +5772,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   ladybug: {
     id: 'ladybug',
-    name: 'Spotted Ladybug',
+    name: 'Ladybug',
     isFoxBoss: false,
     isArmored: false,
     isCamo: false,
@@ -5813,7 +5786,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   hornet: {
     id: 'hornet',
-    name: 'Yellow Hornet',
+    name: 'Hornet',
     isFoxBoss: false,
     isArmored: false,
     isCamo: false,
@@ -5827,7 +5800,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   camo_moth: {
     id: 'camo_moth',
-    name: 'Camo Night-Moth',
+    name: 'Camo Moth',
     isFoxBoss: false,
     isArmored: false,
     isCamo: true,
@@ -5841,7 +5814,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   beetle: {
     id: 'beetle',
-    name: 'Iron Stag Beetle',
+    name: 'Iron Beetle',
     isFoxBoss: false,
     isArmored: true,
     isCamo: false,
@@ -5855,7 +5828,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   mantis: {
     id: 'mantis',
-    name: 'Emerald Mantis',
+    name: 'Mantis',
     isFoxBoss: false,
     isArmored: false,
     isCamo: false,
@@ -5869,7 +5842,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   firefly_wisp: {
     id: 'firefly_wisp',
-    name: 'Blazing Firefly',
+    name: 'Firefly',
     isFoxBoss: false,
     isArmored: false,
     isCamo: true,
@@ -5883,7 +5856,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   scorpion: {
     id: 'scorpion',
-    name: 'Obsidian Scorpion',
+    name: 'Scorpion',
     isFoxBoss: false,
     isArmored: true,
     isCamo: false,
@@ -5900,7 +5873,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   void_scarab: {
     id: 'void_scarab',
-    name: 'Astral Scarab',
+    name: 'Scarab',
     isFoxBoss: false,
     isArmored: true,
     isCamo: true,
@@ -5916,7 +5889,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   // ==================== 9 GIANT FOX BOSSES ====================
   fox_scout: {
     id: 'fox_scout',
-    name: 'Red Scout Fox',
+    name: 'Scout Fox',
     isFoxBoss: true,
     isArmored: false,
     isCamo: false,
@@ -5930,7 +5903,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_timber: {
     id: 'fox_timber',
-    name: 'Armored Timber Fox',
+    name: 'Timber Fox',
     isFoxBoss: true,
     isArmored: true,
     isCamo: false,
@@ -5944,7 +5917,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_phantom: {
     id: 'fox_phantom',
-    name: 'Wraith Camo-Fox',
+    name: 'Camo Fox',
     isFoxBoss: true,
     isArmored: true,
     isCamo: true,
@@ -5961,7 +5934,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_kitsune: {
     id: 'fox_kitsune',
-    name: 'Shadow Kitsune',
+    name: 'Kitsune',
     isFoxBoss: true,
     isArmored: false,
     isCamo: false,
@@ -5978,7 +5951,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_frost: {
     id: 'fox_frost',
-    name: 'Glacial Frost-Fox',
+    name: 'Frost Fox',
     isFoxBoss: true,
     isArmored: true,
     isCamo: false,
@@ -5996,7 +5969,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_alpha: {
     id: 'fox_alpha',
-    name: 'Mega Alpha Reynard',
+    name: 'Alpha Fox',
     isFoxBoss: true,
     isArmored: true,
     isCamo: false,
@@ -6013,7 +5986,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_mecha: {
     id: 'fox_mecha',
-    name: 'Cyber-Reynard MK-X',
+    name: 'Mecha Fox',
     isFoxBoss: true,
     isArmored: true,
     isCamo: false,
@@ -6030,7 +6003,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_phoenix: {
     id: 'fox_phoenix',
-    name: 'Solar Phoenix Fox',
+    name: 'Phoenix Fox',
     isFoxBoss: true,
     isArmored: false,
     isCamo: false,
@@ -6048,7 +6021,7 @@ export const ENEMY_DEFS: Record<EnemyTypeId, EnemyDef> = {
   },
   fox_cosmic: {
     id: 'fox_cosmic',
-    name: 'Nebula Cosmic Fox',
+    name: 'Cosmic Fox',
     isFoxBoss: true,
     isArmored: true,
     isCamo: false,
@@ -6155,29 +6128,27 @@ export function getCornucopiaWaveMult(cornucopiaLevel: number, waveNumber: numbe
 export const CLICKER_UPGRADES: readonly UpgradeDef<ClickerUpgradeId>[] = [
   {
     id: 'beakPower',
-    name: 'Sharper Beak',
+    name: 'Sharp Beak',
     iconId: 'beak_upg',
     maxLevel: 26,
     baseCost: 115,
     costMult: 2.15,
-    getEffectLabel: (lvl) => `${getBaseCornPerClick(lvl).toLocaleString()} Corn / Peck`,
-    description: 'Increases base Corn harvested on every manual click & Farmhand peck.',
+    getEffectLabel: (lvl) => `${getBaseCornPerClick(lvl).toLocaleString()} / Click`,
+    description: 'More Corn per click.',
   },
   {
     id: 'farmhandChicks',
-    name: 'Farmhand Chicks',
+    name: 'Auto Chicks',
     iconId: 'farmhand_upg',
     maxLevel: 12,
     baseCost: 175,
     costMult: 2.3,
-    getEffectLabel: (lvl) =>
-      lvl === 0 ? 'Locked (0/s)' : `${getFarmhandAutoRate(lvl).toFixed(1)} Auto-Pecks/s`,
-    description:
-      'Helper chicks passively peck for Corn during active waves (ignores 12 CPS cap!).',
+    getEffectLabel: (lvl) => (lvl === 0 ? '0/s' : `${getFarmhandAutoRate(lvl).toFixed(1)}/s`),
+    description: 'Auto-clicks during waves.',
   },
   {
     id: 'goldenLuck',
-    name: 'Golden Egg Luck',
+    name: 'Crit Luck',
     iconId: 'sparkle_upg',
     maxLevel: 10,
     baseCost: 190,
@@ -6185,119 +6156,119 @@ export const CLICKER_UPGRADES: readonly UpgradeDef<ClickerUpgradeId>[] = [
     getEffectLabel: (lvl) => {
       if (lvl === 0) return '0% Crit';
       const p = getCritParams(lvl);
-      return `${Math.round(p.chance * 100)}% for ${p.mult.toFixed(1)}x`;
+      return `${Math.round(p.chance * 100)}% (${p.mult.toFixed(1)}x)`;
     },
-    description: 'Chance on clicks & auto-pecks to crack a Golden Kernel for huge Corn!',
+    description: 'Chance for bonus Corn.',
   },
   {
     id: 'peckRhythm',
-    name: 'Frenzy Peck Streak',
+    name: 'Frenzy',
     iconId: 'flame_upg',
     maxLevel: 10,
     baseCost: 220,
     costMult: 2.42,
     getEffectLabel: (lvl) => `Up to ${getMaxRhythmMult(lvl).toFixed(2)}x`,
-    description: 'Active pecking builds a live Frenzy multiplier bar across the wave.',
+    description: 'Fast clicking boosts Corn.',
   },
   {
     id: 'harvestBasket',
-    name: '12-Peck Mega Cob',
+    name: 'Mega Cob',
     iconId: 'basket_upg',
     maxLevel: 10,
     baseCost: 250,
     costMult: 2.45,
-    getEffectLabel: (lvl) => (lvl === 0 ? 'Locked' : `+${getHarvestBasketMult(lvl)}x every 12th`),
-    description: 'Every 12th peck in a wave drops a giant bonus Mega Cob!',
+    getEffectLabel: (lvl) => (lvl === 0 ? 'Off' : `+${getHarvestBasketMult(lvl)}x / 12th`),
+    description: 'Bonus Corn every 12 clicks.',
   },
   {
     id: 'twinBeak',
-    name: 'Twin-Peck Multistrike',
+    name: 'Double Peck',
     iconId: 'twin_beak_upg',
     maxLevel: 10,
     baseCost: 360,
     costMult: 2.55,
     getEffectLabel: (lvl) =>
-      lvl === 0 ? '0% Double' : `${Math.round(getTwinBeakChance(lvl) * 100)}% Double-Peck`,
-    description: 'Chance per click or auto-peck to strike twice (2x Corn & +2 Mega Cob)!',
+      lvl === 0 ? '0%' : `${Math.round(getTwinBeakChance(lvl) * 100)}% 2x`,
+    description: 'Chance to click twice.',
   },
   {
     id: 'roostForeman',
-    name: 'Roost Foreman',
+    name: 'Foreman',
     iconId: 'foreman_upg',
     maxLevel: 8,
     baseCost: 440,
     costMult: 2.62,
     getEffectLabel: (lvl) =>
-      lvl === 0 ? '1.00x Auto' : `${getForemanMult(lvl).toFixed(2)}x Auto + Hold Frenzy`,
-    description: 'Multiplies Farmhand Chick Corn yield & stops Frenzy decay while pecking!',
+      lvl === 0 ? '1x Auto' : `${getForemanMult(lvl).toFixed(2)}x Auto`,
+    description: 'Boosts Auto Chicks & Frenzy.',
   },
   {
     id: 'cornSilo',
-    name: 'Golden Corn Silo',
+    name: 'Corn Silo',
     iconId: 'silo_upg',
     maxLevel: 10,
     baseCost: 500,
     costMult: 2.58,
     getEffectLabel: (lvl) =>
-      lvl === 0 ? '0% Wave Bonus' : `+${Math.round(getCornSiloDividendRate(lvl) * 100)}% Wave Bonus`,
-    description: 'Pays a massive bonus % of all Corn pecked that wave when the wave clears!',
+      lvl === 0 ? '0%' : `+${Math.round(getCornSiloDividendRate(lvl) * 100)}% Bonus`,
+    description: 'Bonus Corn after each wave.',
   },
   {
     id: 'cornucopia',
-    name: 'Mythic Cornucopia',
+    name: 'Cornucopia',
     iconId: 'cornucopia_upg',
     maxLevel: 10,
-    baseCost: 680,
+    baseCost: 620,
     costMult: 2.65,
     getEffectLabel: (lvl) =>
-      lvl === 0 ? '+0% / Wave' : `+${(lvl * 0.8).toFixed(1)}% Corn / Wave`,
-    description: 'Scales all Henhouse Corn by current Wave # to fund Apex Chickens!',
+      lvl === 0 ? '+0%/W' : `+${(lvl * 0.8).toFixed(1)}%/W`,
+    description: 'More Corn each wave.',
   },
 ];
 
-// ==================== GLOBAL TOWER DEFENSE ROOST UPGRADES ====================
+// ==================== TOWER UPGRADES ====================
 export const TD_UPGRADES: readonly UpgradeDef<TdUpgradeId>[] = [
   {
     id: 'caffeinatedFeed',
-    name: 'Caffeinated Feed',
+    name: 'Attack Speed',
     iconId: 'bolt_upg',
     maxLevel: 5,
     baseCost: 160,
     costMult: 2.05,
-    getEffectLabel: (lvl) => `+${lvl * 11}% Attack Speed`,
-    description: 'All Chicken Troops peck & fire projectiles faster!',
+    getEffectLabel: (lvl) => `+${lvl * 11}% Speed`,
+    description: 'All towers shoot faster.',
   },
   {
     id: 'eagleRoost',
-    name: 'Watchtower Roost',
+    name: 'Range & Camo',
     iconId: 'scope_upg',
     maxLevel: 5,
     baseCost: 145,
     costMult: 1.95,
     getEffectLabel: (lvl) =>
-      lvl >= 3 ? `+${lvl * 8}% Range + All Camo!` : `+${lvl * 8}% Range (Lv3: Camo)`,
-    description: 'Boosts range of all Chickens. Level 3 grants ALL Chickens Camo Sight!',
+      lvl >= 3 ? `+${lvl * 8}% Range + Camo` : `+${lvl * 8}% Range (Lv3 Camo)`,
+    description: 'More range. Lv3 gives Camo.',
   },
   {
     id: 'razorTalons',
-    name: 'Fox-Slayer Talons',
+    name: 'Boss Damage',
     iconId: 'talon_upg',
     maxLevel: 5,
     baseCost: 190,
     costMult: 2.1,
     getEffectLabel: (lvl) =>
-      lvl === 0 ? '+0 Pierce' : `+${Math.ceil(lvl / 2)} Pierce & +${lvl * 22}% vs Foxes`,
-    description: 'Extra projectile pierce and heavy bonus damage against Giant Foxes!',
+      lvl === 0 ? '+0' : `+${Math.ceil(lvl / 2)} Pierce, +${lvl * 22}% Fox`,
+    description: 'More pierce & Boss DMG.',
   },
   {
     id: 'fortifiedNest',
-    name: 'Woven Golden Nest',
+    name: 'Extra Lives',
     iconId: 'nest_upg',
     maxLevel: 5,
     baseCost: 130,
     costMult: 1.85,
-    getEffectLabel: (lvl) => `+${lvl * 8} Max Eggs (+Heal)`,
-    description: 'Reinforces the Nest, immediately adding +8 current & max Eggs!',
+    getEffectLabel: (lvl) => `+${lvl * 8} Lives`,
+    description: 'Adds +8 Lives & max Lives.',
   },
 ];
 
@@ -6305,18 +6276,18 @@ export function getUpgradeCost<T extends string>(def: UpgradeDef<T>, currentLeve
   return Math.round(def.baseCost * Math.pow(def.costMult, currentLevel));
 }
 
-// ==================== 25 CAMPAIGN WAVES + INFINITE FREEPLAY ====================
+// ==================== 25 WAVES + FREEPLAY ====================
 const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   {
     waveNumber: 1,
-    title: 'Garden Scouts',
-    callout: 'Click the Henhouse furiously while your Chickens guard the Nest!',
+    title: 'Ant Scouts',
+    callout: 'Click during waves for Corn!',
     groups: [{ enemyType: 'ant', count: 14, intervalSec: 1.05, startDelaySec: 0.4 }],
   },
   {
     waveNumber: 2,
     title: 'Aphid March',
-    callout: 'Blue Aphids split into fast Red Ants when defeated!',
+    callout: 'Aphids split into Ants.',
     groups: [
       { enemyType: 'ant', count: 10, intervalSec: 0.85, startDelaySec: 0.3 },
       { enemyType: 'aphid', count: 8, intervalSec: 1.0, startDelaySec: 5.5 },
@@ -6324,8 +6295,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 3,
-    title: 'Polka-Dot Swarm',
-    callout: 'Spotted Ladybugs take multiple hits before revealing Aphids!',
+    title: 'Ladybugs',
+    callout: 'Ladybugs split into Aphids.',
     groups: [
       { enemyType: 'aphid', count: 12, intervalSec: 0.78, startDelaySec: 0.3 },
       { enemyType: 'ladybug', count: 6, intervalSec: 1.15, startDelaySec: 6.0 },
@@ -6333,8 +6304,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 4,
-    title: 'Busy Meadow',
-    callout: 'Balance your Corn between Clicker upgrades and extra Chickens!',
+    title: 'Bug Rush',
+    callout: 'Upgrade Clicker and towers.',
     groups: [
       { enemyType: 'ladybug', count: 12, intervalSec: 0.8, startDelaySec: 0.3 },
       { enemyType: 'aphid', count: 16, intervalSec: 0.5, startDelaySec: 5.0 },
@@ -6342,8 +6313,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 5,
-    title: 'Hornet Blitz',
-    callout: 'Fast Yellow Hornets! Honeycomb or Frost-Hens slow them right down.',
+    title: 'Hornets',
+    callout: 'Fast Hornets incoming.',
     groups: [
       { enemyType: 'ladybug', count: 10, intervalSec: 0.7, startDelaySec: 0.3 },
       { enemyType: 'hornet', count: 10, intervalSec: 0.75, startDelaySec: 4.5 },
@@ -6351,8 +6322,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 6,
-    title: 'Armored Shells',
-    callout: 'Iron Stag Beetles resist basic pecks — use Plague Pullets, Rangers, or Lobbers!',
+    title: 'Iron Beetles',
+    callout: 'Armored bugs resist basic shots.',
     groups: [
       { enemyType: 'hornet', count: 12, intervalSec: 0.65, startDelaySec: 0.3 },
       { enemyType: 'beetle', count: 4, intervalSec: 2.1, startDelaySec: 5.0 },
@@ -6360,8 +6331,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 7,
-    title: 'Midnight Flutter',
-    callout: 'CAMO NIGHT-MOTHS! Deploy Arcane Wyandottes, Shinobis, or Mariachi Roosters!',
+    title: 'Camo Moths',
+    callout: 'Camo foes need Camo sight.',
     groups: [
       { enemyType: 'ladybug', count: 14, intervalSec: 0.6, startDelaySec: 0.3 },
       { enemyType: 'camo_moth', count: 8, intervalSec: 1.15, startDelaySec: 4.0 },
@@ -6369,8 +6340,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 8,
-    title: 'BOSS: Red Scout Fox!',
-    callout: '[FOX BOSS ALERT] Heavy apex predator — unleashes 4 Iron Beetles when defeated!',
+    title: 'Boss: Scout Fox',
+    callout: 'First Fox Boss incoming!',
     groups: [
       { enemyType: 'hornet', count: 14, intervalSec: 0.55, startDelaySec: 0.3 },
       { enemyType: 'fox_scout', count: 1, intervalSec: 3.0, startDelaySec: 6.5 },
@@ -6378,8 +6349,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 9,
-    title: 'Beetle Convoy',
-    callout: 'Heavy armored column mixed with stealthy Camo Moths!',
+    title: 'Armor & Camo',
+    callout: 'Iron Beetles and Camo Moths.',
     groups: [
       { enemyType: 'beetle', count: 10, intervalSec: 1.15, startDelaySec: 0.3 },
       { enemyType: 'camo_moth', count: 10, intervalSec: 0.85, startDelaySec: 3.5 },
@@ -6387,8 +6358,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 10,
-    title: 'Twin Fox Raid',
-    callout: '[FOX ALERT] Two Red Scout Foxes stalking the Golden Nest!',
+    title: 'Twin Foxes',
+    callout: '2 Scout Foxes incoming.',
     groups: [
       { enemyType: 'hornet', count: 22, intervalSec: 0.38, startDelaySec: 0.3 },
       { enemyType: 'fox_scout', count: 2, intervalSec: 5.5, startDelaySec: 4.5 },
@@ -6396,8 +6367,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 11,
-    title: 'Overdrive: Firefly & Mantis Blitz',
-    callout: 'POST-WAVE-10 OVERDRIVE! Camo Blazing Fireflies, Mantises & 2 Scout Foxes!',
+    title: 'Fireflies',
+    callout: 'Fast Camo Fireflies & Mantises.',
     groups: [
       { enemyType: 'mantis', count: 8, intervalSec: 1.0, startDelaySec: 0.3 },
       { enemyType: 'firefly_wisp', count: 14, intervalSec: 0.42, startDelaySec: 1.6 },
@@ -6406,8 +6377,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 12,
-    title: 'BOSS: Timber & Scorpions!',
-    callout: 'Obsidian Scorpions + Armored Timber Fox + 3 Scout Foxes!',
+    title: 'Boss: Timber Fox',
+    callout: 'Armored Timber Fox & Scorpions.',
     groups: [
       { enemyType: 'scorpion', count: 8, intervalSec: 0.9, startDelaySec: 0.3 },
       { enemyType: 'firefly_wisp', count: 16, intervalSec: 0.4, startDelaySec: 2.0 },
@@ -6417,8 +6388,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 13,
-    title: 'Obsidian Stampede',
-    callout: 'Heavy armored Scorpion column backed by Twin Timber Foxes!',
+    title: 'Scorpions',
+    callout: 'Heavy Scorpion rush.',
     groups: [
       { enemyType: 'scorpion', count: 16, intervalSec: 0.52, startDelaySec: 0.2 },
       { enemyType: 'mantis', count: 18, intervalSec: 0.48, startDelaySec: 1.8 },
@@ -6427,8 +6398,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 14,
-    title: 'Astral Scarab Swarm',
-    callout: '[CAMO + ARMOR] Astral Scarabs resist basic shots AND require Camo Sight!',
+    title: 'Scarabs',
+    callout: 'Armored + Camo Scarabs.',
     groups: [
       { enemyType: 'void_scarab', count: 12, intervalSec: 0.72, startDelaySec: 0.3 },
       { enemyType: 'fox_scout', count: 6, intervalSec: 1.5, startDelaySec: 1.5 },
@@ -6437,8 +6408,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 15,
-    title: 'BOSS: Shadow Kitsune Blitz!',
-    callout: '[KITSUNE ALERT] Fast Shadow Kitsune + 2 Timber Foxes + Blazing Fireflies!',
+    title: 'Boss: Kitsune',
+    callout: 'Fast Kitsune Boss incoming!',
     groups: [
       { enemyType: 'firefly_wisp', count: 34, intervalSec: 0.2, startDelaySec: 0.2 },
       { enemyType: 'scorpion', count: 16, intervalSec: 0.45, startDelaySec: 1.8 },
@@ -6448,8 +6419,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 16,
-    title: 'BOSS: Wraith Camo-Fox!',
-    callout: '[STEALTH FOX BOSS] High-speed Camo + Armored Wraith Foxes incoming!',
+    title: 'Boss: Camo Fox',
+    callout: 'Stealth Armored Foxes!',
     groups: [
       { enemyType: 'void_scarab', count: 18, intervalSec: 0.42, startDelaySec: 0.2 },
       { enemyType: 'fox_timber', count: 3, intervalSec: 2.5, startDelaySec: 2.0 },
@@ -6458,8 +6429,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 17,
-    title: 'BOSS: Glacial Frost-Fox!',
-    callout: '[ARCTIC BOSS] Armored Glacial Frost-Fox escorted by Twin Shadow Kitsunes!',
+    title: 'Boss: Frost Fox',
+    callout: 'Heavy Frost Fox & Kitsunes.',
     groups: [
       { enemyType: 'scorpion', count: 26, intervalSec: 0.3, startDelaySec: 0.2 },
       { enemyType: 'fox_kitsune', count: 2, intervalSec: 3.6, startDelaySec: 2.5 },
@@ -6468,8 +6439,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 18,
-    title: 'BOSS: Mega Alpha Vanguard!',
-    callout: 'Mega Alpha Reynard + 3 Wraith Camo-Foxes + Glacial Frost-Fox!',
+    title: 'Boss: Alpha Fox',
+    callout: 'Alpha Fox & Camo Foxes.',
     groups: [
       { enemyType: 'fox_phantom', count: 3, intervalSec: 2.2, startDelaySec: 0.4 },
       { enemyType: 'fox_frost', count: 1, intervalSec: 3.5, startDelaySec: 3.0 },
@@ -6478,8 +6449,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 19,
-    title: 'Phantom & Frost Tempest',
-    callout: '4 Wraith Camo-Foxes, 3 Glacial Frost-Foxes & 28 Astral Scarabs!',
+    title: 'Frost & Camo',
+    callout: 'Camo Foxes, Frost Foxes & Scarabs.',
     groups: [
       { enemyType: 'void_scarab', count: 28, intervalSec: 0.24, startDelaySec: 0.2 },
       { enemyType: 'fox_phantom', count: 4, intervalSec: 1.8, startDelaySec: 1.5 },
@@ -6488,8 +6459,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 20,
-    title: 'BOSS: Cyber-Reynard MK-X!',
-    callout: '[MECHA FOX BOSS] 11,500 Base HP Titanium Fox + Twin Mega Alpha Reynards!',
+    title: 'Boss: Mecha Fox',
+    callout: 'Armored Mecha Fox incoming!',
     groups: [
       { enemyType: 'void_scarab', count: 32, intervalSec: 0.2, startDelaySec: 0.2 },
       { enemyType: 'fox_alpha', count: 2, intervalSec: 3.8, startDelaySec: 2.5 },
@@ -6498,8 +6469,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 21,
-    title: 'Steel & Wraith Blitz',
-    callout: '2 Cyber-Reynard MK-X bosses + 6 high-speed Wraith Camo-Foxes!',
+    title: 'Steel Pack',
+    callout: '2 Mecha Foxes & 6 Camo Foxes.',
     groups: [
       { enemyType: 'fox_phantom', count: 6, intervalSec: 1.2, startDelaySec: 0.3 },
       { enemyType: 'fox_frost', count: 4, intervalSec: 2.2, startDelaySec: 2.0 },
@@ -6508,8 +6479,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 22,
-    title: 'BOSS: Solar Phoenix Fox!',
-    callout: '[PHOENIX FOX BOSS] Blazing immortal Fire-Fox streaking toward the Golden Nest!',
+    title: 'Boss: Phoenix Fox',
+    callout: 'Fast Phoenix Fox incoming!',
     groups: [
       { enemyType: 'firefly_wisp', count: 50, intervalSec: 0.14, startDelaySec: 0.2 },
       { enemyType: 'fox_alpha', count: 3, intervalSec: 2.8, startDelaySec: 2.0 },
@@ -6518,8 +6489,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 23,
-    title: 'Twin Phoenix Inferno',
-    callout: '2 Solar Phoenix Foxes + 3 Cyber-Reynards! Deploy Star-Cluck & Quasar units!',
+    title: 'Twin Phoenix',
+    callout: '2 Phoenix Foxes & 3 Mecha Foxes.',
     groups: [
       { enemyType: 'void_scarab', count: 40, intervalSec: 0.18, startDelaySec: 0.2 },
       { enemyType: 'fox_mecha', count: 3, intervalSec: 2.6, startDelaySec: 1.8 },
@@ -6528,8 +6499,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 24,
-    title: 'Supernova Prelude',
-    callout: '3 Solar Phoenix Foxes + 4 Cyber-Reynards + 8 Wraith Camo-Foxes!',
+    title: 'Final Rush',
+    callout: '3 Phoenix, 4 Mecha & 8 Camo Foxes.',
     groups: [
       { enemyType: 'fox_phantom', count: 8, intervalSec: 0.9, startDelaySec: 0.2 },
       { enemyType: 'fox_mecha', count: 4, intervalSec: 2.2, startDelaySec: 1.8 },
@@ -6538,8 +6509,8 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
   {
     waveNumber: 25,
-    title: 'FINAL BOSS: Nebula Cosmic Fox!',
-    callout: '[COSMIC FOX TITAN] Galaxy-eating Nebula Cosmic Fox + 3 Solar Phoenix Foxes!',
+    title: 'Final Boss: Cosmic Fox',
+    callout: '2 Cosmic Foxes & 3 Phoenix Foxes!',
     groups: [
       { enemyType: 'fox_mecha', count: 4, intervalSec: 1.8, startDelaySec: 0.4 },
       { enemyType: 'fox_phoenix', count: 3, intervalSec: 2.6, startDelaySec: 2.5 },
@@ -6549,13 +6520,6 @@ const HANDCRAFTED_WAVES: readonly WaveDefinition[] = [
   },
 ];
 
-/**
- * Accelerating exponential enemy HP scaling after Wave 10, tuned for Tier 5–7 Freeplay up to Wave 50!
- * Waves 1-10: 1.0x
- * Waves 11-25: (1.19 + (w-10)*0.0172)^(w-10) -> ~260x on Wave 25
- * Waves 26-50: compounds steeply (~1.84x/wave) so Tier 7 Omega upgrades are essential for Wave 50!
- * Waves 51+: sudden-death 1.90x/wave!
- */
 export function getWaveHpScale(waveNumber: number): number {
   if (waveNumber <= 10) return 1.0;
   if (waveNumber <= CAMPAIGN_WAVES) {
@@ -6571,11 +6535,6 @@ export function getWaveHpScale(waveNumber: number): number {
   return w50Scale * Math.pow(1.9, waveNumber - 50);
 }
 
-/**
- * Accelerated enemy movement speed scaling after Wave 10!
- * Waves 1-10: 1.0x | Waves 11-25: +7%/wave (2.05x on Wave 25)
- * Waves 26-50: +3.6%/wave (2.95x on Wave 50) | Waves 51+: up to 4.0x cap!
- */
 export function getWaveSpeedScale(waveNumber: number): number {
   if (waveNumber <= 10) return 1.0;
   if (waveNumber <= CAMPAIGN_WAVES) {
@@ -6600,119 +6559,119 @@ const TRUE_FOX_HUNT_EARLY_FOXES: Record<
   }
 > = {
   3: {
-    alert: '[TRUE FOX-HUNT] Early Red Scout Fox ambushing on Wave 3!',
+    alert: 'Fox Hunt: Early Scout Fox!',
     foxGroups: [{ enemyType: 'fox_scout', count: 1, intervalSec: 2.5, startDelaySec: 2.2 }],
   },
   4: {
-    alert: '[TRUE FOX-HUNT] Red Scout Fox leading the meadow raid!',
+    alert: 'Fox Hunt: Scout Fox!',
     foxGroups: [{ enemyType: 'fox_scout', count: 1, intervalSec: 2.5, startDelaySec: 1.6 }],
   },
   5: {
-    alert: '[TRUE FOX-HUNT] Twin Red Scout Foxes charging early!',
+    alert: 'Fox Hunt: 2 Scout Foxes!',
     foxGroups: [{ enemyType: 'fox_scout', count: 2, intervalSec: 3.4, startDelaySec: 1.4 }],
   },
   6: {
-    alert: '[TRUE FOX-HUNT] Early Armored Timber Fox + Scout Fox!',
+    alert: 'Fox Hunt: Early Timber Fox!',
     foxGroups: [
       { enemyType: 'fox_scout', count: 1, intervalSec: 2.2, startDelaySec: 1.0 },
       { enemyType: 'fox_timber', count: 1, intervalSec: 3.0, startDelaySec: 2.8 },
     ],
   },
   7: {
-    alert: '[TRUE FOX-HUNT] Armored Timber Fox + Camo Night-Moths!',
+    alert: 'Fox Hunt: Timber Fox & Camo!',
     foxGroups: [{ enemyType: 'fox_timber', count: 1, intervalSec: 3.0, startDelaySec: 1.8 }],
   },
   8: {
-    alert: '[TRUE FOX-HUNT] Early Shadow Kitsune & Timber Fox assault!',
+    alert: 'Fox Hunt: Early Kitsune!',
     foxGroups: [
       { enemyType: 'fox_timber', count: 1, intervalSec: 2.5, startDelaySec: 1.2 },
       { enemyType: 'fox_kitsune', count: 1, intervalSec: 3.5, startDelaySec: 2.6 },
     ],
   },
   9: {
-    alert: '[TRUE FOX-HUNT] Shadow Kitsune rushing with Iron Beetles!',
+    alert: 'Fox Hunt: Kitsune & Beetles!',
     foxGroups: [{ enemyType: 'fox_kitsune', count: 1, intervalSec: 3.0, startDelaySec: 1.5 }],
   },
   10: {
-    alert: '[TRUE FOX-HUNT] Early Wraith Camo-Fox & Shadow Kitsune!',
+    alert: 'Fox Hunt: Early Camo Fox!',
     foxGroups: [
       { enemyType: 'fox_kitsune', count: 1, intervalSec: 2.6, startDelaySec: 1.2 },
       { enemyType: 'fox_phantom', count: 1, intervalSec: 3.0, startDelaySec: 2.4 },
     ],
   },
   11: {
-    alert: '[TRUE FOX-HUNT] Early Glacial Frost-Fox & Wraith Camo-Fox!',
+    alert: 'Fox Hunt: Early Frost Fox!',
     foxGroups: [
       { enemyType: 'fox_phantom', count: 1, intervalSec: 2.4, startDelaySec: 1.0 },
       { enemyType: 'fox_frost', count: 1, intervalSec: 3.2, startDelaySec: 2.2 },
     ],
   },
   12: {
-    alert: '[TRUE FOX-HUNT] Early Mega Alpha Reynard Titan!',
+    alert: 'Fox Hunt: Early Alpha Fox!',
     foxGroups: [{ enemyType: 'fox_alpha', count: 1, intervalSec: 3.5, startDelaySec: 1.8 }],
   },
   13: {
-    alert: '[TRUE FOX-HUNT] Mega Alpha Reynard + Glacial Frost-Fox!',
+    alert: 'Fox Hunt: Alpha & Frost Fox!',
     foxGroups: [
       { enemyType: 'fox_frost', count: 1, intervalSec: 2.5, startDelaySec: 1.2 },
       { enemyType: 'fox_alpha', count: 1, intervalSec: 3.2, startDelaySec: 2.4 },
     ],
   },
   14: {
-    alert: '[TRUE FOX-HUNT] Early Cyber-Reynard MK-X Mecha Fox!',
+    alert: 'Fox Hunt: Early Mecha Fox!',
     foxGroups: [{ enemyType: 'fox_mecha', count: 1, intervalSec: 3.2, startDelaySec: 1.8 }],
   },
   15: {
-    alert: '[TRUE FOX-HUNT] Cyber-Reynard MK-X + Mega Alpha Reynard!',
+    alert: 'Fox Hunt: Mecha & Alpha Fox!',
     foxGroups: [
       { enemyType: 'fox_alpha', count: 1, intervalSec: 2.5, startDelaySec: 1.2 },
       { enemyType: 'fox_mecha', count: 1, intervalSec: 3.0, startDelaySec: 2.4 },
     ],
   },
   16: {
-    alert: '[TRUE FOX-HUNT] Early Solar Phoenix Fox blazing in on Wave 16!',
+    alert: 'Fox Hunt: Early Phoenix Fox!',
     foxGroups: [{ enemyType: 'fox_phoenix', count: 1, intervalSec: 3.6, startDelaySec: 2.0 }],
   },
   17: {
-    alert: '[TRUE FOX-HUNT] Solar Phoenix Fox + Cyber-Reynard MK-X!',
+    alert: 'Fox Hunt: Phoenix & Mecha Fox!',
     foxGroups: [
       { enemyType: 'fox_mecha', count: 1, intervalSec: 2.4, startDelaySec: 1.2 },
       { enemyType: 'fox_phoenix', count: 1, intervalSec: 3.4, startDelaySec: 2.2 },
     ],
   },
   18: {
-    alert: '[TRUE FOX-HUNT] Twin Solar Phoenix Foxes incoming!',
+    alert: 'Fox Hunt: 2 Phoenix Foxes!',
     foxGroups: [{ enemyType: 'fox_phoenix', count: 2, intervalSec: 3.0, startDelaySec: 1.5 }],
   },
   19: {
-    alert: '[TRUE FOX-HUNT] Early Nebula Cosmic Fox Titan on Wave 19!',
+    alert: 'Fox Hunt: Early Cosmic Fox!',
     foxGroups: [{ enemyType: 'fox_cosmic', count: 1, intervalSec: 4.0, startDelaySec: 2.2 }],
   },
   20: {
-    alert: '[TRUE FOX-HUNT] Nebula Cosmic Fox + Solar Phoenix Fox!',
+    alert: 'Fox Hunt: Cosmic & Phoenix Fox!',
     foxGroups: [
       { enemyType: 'fox_phoenix', count: 1, intervalSec: 2.5, startDelaySec: 1.2 },
       { enemyType: 'fox_cosmic', count: 1, intervalSec: 4.0, startDelaySec: 2.4 },
     ],
   },
   21: {
-    alert: '[TRUE FOX-HUNT] Nebula Cosmic Fox leading the Wraith pack!',
+    alert: 'Fox Hunt: Cosmic Fox Pack!',
     foxGroups: [{ enemyType: 'fox_cosmic', count: 1, intervalSec: 3.8, startDelaySec: 1.8 }],
   },
   22: {
-    alert: '[TRUE FOX-HUNT] Nebula Cosmic Fox + Solar Phoenix Foxes!',
+    alert: 'Fox Hunt: Cosmic & Phoenix!',
     foxGroups: [{ enemyType: 'fox_cosmic', count: 1, intervalSec: 3.6, startDelaySec: 1.6 }],
   },
   23: {
-    alert: '[TRUE FOX-HUNT] Twin Nebula Cosmic Foxes!',
+    alert: 'Fox Hunt: 2 Cosmic Foxes!',
     foxGroups: [{ enemyType: 'fox_cosmic', count: 2, intervalSec: 3.8, startDelaySec: 1.5 }],
   },
   24: {
-    alert: '[TRUE FOX-HUNT] Twin Nebula Cosmic Foxes + Phoenix Swarm!',
+    alert: 'Fox Hunt: Cosmic Rush!',
     foxGroups: [{ enemyType: 'fox_cosmic', count: 2, intervalSec: 3.4, startDelaySec: 1.2 }],
   },
   25: {
-    alert: '[TRUE FOX-HUNT FINALE] Immediate Cosmic Fox Ambush (+2 Extra Cosmic Foxes)!',
+    alert: 'Fox Hunt Finale: +2 Cosmic Foxes!',
     foxGroups: [{ enemyType: 'fox_cosmic', count: 2, intervalSec: 2.8, startDelaySec: 0.5 }],
   },
 };
@@ -6742,8 +6701,8 @@ export function getWaveDefinition(
     }
     return {
       waveNumber: base.waveNumber,
-      title: earlySpec ? `${base.title} [FOX AMBUSH]` : base.title,
-      callout: earlySpec ? earlySpec.alert : `[TRUE FOX-HUNT] +40% Shop Costs — Farm Corn fast before Wave 3 Foxes!`,
+      title: base.title,
+      callout: earlySpec ? earlySpec.alert : 'Fox Hunt: Foxes arrive Wave 3!',
       groups,
     };
   }
@@ -6755,16 +6714,11 @@ export function getWaveDefinition(
   const phantomCount = 6 + Math.floor(extra * 1.25);
   const hpMult = getWaveHpScale(waveNumber);
   const spdMult = getWaveSpeedScale(waveNumber);
-  const title =
-    waveNumber === 50
-      ? 'GRAND OVERDRIVE: Wave 50 Finale!'
-      : `Freeplay Cataclysm #${waveNumber}`;
+  const title = waveNumber === 50 ? 'Wave 50 Finale' : `Freeplay #${waveNumber}`;
   return {
     waveNumber,
     title,
-    callout: `[${Math.round(hpMult).toLocaleString()}x HP • ${spdMult.toFixed(
-      2
-    )}x SPD] ${cosmicCount} Cosmic Foxes, ${phoenixCount} Phoenix Foxes & ${phantomCount} Wraiths!`,
+    callout: `${Math.round(hpMult).toLocaleString()}x HP • ${spdMult.toFixed(1)}x Speed • ${cosmicCount} Cosmic Foxes`,
     groups: [
       {
         enemyType: 'fox_phantom',

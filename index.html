@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ChickenTD" />
-    <title>ChickenTD — 16-Bit Pixel Clicker &amp; Tactical Tower Defense</title>
+    <title>ChickenTD</title>
     <link rel="icon" type="image/png" href="./favicon.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -20,28 +20,26 @@
     />
   </head>
   <body>
-    <!-- 16-BIT PIXEL MAIN MENU (CHOOSE MAP, DIFFICULTY, OR GEM EGG CAPSULE SHOP) -->
+    <!-- MAIN MENU -->
     <div id="main-menu-screen" class="main-menu-screen">
       <div class="menu-container">
         <header class="menu-hero">
           <div class="menu-brand-side">
             <img id="menu-hero-chicken" class="menu-hero-sprite" alt="" />
             <div>
-              <div class="menu-kicker">16-BIT PIXEL CLICKER &times; TACTICAL TOWER DEFENSE</div>
+              <div class="menu-kicker">TOWER DEFENSE &times; CLICKER</div>
               <h1 class="menu-logo">CHICKEN<span>TD</span></h1>
-              <p class="menu-tagline">
-                57 Pixel Chicken Units &bull; Support Auras &bull; 5 Cluck Cannons &bull; Gem Eggs &amp; Mutations
-              </p>
+              <p class="menu-tagline"> Chickens &bull; Cannons &bull; Gem Eggs </p>
             </div>
           </div>
 
           <div class="menu-meta-side">
-            <div class="menu-egg-wallet" title="Earn 1 Gem Egg per 1,000 Enemies killed! Open them right here.">
+            <div class="menu-egg-wallet" title="1 Gem Egg per 1,000 kills.">
               <img id="icon-menu-battle-egg" class="px-icon px-icon-lg" alt="" />
               <div class="menu-egg-wallet-text">
-                <span class="menu-wallet-lbl">GEM EGGS (1 / 1,000 KILLS)</span>
-                <strong id="menu-eggs-count">0 GEM EGGS</strong>
-                <span id="menu-eggs-sub" class="menu-wallet-sub">0 / 1,000 TO NEXT GEM EGG</span>
+                <span class="menu-wallet-lbl">GEM EGGS</span>
+                <strong id="menu-eggs-count">0</strong>
+                <span id="menu-eggs-sub" class="menu-wallet-sub">0 / 1,000 KILLS</span>
               </div>
             </div>
 
@@ -49,7 +47,7 @@
               <img id="icon-menu-gem-egg" class="px-icon px-icon-lg" alt="" />
               <div>
                 <span class="gem-btn-top">SHOP</span>
-                <span id="menu-collection-sub" class="gem-btn-sub">18 / 57 UNITS</span>
+                <span id="menu-collection-sub" class="gem-btn-sub">18 / 56</span>
               </div>
             </button>
           </div>
@@ -57,29 +55,29 @@
 
         <section class="menu-section">
           <div class="menu-sec-head">
-            <h2>1. SELECT BATTLEFIELD MAP (5 BIOMES)</h2>
-            <span id="menu-map-summary" class="menu-sec-sub">SUNNY CLOVER MEADOW &bull; BEGINNER</span>
+            <h2>MAP</h2>
+            <span id="menu-map-summary" class="menu-sec-sub">CLOVER MEADOW &bull; EASY</span>
           </div>
           <div id="menu-map-grid" class="menu-map-grid"></div>
         </section>
 
         <section class="menu-section">
           <div class="menu-sec-head">
-            <h2>2. SELECT DIFFICULTY / MODE (6 MODES)</h2>
-            <span id="menu-diff-summary" class="menu-sec-sub">BARNYARD (NORMAL)</span>
+            <h2>MODE</h2>
+            <span id="menu-diff-summary" class="menu-sec-sub">NORMAL</span>
           </div>
           <div id="menu-diff-grid" class="menu-diff-grid"></div>
         </section>
 
         <footer class="menu-cta-row">
           <button id="btn-menu-resume" class="secondary-modal-btn menu-side-btn hidden" type="button">
-            RESUME CURRENT RUN
+            RESUME
           </button>
           <button id="btn-menu-end-run" class="secondary-modal-btn menu-side-btn hidden" type="button" style="border-color:#f87171; color:#fecaca">
-            END ROUND
+            END
           </button>
           <button id="btn-menu-start" class="menu-play-btn" type="button">
-            &gt;&gt; START NEW GAME
+            PLAY
           </button>
           <button id="btn-menu-gem-shop-cta" class="gem-cta-btn menu-side-btn" type="button">
             <img id="icon-cta-gem-egg" class="px-icon px-icon-sm" alt="" />
@@ -89,53 +87,53 @@
             id="btn-menu-idle"
             class="idle-cta-btn menu-side-btn"
             type="button"
-            title="Let Brawler Bantam slowly farm enemies (~1 Gem Egg every 10 minutes)!"
+            title="1 Gem Egg every 10 minutes."
           >
             <img id="icon-menu-idle" class="px-icon px-icon-sm" alt="" />
-            <span>GO IDLE</span>
+            <span>AFK</span>
           </button>
           <button
             id="btn-menu-app"
             class="app-cta-btn menu-side-btn"
             type="button"
-            title="Install ChickenTD as a standalone Desktop/Mobile App or download the offline portable file!"
+            title="Install or download offline."
           >
             <img id="icon-menu-app" class="px-icon px-icon-sm" alt="" />
-            <span id="lbl-menu-app">GET APP</span>
+            <span id="lbl-menu-app">APP</span>
           </button>
           <button id="btn-menu-rules" class="secondary-modal-btn menu-side-btn" type="button">
-            HOW TO PLAY
+            RULES
           </button>
         </footer>
       </div>
     </div>
 
-    <!-- GEM EGG SHOP, CLUCK CANNON LOADOUT & MUTATION ROSTER -->
+    <!-- SHOP -->
     <div id="gem-shop-screen" class="gem-shop-screen hidden">
       <div class="gem-shop-container">
         <header class="gem-shop-header">
           <button id="btn-close-gem-shop" class="secondary-modal-btn shop-back-btn" type="button">
-            &lt;&lt; MAIN MENU
+            BACK
           </button>
           <div class="gem-shop-title-block">
             <img id="icon-shop-title-gem" class="px-icon px-icon-lg" alt="" />
             <div>
               <h2>SHOP</h2>
-              <p>HATCH GEM EGGS, AWAKEN MUTATIONS &amp; EQUIP YOUR CLUCK CANNON LOADOUT!</p>
+              <p>Hatch eggs &amp; equip cannons.</p>
             </div>
           </div>
           <div class="shop-wallet-row">
             <div class="shop-wallet-pill">
               <img id="icon-shop-egg" class="px-icon px-icon-md" alt="" />
               <div>
-                <span class="stat-lbl">OWNED GEM EGGS</span>
+                <span class="stat-lbl">GEM EGGS</span>
                 <strong id="shop-eggs-count">0</strong>
               </div>
             </div>
             <div class="shop-wallet-pill">
               <img id="icon-shop-bug" class="px-icon px-icon-md" alt="" />
               <div>
-                <span class="stat-lbl">NEXT GEM EGG</span>
+                <span class="stat-lbl">NEXT EGG</span>
                 <strong id="shop-bug-progress">0 / 1,000</strong>
               </div>
             </div>
@@ -143,26 +141,23 @@
               id="btn-shop-idle"
               class="idle-cta-btn shop-idle-btn"
               type="button"
-              title="Go Idle to slowly farm Gem Eggs (~1 Gem Egg per 10 minutes)!"
+              title="1 Gem Egg every 10 minutes."
             >
               <img id="icon-shop-idle" class="px-icon px-icon-sm" alt="" />
-              <span>GO IDLE</span>
+              <span>AFK</span>
             </button>
           </div>
         </header>
 
-        <!-- CAPSULE BANNER & 1X / 4X / 8X OPEN CONTROLS -->
+        <!-- HATCH CONTROLS -->
         <section class="capsule-banner">
           <div class="capsule-art-box">
             <img id="shop-showcase-egg" class="shop-showcase-egg" alt="" />
             <div class="capsule-banner-copy">
-              <div class="capsule-kicker">1 GEM EGG EARNED PER 1,000 ENEMIES KILLED</div>
-              <h3>OPEN YOUR GEM EGGS TO UNLOCK MORE UNITS!</h3>
+              <div class="capsule-kicker">1 EGG PER 1,000 KILLS</div>
+              <h3>HATCH GEM EGGS</h3>
               <p>
-                Start with Chickens up to <strong>Cyber-Cluck 9000</strong> and crack open the
-                <strong>Gem Eggs</strong> you earn from battle! Later Chickens get progressively
-                <strong>rarer and rarer</strong> down the roster, and duplicates awaken a
-                <strong>Mutation</strong> + Awakening <strong>+Level</strong>!
+                Unlock new Chickens! Duplicates grant <strong>Mutations</strong> and <strong>+Levels</strong>.
               </p>
               <div class="mutation-odds-row">
                 <span class="mut-odds-pill common">COMMON 55%</span>
@@ -176,44 +171,44 @@
           <div class="capsule-buy-grid">
             <button id="btn-buy-egg-1" class="capsule-buy-btn single" type="button">
               <img id="icon-buy-gem-1" class="px-icon px-icon-md" alt="" />
-              <span class="buy-qty">OPEN 1 GEM EGG</span>
-              <span class="buy-price">1X HATCH</span>
+              <span class="buy-qty">OPEN 1</span>
+              <span class="buy-price">1 EGG</span>
             </button>
             <button id="btn-buy-egg-4" class="capsule-buy-btn multi4" type="button">
               <img id="icon-buy-gem-4" class="px-icon px-icon-md" alt="" />
-              <span class="buy-qty">OPEN 4 GEM EGGS</span>
-              <span class="buy-price">4X MULTI-HATCH</span>
+              <span class="buy-qty">OPEN 4</span>
+              <span class="buy-price">4 EGGS</span>
             </button>
             <button id="btn-buy-egg-8" class="capsule-buy-btn multi8" type="button">
               <img id="icon-buy-gem-8" class="px-icon px-icon-md" alt="" />
-              <span class="buy-qty">OPEN 8 GEM EGGS</span>
-              <span class="buy-price">8X MEGA-HATCH</span>
+              <span class="buy-qty">OPEN 8</span>
+              <span class="buy-price">8 EGGS</span>
             </button>
           </div>
         </section>
 
-        <!-- CLUCK CANNON LOADOUT (BUY & EQUIP IN SHOP — LOCKED IN GAME) -->
+        <!-- CANNONS -->
         <section class="cannon-armory-section">
           <div class="collection-head">
             <div class="collection-title-wrap">
               <img id="icon-shop-cannon-armory" class="px-icon px-icon-sm" alt="" />
-              <h3 id="shop-cannon-heading">CLUCK CANNON LOADOUT (1 / 5 UNLOCKED)</h3>
+              <h3 id="shop-cannon-heading">CANNONS (1 / 5)</h3>
             </div>
-            <span id="shop-cannon-note" class="cannon-armory-note">BUY WITH GEM EGGS &bull; LOCKED ONCE A GAME STARTS!</span>
+            <span id="shop-cannon-note" class="cannon-armory-note">EQUIP BEFORE PLAYING</span>
           </div>
           <div id="shop-cannon-grid" class="shop-cannon-grid"></div>
         </section>
 
-        <!-- 57-UNIT CHICKEN GUIDE & MUTATION COLLECTION -->
+        <!-- ROSTER -->
         <section class="collection-section">
           <div class="collection-head">
             <div class="collection-title-wrap">
               <img id="icon-collection-star" class="px-icon px-icon-sm" alt="" />
-              <h3 id="collection-heading">CHICKEN ROSTER &amp; MUTATIONS (18 / 57 UNLOCKED)</h3>
+              <h3 id="collection-heading">CHICKENS (18 / 56)</h3>
             </div>
             <div class="collection-filters">
-              <button class="coll-filter-btn active" data-filter="all" type="button">ALL (57)</button>
-              <button class="coll-filter-btn" data-filter="gacha" type="button">GEM EGG EXCLUSIVE (38)</button>
+              <button class="coll-filter-btn active" data-filter="all" type="button">ALL (56)</button>
+              <button class="coll-filter-btn" data-filter="gacha" type="button">EGGS (38)</button>
               <button class="coll-filter-btn" data-filter="starter" type="button">STARTERS (18)</button>
               <button class="coll-filter-btn" data-filter="support" type="button">SUPPORT (6)</button>
               <button class="coll-filter-btn" data-filter="mutated" type="button">MUTATED</button>
@@ -224,52 +219,49 @@
       </div>
     </div>
 
-    <!-- GEM EGG BREAKING CUTSCENE OVERLAY (SUPPORTS 1X, 4X, AND 8X!) -->
+    <!-- EGG CUTSCENE -->
     <div id="egg-cutscene-modal" class="cutscene-backdrop hidden">
       <div id="cutscene-flash" class="cutscene-flash"></div>
       <div class="cutscene-container">
         <header class="cutscene-header">
-          <h2 id="cutscene-title">CRACKING GEM EGG...</h2>
-          <p id="cutscene-subtitle">STAND BACK &mdash; CRYSTALLINE SHELL DESTABILIZING!</p>
+          <h2 id="cutscene-title">HATCHING...</h2>
+          <p id="cutscene-subtitle">GET READY!</p>
         </header>
 
         <div id="cutscene-stage" class="cutscene-stage"></div>
 
         <footer class="cutscene-footer">
           <button id="btn-cutscene-skip" class="secondary-modal-btn" type="button">
-            CRACK ALL NOW [SPACE]
+            SKIP [SPACE]
           </button>
           <div id="cutscene-done-actions" class="cutscene-done-actions hidden">
             <button id="btn-cutscene-again-1" class="capsule-again-btn" type="button">
-              OPEN 1 MORE
+              OPEN 1
             </button>
             <button id="btn-cutscene-again-4" class="capsule-again-btn" type="button">
-              OPEN 4 MORE
+              OPEN 4
             </button>
             <button id="btn-cutscene-again-8" class="capsule-again-btn" type="button">
-              OPEN 8 MORE
+              OPEN 8
             </button>
             <button id="btn-cutscene-done" class="primary-modal-btn cutscene-close-btn" type="button">
-              COLLECT &amp; BACK TO SHOP
+              DONE
             </button>
           </div>
         </footer>
       </div>
     </div>
 
-    <!-- BRAWLER BANTAM IDLE MODE OVERLAY (~1 GEM EGG EVERY 10 MINUTES) -->
+    <!-- AFK OVERLAY -->
     <div id="idle-mode-screen" class="idle-mode-screen hidden">
       <div class="idle-mode-box">
         <header class="idle-mode-header">
           <div class="idle-title-row">
             <img id="icon-idle-title-chick" class="px-icon px-icon-lg" alt="" />
             <div>
-              <div class="idle-kicker">AFK GEM EGG PASTURE &bull; AUTO-SAVED IN BACKGROUND</div>
-              <h2>BRAWLER BANTAM IDLE MODE</h2>
-              <p>
-                Brawler Bantam slowly karate-slashes strolling bugs &mdash; granting
-                <strong>1 Gem Egg every 10 minutes</strong> (1,000 kills)!
-              </p>
+              <div class="idle-kicker">AUTO-SAVED</div>
+              <h2>AFK</h2>
+              <p>1 Gem Egg every 10 minutes (1,000 kills).</p>
             </div>
           </div>
         </header>
@@ -280,34 +272,34 @@
 
         <div class="idle-stats-grid">
           <div class="idle-stat-card">
-            <span class="stat-lbl">IDLE TIME</span>
+            <span class="stat-lbl">TIME</span>
             <strong id="idle-stat-time">00:00</strong>
           </div>
           <div class="idle-stat-card">
-            <span class="stat-lbl">IDLE KILLS</span>
+            <span class="stat-lbl">KILLS</span>
             <strong id="idle-stat-kills">0</strong>
           </div>
           <div class="idle-stat-card highlight-egg">
-            <span class="stat-lbl">IDLE GEM EGGS</span>
+            <span class="stat-lbl">EARNED</span>
             <strong id="idle-stat-earned">+0</strong>
           </div>
           <div class="idle-stat-card">
-            <span class="stat-lbl">OWNED GEM EGGS</span>
+            <span class="stat-lbl">OWNED</span>
             <strong id="idle-stat-bank">0</strong>
           </div>
         </div>
 
         <div class="idle-progress-panel">
           <div class="idle-prog-head">
-            <span>NEXT GEM EGG PROGRESS (1,000 KILLS)</span>
-            <strong id="idle-progress-text">0 / 1,000 KILLS</strong>
+            <span>NEXT EGG</span>
+            <strong id="idle-progress-text">0 / 1,000</strong>
           </div>
           <div class="meter-track idle-meter-track">
             <div id="idle-progress-fill" class="meter-fill idle-meter-fill" style="width: 0%"></div>
           </div>
           <div class="idle-rate-row">
-            <span>RATE: 100 KILLS / MIN (~1 GEM EGG PER 10 MINS)</span>
-            <strong id="idle-eta-text">~10M 00S TO NEXT EGG</strong>
+            <span>100 KILLS / MIN</span>
+            <strong id="idle-eta-text">~10M 00S</strong>
           </div>
         </div>
 
@@ -317,42 +309,36 @@
             <span id="lbl-idle-open-eggs">SHOP</span>
           </button>
           <button id="btn-idle-exit" class="primary-modal-btn idle-action-btn" type="button">
-            EXIT IDLE MODE [ESC]
+            EXIT [ESC]
           </button>
         </footer>
       </div>
     </div>
 
     <div id="app-root">
-      <!-- TOP PIXEL HUD BAR -->
+      <!-- TOP HUD -->
       <header id="top-hud">
         <div class="brand-block">
           <img id="icon-brand" class="px-icon px-icon-lg" alt="" />
           <div>
             <h1 class="brand-title">CHICKEN<span>TD</span></h1>
-            <span id="brand-sub-text" class="brand-sub">SUNNY CLOVER MEADOW &bull; NORMAL</span>
+            <span id="brand-sub-text" class="brand-sub">CLOVER MEADOW &bull; NORMAL</span>
           </div>
         </div>
 
         <div class="hud-stats">
-          <div
-            class="stat-pill corn-pill"
-            title="Bugs give $0! Click the Henhouse during waves to earn Corn."
-          >
+          <div class="stat-pill corn-pill" title="Click during waves for Corn.">
             <img id="icon-hud-corn" class="px-icon px-icon-md" alt="" />
             <div>
-              <span class="stat-lbl">CORN (CLICK)</span>
+              <span class="stat-lbl">CORN</span>
               <strong id="hud-corn">150</strong>
             </div>
           </div>
 
-          <div
-            class="stat-pill egg-pill"
-            title="Nest Lives remaining. Don't let Bugs or Foxes reach the Nest!"
-          >
+          <div class="stat-pill egg-pill" title="Lives remaining.">
             <img id="icon-hud-egg" class="px-icon px-icon-md" alt="" />
             <div>
-              <span class="stat-lbl">NEST HP</span>
+              <span class="stat-lbl">LIVES</span>
               <strong id="hud-eggs">25 / 25</strong>
             </div>
           </div>
@@ -376,22 +362,22 @@
           <div
             id="hud-saved-egg-pill"
             class="stat-pill battle-egg-pill"
-            title="Earn 1 Gem Egg per 1,000 Enemies killed! Open your Gem Eggs in the Main Menu."
+            title="1 Gem Egg per 1,000 kills."
           >
             <img id="icon-hud-battle-egg" class="px-icon px-icon-md" alt="" />
             <div>
-              <span id="lbl-hud-battle-eggs" class="stat-lbl">GEM EGGS</span>
+              <span id="lbl-hud-battle-eggs" class="stat-lbl">EGGS</span>
               <strong id="hud-battle-eggs">0</strong>
             </div>
           </div>
         </div>
 
         <div class="hud-actions">
-          <button id="btn-speed" class="hud-btn" type="button" title="Toggle Battle Speed (1x / 2x)">
+          <button id="btn-speed" class="hud-btn" type="button" title="1x / 2x Speed">
             <img id="icon-btn-speed" class="px-icon px-icon-sm" alt="" />
             <span id="lbl-speed">1X</span>
           </button>
-          <button id="btn-mute" class="hud-btn" type="button" title="Mute / Unmute Audio">
+          <button id="btn-mute" class="hud-btn" type="button" title="Mute / Unmute">
             <img id="icon-btn-sound" class="px-icon px-icon-sm" alt="" />
             <span id="lbl-mute">SFX</span>
           </button>
@@ -399,49 +385,44 @@
             id="btn-hud-idle"
             class="hud-btn idle-hud-btn"
             type="button"
-            title="Go Idle — Pause your active run while Brawler Bantam slowly farms Gem Eggs (~1 per 10 mins)!"
+            title="AFK Mode"
           >
             <img id="icon-btn-idle" class="px-icon px-icon-sm" alt="" />
-            <span>IDLE</span>
+            <span>AFK</span>
           </button>
-          <button id="btn-rules" class="hud-btn" type="button" title="How to Play">
+          <button id="btn-rules" class="hud-btn" type="button" title="Rules">
             <img id="icon-btn-rules" class="px-icon px-icon-sm" alt="" />
             <span>RULES</span>
           </button>
-          <button id="btn-menu" class="hud-btn menu-hud-btn" type="button" title="Open Main Menu (Maps & Gem Eggs)">
+          <button id="btn-menu" class="hud-btn menu-hud-btn" type="button" title="Menu">
             <img id="icon-btn-menu" class="px-icon px-icon-sm" alt="" />
             <span>MENU</span>
           </button>
         </div>
       </header>
 
-      <!-- MAIN WORKSPACE: PIXEL BATTLEFIELD + COMMAND SIDEBAR -->
+      <!-- MAIN GAME -->
       <main id="game-layout">
-        <!-- LEFT: PIXEL MEADOW TOWER DEFENSE STAGE -->
         <section id="stage-panel">
           <div id="canvas-frame">
             <canvas id="td-canvas" width="460" height="300"></canvas>
 
-            <!-- Top floating wave callout & placement hint -->
             <div id="wave-banner" class="stage-banner">
-              <strong id="banner-title">Wave 1: Garden Scouts</strong> &mdash;
-              <span id="banner-desc"
-                >Place a Chicken Troop, then start Wave 1 to unlock the Corn Clicker!</span
-              >
+              <strong id="banner-title">Wave 1: Ant Scouts</strong> &mdash;
+              <span id="banner-desc">Place a tower, then start Wave 1!</span>
             </div>
 
             <div id="placement-banner" class="placement-banner hidden">
-              <span id="placement-text">Placing Pecker Hen — Click green grass to deploy</span>
-              <button id="btn-cancel-place" type="button">CANCEL [ESC]</button>
+              <span id="placement-text">Placing Pecker — Click grass</span>
+              <button id="btn-cancel-place" type="button">CANCEL</button>
             </div>
 
-            <!-- Rechargeable Cluck Cannon (Loadout chosen in Shop before starting run!) -->
             <div id="stage-cannon-cluster" class="stage-cannon-cluster">
               <button
                 id="btn-cluck-cannon"
                 class="cluck-cannon-btn"
                 type="button"
-                title="Fire Equipped Cluck Cannon! [TAB]"
+                title="Fire Cannon [TAB]"
               >
                 <div class="cannon-top-row">
                   <img id="icon-cluck-cannon" class="px-icon px-icon-sm" alt="" />
@@ -453,35 +434,32 @@
               </button>
             </div>
 
-            <!-- Bottom Selected Chicken Upgrade & Targeting Inspector -->
             <div id="inspector-card" class="inspector-card hidden">
               <img id="insp-portrait" class="insp-portrait" alt="" />
               <div class="insp-left">
                 <div class="insp-header">
-                  <strong id="insp-name">Pecker Hen</strong>
-                  <span id="insp-tier-badge" class="tier-pill">TIER 1</span>
+                  <strong id="insp-name">Pecker</strong>
+                  <span id="insp-tier-badge" class="tier-pill">T1/7</span>
                   <span id="insp-mut-badge" class="mut-badge hidden">EPIC</span>
                 </div>
-                <div id="insp-stats" class="insp-stats">DMG 0.5 &bull; 1.90/s &bull; RNG 130</div>
-                <div id="insp-next-desc" class="insp-desc">
-                  Next: Faster firing speed, +0.5 damage, and +1 pierce.
-                </div>
+                <div id="insp-stats" class="insp-stats">DMG 1 &bull; 1.9/S &bull; RNG 130</div>
+                <div id="insp-next-desc" class="insp-desc">More damage &amp; speed.</div>
               </div>
 
               <div class="insp-actions">
                 <button id="btn-insp-complete-mut" class="insp-btn complete-mut-btn hidden" type="button">
-                  SWAP: AETHER
+                  AETHER
                 </button>
                 <button id="btn-insp-target" class="insp-btn target-btn" type="button">
                   AIM: FIRST
                 </button>
                 <button id="btn-insp-upgrade" class="insp-btn upgrade-btn" type="button">
-                  UPGRADE (110)
+                  T2 (110)
                 </button>
                 <button id="btn-insp-sell" class="insp-btn sell-btn" type="button">
-                  SELL (+84)
+                  SELL +84
                 </button>
-                <button id="btn-insp-close" class="insp-close" type="button" title="Deselect">
+                <button id="btn-insp-close" class="insp-close" type="button" title="Close">
                   X
                 </button>
               </div>
@@ -489,18 +467,17 @@
           </div>
         </section>
 
-        <!-- RIGHT: CLICKER PAD + 34-UNIT TROOP & UPGRADES SHOP -->
+        <!-- SIDEBAR -->
         <aside id="command-sidebar">
-          <!-- 1. THE HENHOUSE CLICKER (12 CPS CAP, ACTIVE WAVES ONLY!) -->
           <div id="clicker-card" class="clicker-card locked">
             <div class="clicker-top-row">
               <span class="clicker-title">
                 <img id="icon-clicker-corn" class="px-icon px-icon-sm" alt="" />
-                <span id="lbl-clicker-title">HENHOUSE CLICKER</span>
+                <span id="lbl-clicker-title">CLICKER</span>
               </span>
               <div class="clicker-top-right">
                 <button id="btn-open-summon-quick" class="sandbox-jump-btn hidden" type="button">
-                  SUMMON &gt;&gt;
+                  SUMMON
                 </button>
                 <span id="cps-badge" class="cps-badge">0 / 12 CPS</span>
               </div>
@@ -509,16 +486,14 @@
             <button id="btn-hen-click" class="hen-click-pad" type="button">
               <div id="click-float-layer" class="click-float-layer"></div>
               <img id="hen-scene-img" class="hen-scene-img" alt="" />
-              <div id="click-main-label" class="click-main-label">+2 BASE CORN / CLICK</div>
-              <div id="click-status-note" class="click-status-note">
-                LOCKED BETWEEN WAVES &mdash; START WAVE TO CLICK!
-              </div>
+              <div id="click-main-label" class="click-main-label">+2 / CLICK</div>
+              <div id="click-status-note" class="click-status-note">START WAVE TO CLICK</div>
             </button>
 
             <div class="clicker-meters">
               <div class="mini-meter">
                 <div class="meter-lbl-row">
-                  <span>CPS CAP METER (MAX 12/S)</span>
+                  <span>CPS (MAX 12)</span>
                   <strong id="meter-cps-text">0 / 12</strong>
                 </div>
                 <div class="meter-track">
@@ -528,8 +503,8 @@
 
               <div class="mini-meter">
                 <div class="meter-lbl-row">
-                  <span id="frenzy-label">FRENZY (1.00X)</span>
-                  <span id="basket-label">MEGA COB: LOCKED</span>
+                  <span id="frenzy-label">FRENZY 1.0X</span>
+                  <span id="basket-label">COB: OFF</span>
                 </div>
                 <div class="meter-track">
                   <div id="meter-frenzy-fill" class="meter-fill frenzy-fill" style="width: 0%"></div>
@@ -538,12 +513,11 @@
             </div>
           </div>
 
-          <!-- 2. TABBED PIXEL SHOP: 57 TROOPS | SANDBOX SUMMON | CLICKER UPGRADES | TD LAB -->
           <div class="shop-card">
             <div id="shop-tabs-bar" class="shop-tabs" role="tablist">
               <button class="shop-tab active" data-tab="troops" type="button">
                 <img id="icon-tab-troops" class="px-icon px-icon-sm" alt="" />
-                <span id="lbl-tab-troops">TROOPS 18/57</span>
+                <span id="lbl-tab-troops">TROOPS 18/56</span>
               </button>
               <button id="btn-tab-summon" class="shop-tab sandbox-tab-btn hidden" data-tab="summon" type="button">
                 <img id="icon-tab-summon" class="px-icon px-icon-sm" alt="" />
@@ -555,7 +529,7 @@
               </button>
               <button class="shop-tab" data-tab="td" type="button">
                 <img id="icon-tab-td" class="px-icon px-icon-sm" alt="" />
-                <span>TD LAB</span>
+                <span>UPGRADES</span>
               </button>
             </div>
 
@@ -566,7 +540,7 @@
             <div id="tab-summon" class="shop-body hidden">
               <div class="sandbox-summon-toolbar">
                 <div class="sandbox-tool-row">
-                  <span class="sandbox-tool-lbl">COUNT</span>
+                  <span class="sandbox-tool-lbl">QTY</span>
                   <div id="sandbox-qty-group" class="sandbox-pill-group">
                     <button type="button" class="sandbox-pill-btn active" data-qty="1">1X</button>
                     <button type="button" class="sandbox-pill-btn" data-qty="5">5X</button>
@@ -576,7 +550,7 @@
                   </div>
                 </div>
                 <div class="sandbox-tool-row">
-                  <span id="sandbox-wave-lbl" class="sandbox-tool-lbl">WAVE 1 HP</span>
+                  <span id="sandbox-wave-lbl" class="sandbox-tool-lbl">WAVE 1</span>
                   <div class="sandbox-pill-group">
                     <button type="button" id="btn-sbx-w-minus10" class="sandbox-pill-btn">-10</button>
                     <button type="button" id="btn-sbx-w-minus1" class="sandbox-pill-btn">-1</button>
@@ -588,16 +562,16 @@
                 </div>
                 <div class="sandbox-action-row">
                   <button type="button" id="btn-sbx-clear" class="sandbox-action-btn danger">
-                    CLEAR ENEMIES
+                    CLEAR
                   </button>
                   <button type="button" id="btn-sbx-cannon" class="sandbox-action-btn accent">
-                    CHARGE CANNON
+                    CANNON
                   </button>
                 </div>
               </div>
-              <div class="sandbox-sec-label">BUG SWARMS (10) &mdash; CLICK TO SUMMON</div>
+              <div class="sandbox-sec-label">BUGS</div>
               <div id="sandbox-bug-grid" class="sandbox-enemy-grid"></div>
-              <div class="sandbox-sec-label fox-sec">GIANT FOX BOSSES (9) &mdash; CLICK TO SUMMON</div>
+              <div class="sandbox-sec-label fox-sec">FOX BOSSES</div>
               <div id="sandbox-fox-grid" class="sandbox-enemy-grid"></div>
             </div>
 
@@ -610,119 +584,81 @@
             </div>
           </div>
 
-          <!-- 3. START WAVE CTA -->
           <button id="btn-start-wave" class="start-wave-btn" type="button">
-            &gt;&gt; START WAVE 1 (UNLOCK CLICKER!)
+            START WAVE 1
           </button>
         </aside>
       </main>
     </div>
 
-    <!-- HOW TO PLAY / RULES MODAL -->
+    <!-- RULES -->
     <div id="rules-modal" class="modal-backdrop hidden">
       <div class="modal-box">
         <h2 class="modal-heading">
           <img id="icon-rules-chicken" class="px-icon px-icon-md" alt="" />
-          <span>HOW TO PLAY CHICKENTD</span>
+          <span>RULES</span>
         </h2>
         <ul class="rules-list">
-          <li>
-            <strong>57 PIXEL CHICKENS (7 TIERS EACH!) &amp; THE COMPLETE CLUCK:</strong> Start with 18
-            Chickens up to <em>Cyber-Cluck 9000</em>, unlock 38 more from <strong>Gem Eggs</strong> in
-            the <strong>Shop</strong>, upgrade every unit up to <strong>Omega Tier 7</strong> for
-            <strong>Wave 50</strong>, and collect all 56 to forge <strong>The Complete Cluck</strong>!
-          </li>
-          <li>
-            <strong>GEM EGGS &amp; AUTO-SAVE (1 PER 1,000 KILLS):</strong> Every
-            <strong>1,000 Enemies</strong> defeated gives you <strong>1 Gem Egg</strong> directly!
-            Open them `1x`, `4x`, or `8x` at a time &mdash; your whole game saves automatically!
-          </li>
-          <li>
-            <strong>4-TIER MUTATIONS &amp; +LEVELS:</strong> Hatching a Chicken you already own
-            awakens a <strong>Mutation</strong> (<strong>Common 55%</strong>,
-            <strong>Rare 28%</strong>, <strong>Epic 13%</strong>, <strong>Legendary 4%</strong>) plus
-            permanent Awakening <strong>+Levels</strong>!
-          </li>
-          <li>
-            <strong>5 CLUCK CANNONS (EQUIP IN SHOP BEFORE BATTLE!):</strong> Unlock &amp; equip your
-            <strong>Cluck Cannon</strong> (<strong>Shockwave</strong>, <strong>Time-Stop</strong>,
-            <strong>Damage Boost</strong>, <strong>Orbital Nova</strong>, or
-            <strong>Cornstorm</strong>) in the <strong>Shop</strong> with Gem Eggs! Your chosen
-            cannon is locked in for the entire run (`[TAB]` to fire).
-          </li>
-          <li>
-            <strong>ZERO BUG GOLD + 12 CPS CLICKER:</strong> Enemies drop 0 Corn! Click the Henhouse
-            (max <strong>12 CPS</strong>) and hire <strong>Farmhand Chicks</strong> during active
-            waves to fund your defense!
-          </li>
-          <li>
-            <strong>TRUE CAMO IMMUNITY:</strong> Camo enemies take 0 damage without
-            <strong>Camo Sight</strong> (or Epic/Legendary Mutations / Watchtower Roost Lv3).
-          </li>
-          <li>
-            <strong>6 MODES (INCLUDING TRUE FOX-HUNT &amp; SANDBOX!):</strong> Play
-            <strong>Easy</strong> through <strong>True Fox-Hunt</strong> (`+40%` costs &amp; early
-            Wave 3 Fox Bosses), enter <strong>Sandbox Lab</strong> for <strong>Infinite Corn</strong>
-            &amp; <strong>Summon Any Enemy</strong> (Sandbox kills give `0` Gem Eggs!), or click
-            <strong>GO IDLE</strong> (`~1 Gem Egg per 10 mins`)!
-          </li>
+          <li><strong>CORN:</strong> Enemies drop 0 Corn. Click during waves (max 12/s) or buy Auto Chicks!</li>
+          <li><strong>TOWERS:</strong> Place Chickens on grass and upgrade them up to Tier 7.</li>
+          <li><strong>CAMO &amp; ARMOR:</strong> Camo foes need Camo sight. Armored foes resist basic shots.</li>
+          <li><strong>GEM EGGS:</strong> Earn 1 Gem Egg per 1,000 kills. Hatch new Chickens &amp; Mutations in the Shop!</li>
+          <li><strong>CANNONS:</strong> Unlock &amp; equip your Cannon in the Shop (`[TAB]` to fire).</li>
+          <li><strong>AFK &amp; SANDBOX:</strong> Use <strong>AFK</strong> to farm Gem Eggs slowly, or <strong>Sandbox</strong> to test towers.</li>
         </ul>
         <button id="btn-close-rules" class="primary-modal-btn" type="button">
-          GOT IT &mdash; DEFEND THE NEST!
+          GOT IT
         </button>
       </div>
     </div>
 
-    <!-- VICTORY MODAL (WAVE 25 CLEARED) -->
+    <!-- VICTORY -->
     <div id="victory-modal" class="modal-backdrop hidden">
       <div class="modal-box victory-box">
         <div class="modal-badge">
           <img id="icon-victory-trophy" class="px-icon px-icon-sm" alt="" />
-          <span>CAMPAIGN CLEARED!</span>
+          <span>VICTORY</span>
         </div>
-        <h2>GOLDEN NEST SAVED!</h2>
-        <p id="victory-summary">You defeated the Nebula Cosmic Fox on Wave 25!</p>
+        <h2>WAVE 25 CLEARED!</h2>
+        <p id="victory-summary">You saved the Nest!</p>
         <div id="victory-egg-banner" class="endscreen-egg-card victory-egg-card">
           <img id="icon-victory-battle-egg" class="px-icon px-icon-lg" alt="" />
           <div>
-            <strong id="victory-eggs-earned">+0 GEM EGGS EARNED!</strong>
-            <span id="victory-eggs-total">OWNED GEM EGGS: 0 &bull; SPEND IN SHOP!</span>
+            <strong id="victory-eggs-earned">+0 EGGS</strong>
+            <span id="victory-eggs-total">OWNED: 0</span>
           </div>
         </div>
         <div class="modal-btn-row">
           <button id="btn-continue-freeplay" class="primary-modal-btn" type="button">
-            CONTINUE FREEPLAY
+            FREEPLAY
           </button>
           <button id="btn-shop-victory" class="gem-cta-btn" type="button">
             SHOP
           </button>
           <button id="btn-menu-victory" class="secondary-modal-btn" type="button">
-            MAIN MENU
+            MENU
           </button>
         </div>
       </div>
     </div>
 
-    <!-- NEST DEFENSE DEFEAT ENDSCREEN (AFTER YOU LOSE!) -->
+    <!-- DEFEAT -->
     <div id="gameover-modal" class="modal-backdrop endscreen-backdrop hidden">
       <div class="modal-box defeat-endscreen-box">
         <div class="defeat-banner-top">
           <div class="modal-badge danger">
             <img id="icon-gameover-skull" class="px-icon px-icon-sm" alt="" />
-            <span>NEST DEFENSE DEFEAT REPORT</span>
+            <span>DEFEAT</span>
           </div>
-          <span id="defeat-stage-tag" class="defeat-stage-tag">SUNNY CLOVER MEADOW &bull; NORMAL</span>
+          <span id="defeat-stage-tag" class="defeat-stage-tag">CLOVER MEADOW &bull; NORMAL</span>
         </div>
 
-        <h2 class="defeat-big-title">DEFEAT... NEST OVERRUN!</h2>
-        <p id="gameover-summary" class="defeat-sub">
-          The Foxes &amp; Bugs raided the Golden Nest on Wave 1.
-        </p>
+        <h2 class="defeat-big-title">GAME OVER</h2>
+        <p id="gameover-summary" class="defeat-sub">Wave 1</p>
 
-        <!-- BOSS / WAVE REMAINING PROGRESS BAR -->
         <div class="defeat-progress-panel">
           <div class="defeat-prog-head">
-            <span id="defeat-boss-label">WAVE 1 PROGRESS</span>
+            <span id="defeat-boss-label">PROGRESS</span>
             <strong id="defeat-boss-pct">50%</strong>
           </div>
           <div class="defeat-prog-track">
@@ -730,21 +666,18 @@
           </div>
         </div>
 
-        <!-- GEM EGGS REWARD BREAKDOWN (1 GEM EGG PER 1,000 ENEMIES KILLED) -->
         <div class="endscreen-egg-card">
           <img id="icon-defeat-battle-egg" class="px-icon px-icon-lg" alt="" />
           <div class="endscreen-egg-body">
             <div class="egg-reward-headline">
-              <strong id="defeat-eggs-earned">+0 GEM EGGS EARNED</strong>
-              <span class="egg-bank-pill" id="defeat-eggs-bank">OWNED: 0 GEM EGGS</span>
+              <strong id="defeat-eggs-earned">+0 EGGS</strong>
+              <span class="egg-bank-pill" id="defeat-eggs-bank">OWNED: 0</span>
             </div>
-            <div class="egg-rate-note">
-              1 GEM EGG PER 1,000 ENEMIES KILLED (AUTO-SAVED!)
-            </div>
+            <div class="egg-rate-note">1 EGG PER 1,000 KILLS</div>
             <div class="egg-carry-meter">
               <div class="meter-lbl-row">
-                <span>PROGRESS TO NEXT GEM EGG</span>
-                <strong id="defeat-remainder-text">0 / 1,000 KILLS</strong>
+                <span>NEXT EGG</span>
+                <strong id="defeat-remainder-text">0 / 1,000</strong>
               </div>
               <div class="meter-track">
                 <div id="defeat-remainder-fill" class="meter-fill egg-carry-fill" style="width: 0%"></div>
@@ -753,24 +686,23 @@
           </div>
         </div>
 
-        <!-- ROUND COMBAT STATS + MVP CHICKEN -->
         <div class="defeat-stats-grid">
           <div class="defeat-stat-cell">
-            <span class="stat-lbl">WAVE REACHED</span>
-            <strong id="defeat-stat-wave">WAVE 1</strong>
+            <span class="stat-lbl">WAVE</span>
+            <strong id="defeat-stat-wave">1</strong>
           </div>
           <div class="defeat-stat-cell">
-            <span class="stat-lbl">BUGS KILLED</span>
+            <span class="stat-lbl">KILLS</span>
             <strong id="defeat-stat-bugs">0</strong>
           </div>
           <div class="defeat-stat-cell">
-            <span class="stat-lbl">CORN HARVESTED</span>
+            <span class="stat-lbl">CORN</span>
             <strong id="defeat-stat-corn">0</strong>
           </div>
           <div class="defeat-stat-cell mvp-cell">
             <img id="defeat-mvp-img" class="defeat-mvp-img" alt="" />
             <div>
-              <span class="stat-lbl">MVP UNIT</span>
+              <span class="stat-lbl">MVP</span>
               <strong id="defeat-stat-mvp">NONE</strong>
             </div>
           </div>
@@ -778,31 +710,31 @@
 
         <div class="modal-btn-row defeat-btn-row">
           <button id="btn-restart-gameover" class="primary-modal-btn" type="button">
-            TRY AGAIN
+            RETRY
           </button>
           <button id="btn-shop-gameover" class="gem-cta-btn" type="button">
             <img id="icon-defeat-gem-shop" class="px-icon px-icon-sm" alt="" />
             <span id="lbl-defeat-shop-btn">SHOP</span>
           </button>
           <button id="btn-menu-gameover" class="secondary-modal-btn" type="button">
-            MAIN MENU
+            MENU
           </button>
         </div>
       </div>
     </div>
 
-    <!-- SECRET PROMO CODE VAULT (ONLY ACCESSIBLE BY TAPPING OMNICLUCK PRIME 4X ON MAIN MENU!) -->
+    <!-- SECRET VAULT -->
     <div id="secret-code-modal" class="modal-backdrop secret-code-backdrop hidden">
       <div class="modal-box secret-code-box">
         <div class="modal-badge secret-vault-badge">
           <img id="icon-secret-gem" class="px-icon px-icon-sm" alt="" />
-          <span>OMNICLUCK SECRET VAULT</span>
+          <span>SECRET VAULT</span>
         </div>
         <div class="secret-code-header">
           <img id="icon-secret-omni" class="secret-omni-portrait" alt="" />
           <div>
-            <h2>SECRET PROMO CODES</h2>
-            <p>Omnicluck Prime has opened the hidden Gem Egg vault. Enter a secret code below:</p>
+            <h2>SECRET VAULT</h2>
+            <p>Enter a code:</p>
           </div>
         </div>
         <div class="secret-code-form">
@@ -814,66 +746,110 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            placeholder="ENTER SECRET CODE..."
+            placeholder="CODE..."
           />
           <div id="secret-code-feedback" class="secret-code-feedback">
-            ENTER A CODE AND PRESS REDEEM
+            ENTER A CODE
           </div>
         </div>
         <div class="modal-btn-row">
           <button id="btn-redeem-code" class="primary-modal-btn" type="button">
-            REDEEM CODE
+            REDEEM
           </button>
           <button id="btn-close-code-modal" class="secondary-modal-btn" type="button">
-            CLOSE [ESC]
+            CLOSE
           </button>
         </div>
       </div>
     </div>
 
-    <!-- INSTALL / DOWNLOAD STANDALONE APP MODAL -->
+    <!-- APP MODAL -->
     <div id="app-install-modal" class="modal-backdrop secret-code-backdrop hidden">
       <div class="modal-box app-install-box">
         <h2 class="modal-heading">
           <img id="icon-app-modal" class="px-icon px-icon-md" alt="" />
-          <span>RUN CHICKENTD AS AN APP</span>
+          <span>GET APP</span>
         </h2>
-        <p class="app-install-intro">
-          Play ChickenTD in its own standalone window with offline support &mdash; or download a
-          single portable file you can open anywhere!
-        </p>
+        <p class="app-install-intro">Install as an app or download an offline file.</p>
 
         <div class="app-option-card">
-          <div class="app-option-title">1. INSTALL DESKTOP / MOBILE APP (STANDALONE WINDOW)</div>
-          <p id="app-pwa-desc" class="app-option-desc">
-            Adds ChickenTD to your Dock, Start Menu, or Home Screen with its own app window and
-            100% offline play.
-          </p>
+          <div class="app-option-title">1. INSTALL APP</div>
+          <p id="app-pwa-desc" class="app-option-desc">Play in a standalone window offline.</p>
           <button id="btn-pwa-install-now" class="primary-modal-btn app-full-btn hidden" type="button">
-            INSTALL CHICKENTD APP NOW
+            INSTALL APP
           </button>
           <div id="app-pwa-manual-steps" class="app-manual-steps">
-            <div><strong>CHROME / EDGE / BRAVE:</strong> Click the <strong>Install ChickenTD</strong> icon on the right side of the address bar.</div>
-            <div><strong>MAC SAFARI:</strong> Open <strong>File &rarr; Add to Dock...</strong></div>
-            <div><strong>IPHONE / IPAD:</strong> Tap <strong>Share &rarr; Add to Home Screen</strong>.</div>
+            <div><strong>CHROME / EDGE:</strong> Click Install in the address bar.</div>
+            <div><strong>MAC SAFARI:</strong> File &rarr; Add to Dock...</div>
+            <div><strong>IOS:</strong> Share &rarr; Add to Home Screen.</div>
           </div>
         </div>
 
         <div class="app-option-card">
-          <div class="app-option-title">2. DOWNLOAD PORTABLE OFFLINE FILE (.HTML)</div>
-          <p class="app-option-desc">
-            Downloads the entire game bundled into a single <strong>ChickenTD.html</strong> file
-            (~290 KB). Double-click it anytime on Mac, Windows, or Linux &mdash; zero internet needed!
-          </p>
+          <div class="app-option-title">2. OFFLINE FILE (.HTML)</div>
+          <p class="app-option-desc">Single offline file you can open anywhere.</p>
           <button id="btn-download-portable" class="gem-cta-btn app-full-btn" type="button">
             <img id="icon-btn-portable" class="px-icon px-icon-sm" alt="" />
-            <span id="lbl-download-portable">DOWNLOAD OFFLINE FILE (CHICKENTD.HTML)</span>
+            <span id="lbl-download-portable">DOWNLOAD HTML</span>
           </button>
         </div>
 
         <button id="btn-close-app-modal" class="secondary-modal-btn app-full-btn" type="button">
-          CLOSE [ESC]
+          CLOSE
         </button>
+      </div>
+    </div>
+
+    <!-- 2.5D VAULT PUZZLE -->
+    <div id="puzzle-screen" class="puzzle-screen hidden">
+      <div class="puzzle-box">
+        <header class="puzzle-header">
+          <div class="puzzle-title-wrap">
+            <h2>VAULT PUZZLE</h2>
+            <span id="puzzle-status-pill" class="puzzle-status-pill">BUTTONS: 0 / 3</span>
+          </div>
+          <button id="btn-puzzle-exit" class="secondary-modal-btn puzzle-exit-btn" type="button">
+            EXIT
+          </button>
+        </header>
+
+        <div class="puzzle-canvas-wrap">
+          <canvas id="puzzle-canvas" width="520" height="340"></canvas>
+
+          <!-- KEYPAD PAD OVERLAY -->
+          <div id="puzzle-keypad-modal" class="puzzle-submodal hidden">
+            <div class="puzzle-keypad-card">
+              <div class="puzzle-keypad-head">
+                <h3>KEYPAD</h3>
+                <button id="btn-keypad-close" class="insp-close" type="button" title="Close">X</button>
+              </div>
+              <div id="puzzle-keypad-display" class="puzzle-keypad-display">_ _ _ _ _ _ _ _</div>
+              <div id="puzzle-keypad-msg" class="puzzle-keypad-msg">ENTER PASSCODE</div>
+              <div id="puzzle-keypad-grid" class="puzzle-keypad-grid"></div>
+              <div class="puzzle-keypad-actions">
+                <button id="btn-keypad-clr" class="secondary-modal-btn" type="button">CLR</button>
+                <button id="btn-keypad-del" class="secondary-modal-btn" type="button">DEL</button>
+                <button id="btn-keypad-ok" class="primary-modal-btn" type="button">OK</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECRET UNLOCK REVEAL -->
+          <div id="puzzle-unlock-modal" class="puzzle-submodal hidden">
+            <div class="puzzle-unlock-card">
+              <img id="puzzle-unlock-img" class="puzzle-unlock-img" alt="" />
+              <h3 id="puzzle-unlock-title"></h3>
+              <p id="puzzle-unlock-sub"></p>
+              <button id="btn-puzzle-claim" class="primary-modal-btn" type="button">
+                OPEN SHOP
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="puzzle-footer">
+          <span>WASD / ARROWS OR CLICK TO WALK &bull; E / SPACE TO USE</span>
+        </footer>
       </div>
     </div>
 
