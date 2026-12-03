@@ -5,13 +5,17 @@ export const PUZZLE_CANVAS_W = 260;
 export const PUZZLE_CANVAS_H = 170;
 export const PUZZLE_KEYPAD_CODE = 'COMPLETE';
 export const PUZZLE_REDEMPTION_CODE = 'REDEMPTION';
+export const PUZZLE_ROAR_CODE = 'ROAR';
+export const PUZZLE_SYNTH_CODE = 'SYNTH';
 
 const BEACH_W = 420;
 const BEACH_H = 240;
 
 const OUTLINE = '#181425';
 
-export type PuzzleRoomId = 'beach' | 'cave' | 'boss';
+export type PuzzleRoomId = 'beach' | 'cave' | 'boss' | 'trex_boss' | 'spider_boss';
+export type BossFightKind = 'seraphim' | 'trex' | 'spider';
+export type TrexBehaviorPhase = 'stalk' | 'roar' | 'charge' | 'recover';
 
 export interface HiddenButtonState {
   id: number;
@@ -62,14 +66,14 @@ interface BossLaser {
   fireDuration: number;
 }
 
-export interface GroundArrow {
+export interface GroundTorch {
   id: number;
   x: number;
   y: number;
   age: number;
 }
 
-interface ThrownArrow {
+interface ThrownTorch {
   x: number;
   y: number;
   age: number;
@@ -129,26 +133,39 @@ export class VaultPuzzleGame {
   private keypadOpen = false;
   private completed = false;
 
-  // Seraphim Boss Fight State (on Moonlit Sea-Cliff Cove)
+  // Shared Boss Fight State (Seraphim / T-Rex / Giant Robot Spider)
   public bossX = 130;
   public bossY = 38;
   public bossHp = 100;
   public bossMaxHp = 100;
   public playerHp = 5;
   public playerMaxHp = 5;
-  public heldArrows = 0;
+  public heldTorches = 0;
   private playerInvuln = 0;
   private bossHitFlash = 0;
   private bossTime = 0;
   private projCooldown = 1.25;
   private laserCooldown = 2.8;
-  private arrowSpawnTimer = 1.8;
-  private nextArrowId = 1;
+  private torchSpawnTimer = 1.8;
+  private nextTorchId = 1;
   private bossProjectiles: BossProjectile[] = [];
   private bossLasers: BossLaser[] = [];
-  public groundArrows: GroundArrow[] = [];
-  private thrownArrows: ThrownArrow[] = [];
+  public groundTorches: GroundTorch[] = [];
+  private thrownTorches: ThrownTorch[] = [];
   private playerDefeated = false;
+
+  // T-Rex Specific Boss State ('ROAR')
+  public trexPhase: TrexBehaviorPhase = 'stalk';
+  private trexTimer = 1.5;
+  private trexChargeAngle = Math.PI * 0.5;
+  private trexFacingLeft = false;
+  private trexDustTimer = 0;
+
+  // Giant Robot Spider Specific Boss State ('SYNTH')
+  public readonly spiderPlayerSpeed = 86;
+  public readonly spiderBaseSpeed = 104;
+  public spiderSlowTimer = 0;
+  private spiderBootTimer = 0;
 
   private heldKeys = new Set<string>();
   private moveTarget: { x: number; y: number } | null = null;
@@ -159,11 +176,25 @@ export class VaultPuzzleGame {
   public onOpenKeypad: (() => void) | null = null;
   public onButtonPressedSound: ((count: number) => void) | null = null;
   public onDoorUnlockedSound: (() => void) | null = null;
-  public onBossDefeated: (() => void) | null = null;
-  public onPlayerDefeatedInBoss: (() => void) | null = null;
+  public onBossDefeated: ((bossKind: BossFightKind) => void) | null = null;
+  public onPlayerDefeatedInBoss: ((bossKind: BossFightKind) => void) | null = null;
 
   constructor() {
     this.reset();
+  }
+
+  // Backwards-compatible aliases
+  public get heldArrows(): number {
+    return this.heldTorches;
+  }
+  public set heldArrows(v: number) {
+    this.heldTorches = v;
+  }
+  public get groundArrows(): GroundTorch[] {
+    return this.groundTorches;
+  }
+  public set groundArrows(v: GroundTorch[]) {
+    this.groundTorches = v;
   }
 
   public reset(): void {
@@ -184,8 +215,12 @@ export class VaultPuzzleGame {
     this.rings = [];
     this.bossProjectiles = [];
     this.bossLasers = [];
-    this.groundArrows = [];
-    this.thrownArrows = [];
+    this.groundTorches = [];
+    this.thrownTorches = [];
+    this.spiderSlowTimer = 0;
+    this.spiderBootTimer = 0;
+    this.trexPhase = 'stalk';
+    this.trexTimer = 1.5;
 
     this.buttons = [
       // Behind West Palm Tree Grove
@@ -202,6 +237,23 @@ export class VaultPuzzleGame {
 
   public getRoom(): PuzzleRoomId {
     return this.room;
+  }
+
+  public getActiveBossKind(): BossFightKind | null {
+    if (this.room === 'boss') return 'seraphim';
+    if (this.room === 'trex_boss') return 'trex';
+    if (this.room === 'spider_boss') return 'spider';
+    return null;
+  }
+
+  public retryCurrentBoss(): void {
+    if (this.room === 'trex_boss') {
+      this.enterTrexBossRoom();
+    } else if (this.room === 'spider_boss') {
+      this.enterSpiderBossRoom();
+    } else {
+      this.enterBossRoom();
+    }
   }
 
   private enterCaveRoom(): void {
@@ -224,13 +276,10 @@ export class VaultPuzzleGame {
     if (this.onStatusChange) this.onStatusChange();
   }
 
-  public enterBossRoom(): void {
-    this.room = 'boss';
+  private resetCommonBossFields(startTorches: number): void {
     this.keypadOpen = false;
     this.completed = false;
     this.playerDefeated = false;
-    this.playerX = 130;
-    this.playerY = 132;
     this.facingLeft = false;
     this.walkPhase = 0;
     this.camX = 0;
@@ -238,22 +287,30 @@ export class VaultPuzzleGame {
     this.heldKeys.clear();
     this.moveTarget = null;
 
-    this.bossX = 130;
-    this.bossY = 36;
     this.bossHp = 100;
     this.bossMaxHp = 100;
     this.playerHp = 5;
     this.playerMaxHp = 5;
     this.playerInvuln = 1.0;
-    this.heldArrows = 0;
+    this.heldTorches = startTorches;
     this.bossHitFlash = 0;
     this.bossTime = 0;
-    this.projCooldown = 1.25;
-    this.laserCooldown = 2.8;
-    this.arrowSpawnTimer = 1.8;
     this.bossProjectiles = [];
     this.bossLasers = [];
-    this.thrownArrows = [];
+    this.thrownTorches = [];
+    this.rings = [];
+  }
+
+  public enterBossRoom(): void {
+    this.room = 'boss';
+    this.resetCommonBossFields(0);
+    this.playerX = 130;
+    this.playerY = 132;
+    this.bossX = 130;
+    this.bossY = 36;
+    this.projCooldown = 1.25;
+    this.laserCooldown = 2.8;
+    this.torchSpawnTimer = 1.8;
     this.popups = [
       {
         text: 'SERAPHIM!',
@@ -264,16 +321,94 @@ export class VaultPuzzleGame {
         lifetime: 1.3,
       },
     ];
-    this.rings = [];
-    this.groundArrows = [
-      { id: this.nextArrowId++, x: 64, y: 112, age: 0 },
-      { id: this.nextArrowId++, x: 196, y: 112, age: 0 },
+    this.groundTorches = [
+      { id: this.nextTorchId++, x: 64, y: 112, age: 0 },
+      { id: this.nextTorchId++, x: 196, y: 112, age: 0 },
+    ];
+    if (this.onStatusChange) this.onStatusChange();
+  }
+
+  public enterTrexBossRoom(): void {
+    this.room = 'trex_boss';
+    this.resetCommonBossFields(1);
+    this.playerX = 130;
+    this.playerY = 138;
+    this.bossX = 130;
+    this.bossY = 74;
+    this.trexPhase = 'stalk';
+    this.trexTimer = 1.45;
+    this.trexChargeAngle = Math.PI * 0.5;
+    this.trexFacingLeft = false;
+    this.trexDustTimer = 0;
+    this.torchSpawnTimer = 1.5;
+    this.popups = [
+      {
+        text: 'T-REX!',
+        x: 130,
+        y: 58,
+        color: '#FDE047',
+        age: 0,
+        lifetime: 1.3,
+      },
+    ];
+    this.groundTorches = [
+      { id: this.nextTorchId++, x: 56, y: 116, age: 0 },
+      { id: this.nextTorchId++, x: 204, y: 116, age: 0 },
+    ];
+    if (this.onStatusChange) this.onStatusChange();
+  }
+
+  public enterSpiderBossRoom(): void {
+    this.room = 'spider_boss';
+    this.resetCommonBossFields(2);
+    this.playerX = 130;
+    this.playerY = 140;
+    this.bossX = 130;
+    this.bossY = 70;
+    this.spiderSlowTimer = 0;
+    this.spiderBootTimer = 0.55;
+    this.laserCooldown = 2.1;
+    this.torchSpawnTimer = 1.15;
+    this.popups = [
+      {
+        text: 'ROBO-SPIDER!',
+        x: 130,
+        y: 56,
+        color: '#F472B6',
+        age: 0,
+        lifetime: 1.3,
+      },
+    ];
+    this.groundTorches = [
+      { id: this.nextTorchId++, x: 54, y: 120, age: 0 },
+      { id: this.nextTorchId++, x: 206, y: 120, age: 0 },
+      { id: this.nextTorchId++, x: 130, y: 102, age: 0 },
     ];
     if (this.onStatusChange) this.onStatusChange();
   }
 
   public isBossMode(): boolean {
-    return this.room === 'boss';
+    return (
+      this.room === 'boss' ||
+      this.room === 'trex_boss' ||
+      this.room === 'spider_boss'
+    );
+  }
+
+  public getPlayerMoveSpeed(): number {
+    if (this.room === 'boss') return 92;
+    if (this.room === 'trex_boss') return 90;
+    if (this.room === 'spider_boss') return this.spiderPlayerSpeed;
+    return 84;
+  }
+
+  public getSpiderCurrentSpeed(): number {
+    const enraged = this.bossHp <= this.bossMaxHp * 0.5;
+    const base = enraged ? this.spiderBaseSpeed + 8 : this.spiderBaseSpeed;
+    if (this.spiderSlowTimer > 0) {
+      return Math.round(base * 0.38);
+    }
+    return base;
   }
 
   public isPlayerDefeated(): boolean {
@@ -341,11 +476,17 @@ export class VaultPuzzleGame {
     return Math.hypot(this.playerX - 130, this.playerY - 82) <= 28;
   }
 
-  public throwArrowAtBoss(): boolean {
-    if (this.room !== 'boss' || this.completed || this.playerDefeated) return false;
-    if (this.heldArrows <= 0) {
+  private getAmmoNoun(plural: boolean): string {
+    if (this.room === 'trex_boss') return plural ? 'SPEARS' : 'SPEAR';
+    if (this.room === 'spider_boss') return plural ? 'BOLTS' : 'BOLT';
+    return plural ? 'TORCHES' : 'TORCH';
+  }
+
+  public throwProjectileAtBoss(): boolean {
+    if (!this.isBossMode() || this.completed || this.playerDefeated) return false;
+    if (this.heldTorches <= 0) {
       this.popups.push({
-        text: 'GET ARROWS!',
+        text: `GET ${this.getAmmoNoun(true)}!`,
         x: this.playerX,
         y: this.playerY - 14,
         color: '#FCA5A5',
@@ -354,8 +495,8 @@ export class VaultPuzzleGame {
       });
       return false;
     }
-    this.heldArrows--;
-    this.thrownArrows.push({
+    this.heldTorches--;
+    this.thrownTorches.push({
       x: this.playerX,
       y: this.playerY - 8,
       age: 0,
@@ -363,6 +504,10 @@ export class VaultPuzzleGame {
     if (this.onButtonPressedSound) this.onButtonPressedSound(1);
     if (this.onStatusChange) this.onStatusChange();
     return true;
+  }
+
+  public throwArrowAtBoss(): boolean {
+    return this.throwProjectileAtBoss();
   }
 
   public pressButtonByIndex(index: number): boolean {
@@ -415,8 +560,8 @@ export class VaultPuzzleGame {
   public tryInteract(): boolean {
     if (this.keypadOpen || this.completed || this.playerDefeated) return false;
 
-    if (this.room === 'boss') {
-      return this.throwArrowAtBoss();
+    if (this.isBossMode()) {
+      return this.throwProjectileAtBoss();
     }
 
     if (this.room === 'beach') {
@@ -454,16 +599,17 @@ export class VaultPuzzleGame {
   public handleCanvasPointer(canvasX: number, canvasY: number, isClickStart = false): void {
     if (this.keypadOpen || this.completed || this.playerDefeated) return;
 
-    if (this.room === 'boss') {
-      if (isClickStart && this.heldArrows > 0) {
+    if (this.isBossMode()) {
+      if (isClickStart && this.heldTorches > 0) {
         if (Math.hypot(canvasX - this.bossX, canvasY - this.bossY) <= 34) {
-          this.throwArrowAtBoss();
+          this.throwProjectileAtBoss();
           return;
         }
       }
+      const minY = this.room === 'boss' ? 66 : 60;
       this.moveTarget = {
-        x: Math.max(22, Math.min(PUZZLE_CANVAS_W - 22, canvasX)),
-        y: Math.max(66, Math.min(PUZZLE_CANVAS_H - 18, canvasY)),
+        x: Math.max(20, Math.min(PUZZLE_CANVAS_W - 20, canvasX)),
+        y: Math.max(minY, Math.min(PUZZLE_CANVAS_H - 16, canvasY)),
       };
       return;
     }
@@ -519,10 +665,11 @@ export class VaultPuzzleGame {
   private resolveCollisions(nx: number, ny: number): { x: number; y: number } {
     const r = 7;
 
-    if (this.room === 'boss') {
+    if (this.isBossMode()) {
+      const minY = this.room === 'boss' ? 66 : 60;
       return {
         x: Math.max(20, Math.min(PUZZLE_CANVAS_W - 20, nx)),
-        y: Math.max(66, Math.min(PUZZLE_CANVAS_H - 16, ny)),
+        y: Math.max(minY, Math.min(PUZZLE_CANVAS_H - 16, ny)),
       };
     }
 
@@ -584,7 +731,7 @@ export class VaultPuzzleGame {
     return { x, y };
   }
 
-  private damagePlayerInBoss(): void {
+  private damagePlayerInBoss(customText = '-1 HP'): void {
     if (this.playerInvuln > 0 || this.playerDefeated || this.completed) return;
     this.playerHp = Math.max(0, this.playerHp - 1);
     this.playerInvuln = 1.15;
@@ -598,7 +745,7 @@ export class VaultPuzzleGame {
       maxR: 16,
     });
     this.popups.push({
-      text: '-1 HP',
+      text: customText,
       x: this.playerX,
       y: this.playerY - 12,
       color: '#F87171',
@@ -609,23 +756,166 @@ export class VaultPuzzleGame {
     if (this.playerHp <= 0) {
       this.playerDefeated = true;
       this.clearInputs();
-      if (this.onPlayerDefeatedInBoss) this.onPlayerDefeatedInBoss();
+      const kind = this.getActiveBossKind() ?? 'seraphim';
+      if (this.onPlayerDefeatedInBoss) this.onPlayerDefeatedInBoss(kind);
     }
   }
 
-  private spawnRandomGroundArrow(): void {
-    for (let tries = 0; tries < 8; tries++) {
-      const ax = Math.round(34 + Math.random() * (PUZZLE_CANVAS_W - 68));
-      const ay = Math.round(76 + Math.random() * 68);
-      if (Math.hypot(ax - this.playerX, ay - this.playerY) >= 28) {
-        this.groundArrows.push({ id: this.nextArrowId++, x: ax, y: ay, age: 0 });
+  private spawnRandomGroundTorch(): void {
+    const minY = this.room === 'boss' ? 76 : 68;
+    for (let tries = 0; tries < 10; tries++) {
+      const ax = Math.round(32 + Math.random() * (PUZZLE_CANVAS_W - 64));
+      const ay = Math.round(minY + Math.random() * (146 - minY));
+      if (
+        Math.hypot(ax - this.playerX, ay - this.playerY) >= 26 &&
+        Math.hypot(ax - this.bossX, ay - this.bossY) >= 24
+      ) {
+        this.groundTorches.push({ id: this.nextTorchId++, x: ax, y: ay, age: 0 });
         return;
       }
     }
-    this.groundArrows.push({ id: this.nextArrowId++, x: 130, y: 108, age: 0 });
+    this.groundTorches.push({ id: this.nextTorchId++, x: 130, y: 112, age: 0 });
   }
 
-  private tickBossCombat(dt: number): void {
+  private tickGroundAndThrownProjectiles(
+    dt: number,
+    maxOnGround: number,
+    spawnInterval: number
+  ): boolean {
+    const bossKind = this.getActiveBossKind() ?? 'seraphim';
+
+    this.torchSpawnTimer -= dt;
+    if (this.groundTorches.length < maxOnGround && this.torchSpawnTimer <= 0) {
+      this.torchSpawnTimer = spawnInterval;
+      this.spawnRandomGroundTorch();
+    }
+    for (const gt of this.groundTorches) {
+      gt.age += dt;
+    }
+
+    const pickupCol =
+      bossKind === 'spider' ? '#67E8F9' : bossKind === 'trex' ? '#E2E8F0' : '#FACC15';
+    for (let i = this.groundTorches.length - 1; i >= 0; i--) {
+      const gt = this.groundTorches[i];
+      if (Math.hypot(this.playerX - gt.x, this.playerY - gt.y) <= 15 && this.heldTorches < 5) {
+        this.groundTorches.splice(i, 1);
+        this.heldTorches++;
+        this.rings.push({
+          x: gt.x,
+          y: gt.y,
+          color: pickupCol,
+          age: 0,
+          lifetime: 0.35,
+          maxR: 14,
+        });
+        this.popups.push({
+          text: `+${this.getAmmoNoun(false)}`,
+          x: gt.x,
+          y: gt.y - 10,
+          color: pickupCol,
+          age: 0,
+          lifetime: 0.7,
+        });
+        if (this.onButtonPressedSound) this.onButtonPressedSound(this.heldTorches);
+        if (this.onStatusChange) this.onStatusChange();
+      }
+    }
+
+    let wArr = 0;
+    for (let i = 0; i < this.thrownTorches.length; i++) {
+      const tt = this.thrownTorches[i];
+      tt.age += dt;
+      const dx = this.bossX - tt.x;
+      const dy = this.bossY - tt.y;
+      const dist = Math.hypot(dx, dy);
+      const spd = 235;
+      if (dist <= 16 || tt.age > 1.5) {
+        this.bossHp = Math.max(0, this.bossHp - 12.5);
+        this.bossHitFlash = 1.0;
+        this.shakeTimer = 0.18;
+
+        if (bossKind === 'spider') {
+          // Projectiles slow the Giant Robot Spider down below player speed!
+          this.spiderSlowTimer = 3.5;
+          this.rings.push({
+            x: this.bossX,
+            y: this.bossY,
+            color: '#22D3EE',
+            age: 0,
+            lifetime: 0.45,
+            maxR: 24,
+          });
+          this.popups.push({
+            text: 'SLOWED!',
+            x: this.bossX,
+            y: this.bossY - 14,
+            color: '#67E8F9',
+            age: 0,
+            lifetime: 0.8,
+          });
+        } else {
+          this.rings.push({
+            x: this.bossX,
+            y: this.bossY,
+            color: bossKind === 'trex' ? '#F8FAFC' : '#F97316',
+            age: 0,
+            lifetime: 0.4,
+            maxR: 22,
+          });
+          this.popups.push({
+            text: '-HIT!',
+            x: this.bossX,
+            y: this.bossY - 12,
+            color: '#FEF08A',
+            age: 0,
+            lifetime: 0.7,
+          });
+        }
+
+        if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
+        if (this.onStatusChange) this.onStatusChange();
+
+        if (this.bossHp <= 0) {
+          this.completed = true;
+          this.bossProjectiles = [];
+          this.bossLasers = [];
+          this.thrownTorches = [];
+          this.clearInputs();
+          if (this.onBossDefeated) this.onBossDefeated(bossKind);
+          return true;
+        }
+      } else {
+        tt.x += (dx / dist) * spd * dt;
+        tt.y += (dy / dist) * spd * dt;
+        this.thrownTorches[wArr++] = tt;
+      }
+    }
+    this.thrownTorches.length = wArr;
+    return false;
+  }
+
+  private tickBossLasers(dt: number, speedFactor = 1.0): void {
+    let wLas = 0;
+    for (let i = 0; i < this.bossLasers.length; i++) {
+      const l = this.bossLasers[i];
+      l.age += dt;
+      if (l.age >= l.telegraphDuration) {
+        l.angle += l.sweepVel * speedFactor * dt;
+        const endX = this.bossX + Math.cos(l.angle) * 260;
+        const endY = this.bossY + Math.sin(l.angle) * 260;
+        const d = distToSegment2D(this.playerX, this.playerY, this.bossX, this.bossY, endX, endY);
+        if (d <= 7.5) {
+          this.damagePlayerInBoss();
+        }
+      }
+      if (l.age < l.telegraphDuration + l.fireDuration) {
+        this.bossLasers[wLas++] = l;
+      }
+    }
+    this.bossLasers.length = wLas;
+  }
+
+  private tickSeraphimCombat(dt: number): void {
     if (this.completed || this.playerDefeated) return;
 
     this.bossTime += dt;
@@ -639,41 +929,8 @@ export class VaultPuzzleGame {
     this.bossX = 130 + Math.sin(this.bossTime * 0.95 * rage) * 74;
     this.bossY = 36 + Math.cos(this.bossTime * 1.6 * rage) * 6;
 
-    // 2. Spawn & collect Golden Arrows on the sand
-    this.arrowSpawnTimer -= dt;
-    if (this.groundArrows.length < 3 && this.arrowSpawnTimer <= 0) {
-      this.arrowSpawnTimer = 1.85;
-      this.spawnRandomGroundArrow();
-    }
-    for (const ga of this.groundArrows) {
-      ga.age += dt;
-    }
-
-    for (let i = this.groundArrows.length - 1; i >= 0; i--) {
-      const ga = this.groundArrows[i];
-      if (Math.hypot(this.playerX - ga.x, this.playerY - ga.y) <= 15 && this.heldArrows < 5) {
-        this.groundArrows.splice(i, 1);
-        this.heldArrows++;
-        this.rings.push({
-          x: ga.x,
-          y: ga.y,
-          color: '#FACC15',
-          age: 0,
-          lifetime: 0.35,
-          maxR: 14,
-        });
-        this.popups.push({
-          text: '+ARROW',
-          x: ga.x,
-          y: ga.y - 10,
-          color: '#FEF08A',
-          age: 0,
-          lifetime: 0.7,
-        });
-        if (this.onButtonPressedSound) this.onButtonPressedSound(this.heldArrows);
-        if (this.onStatusChange) this.onStatusChange();
-      }
-    }
+    // 2. Ground Torches & Thrown Torches
+    if (this.tickGroundAndThrownProjectiles(dt, 3, 1.85)) return;
 
     // 3. Seraphim Thrown Projectile Volleys
     this.projCooldown -= dt;
@@ -695,7 +952,7 @@ export class VaultPuzzleGame {
       }
     }
 
-    // 4. Seraphim Searing Lasers (telegraphed warning -> blazing sweep)
+    // 4. Seraphim Searing Lasers
     this.laserCooldown -= dt;
     if (this.laserCooldown <= 0) {
       this.laserCooldown = enraged ? 3.2 : 4.0;
@@ -738,79 +995,216 @@ export class VaultPuzzleGame {
         this.damagePlayerInBoss();
         continue;
       }
-      if (p.age < 3.8 && p.x > -10 && p.x < PUZZLE_CANVAS_W + 10 && p.y > -10 && p.y < PUZZLE_CANVAS_H + 10) {
+      if (
+        p.age < 3.8 &&
+        p.x > -10 &&
+        p.x < PUZZLE_CANVAS_W + 10 &&
+        p.y > -10 &&
+        p.y < PUZZLE_CANVAS_H + 10
+      ) {
         this.bossProjectiles[wProj++] = p;
       }
     }
     this.bossProjectiles.length = wProj;
 
     // 6. Advance Seraphim lasers
-    let wLas = 0;
-    for (let i = 0; i < this.bossLasers.length; i++) {
-      const l = this.bossLasers[i];
-      l.age += dt;
-      if (l.age >= l.telegraphDuration) {
-        l.angle += l.sweepVel * dt;
-        const endX = this.bossX + Math.cos(l.angle) * 260;
-        const endY = this.bossY + Math.sin(l.angle) * 260;
-        const d = distToSegment2D(this.playerX, this.playerY, this.bossX, this.bossY, endX, endY);
-        if (d <= 8) {
-          this.damagePlayerInBoss();
-        }
-      }
-      if (l.age < l.telegraphDuration + l.fireDuration) {
-        this.bossLasers[wLas++] = l;
-      }
-    }
-    this.bossLasers.length = wLas;
+    this.tickBossLasers(dt, 1.0);
+  }
 
-    // 7. Advance thrown player arrows
-    let wArr = 0;
-    for (let i = 0; i < this.thrownArrows.length; i++) {
-      const ta = this.thrownArrows[i];
-      ta.age += dt;
-      const dx = this.bossX - ta.x;
-      const dy = this.bossY - ta.y;
+  private tickTrexCombat(dt: number): void {
+    if (this.completed || this.playerDefeated) return;
+
+    this.bossTime += dt;
+    this.playerInvuln = Math.max(0, this.playerInvuln - dt);
+    this.bossHitFlash = Math.max(0, this.bossHitFlash - dt * 5.0);
+
+    const enraged = this.bossHp <= this.bossMaxHp * 0.5;
+    const rage = enraged ? 1.22 : 1.0;
+
+    if (this.tickGroundAndThrownProjectiles(dt, 3, 1.5)) return;
+
+    this.trexTimer -= dt;
+
+    if (this.trexPhase === 'stalk') {
+      // T-Rex stalks heavily toward the player, snapping its jaws!
+      const dx = this.playerX - this.bossX;
+      const dy = this.playerY - this.bossY;
       const dist = Math.hypot(dx, dy);
-      const spd = 230;
-      if (dist <= 15 || ta.age > 1.5) {
-        this.bossHp = Math.max(0, this.bossHp - 12.5);
-        this.bossHitFlash = 1.0;
-        this.shakeTimer = 0.18;
+      if (Math.abs(dx) > 2) this.trexFacingLeft = dx < 0;
+      if (dist > 2) {
+        const spd = 48 * rage;
+        this.bossX = Math.max(26, Math.min(PUZZLE_CANVAS_W - 26, this.bossX + (dx / dist) * spd * dt));
+        this.bossY = Math.max(64, Math.min(148, this.bossY + (dy / dist) * spd * dt));
+      }
+      if (this.trexTimer <= 0) {
+        this.trexPhase = 'roar';
+        this.trexTimer = enraged ? 0.58 : 0.68;
+        this.trexChargeAngle = Math.atan2(this.playerY - this.bossY, this.playerX - this.bossX);
+        this.trexFacingLeft = Math.cos(this.trexChargeAngle) < 0;
+        this.shakeTimer = 0.22;
         this.rings.push({
           x: this.bossX,
           y: this.bossY,
           color: '#FACC15',
           age: 0,
-          lifetime: 0.4,
-          maxR: 22,
+          lifetime: 0.45,
+          maxR: 26,
         });
         this.popups.push({
-          text: '-HIT!',
+          text: 'ROAR!',
           x: this.bossX,
-          y: this.bossY - 12,
-          color: '#FEF08A',
+          y: this.bossY - 16,
+          color: '#FDE047',
           age: 0,
-          lifetime: 0.7,
+          lifetime: 0.65,
         });
-        if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
-        if (this.onStatusChange) this.onStatusChange();
+      }
+    } else if (this.trexPhase === 'roar') {
+      // Lock charge angle slightly during first half of roar telegraph
+      if (this.trexTimer > 0.3) {
+        this.trexChargeAngle = Math.atan2(this.playerY - this.bossY, this.playerX - this.bossX);
+        this.trexFacingLeft = Math.cos(this.trexChargeAngle) < 0;
+      }
+      if (this.trexTimer <= 0) {
+        this.trexPhase = 'charge';
+        this.trexTimer = 0.92;
+        this.trexDustTimer = 0;
+      }
+    } else if (this.trexPhase === 'charge') {
+      // T-Rex bull-charges fast across the sand trying to eat you!
+      const chargeSpd = enraged ? 192 : 168;
+      const nx = this.bossX + Math.cos(this.trexChargeAngle) * chargeSpd * dt;
+      const ny = this.bossY + Math.sin(this.trexChargeAngle) * chargeSpd * dt;
 
-        if (this.bossHp <= 0) {
-          this.completed = true;
-          this.bossProjectiles = [];
-          this.bossLasers = [];
-          this.clearInputs();
-          if (this.onBossDefeated) this.onBossDefeated();
-          return;
+      this.trexDustTimer -= dt;
+      if (this.trexDustTimer <= 0) {
+        this.trexDustTimer = 0.12;
+        this.rings.push({
+          x: this.bossX,
+          y: this.bossY + 6,
+          color: '#F59E0B',
+          age: 0,
+          lifetime: 0.28,
+          maxR: 10,
+        });
+      }
+
+      const hitWall =
+        nx <= 26 || nx >= PUZZLE_CANVAS_W - 26 || ny <= 64 || ny >= 148;
+      this.bossX = Math.max(26, Math.min(PUZZLE_CANVAS_W - 26, nx));
+      this.bossY = Math.max(64, Math.min(148, ny));
+
+      if (hitWall || this.trexTimer <= 0) {
+        this.trexPhase = 'recover';
+        this.trexTimer = hitWall ? 0.62 : 0.38;
+        if (hitWall) {
+          this.shakeTimer = 0.2;
+          this.popups.push({
+            text: 'CRASH!',
+            x: this.bossX,
+            y: this.bossY - 14,
+            color: '#CBD5E1',
+            age: 0,
+            lifetime: 0.55,
+          });
         }
-      } else {
-        ta.x += (dx / dist) * spd * dt;
-        ta.y += (dy / dist) * spd * dt;
-        this.thrownArrows[wArr++] = ta;
+      }
+    } else {
+      // 'recover'
+      if (this.trexTimer <= 0) {
+        this.trexPhase = 'stalk';
+        this.trexTimer = enraged ? 1.12 : 1.48;
       }
     }
-    this.thrownArrows.length = wArr;
+
+    // Jaws bite check!
+    const biteOffset = this.trexFacingLeft ? -10 : 10;
+    const jawDist = Math.hypot(
+      this.playerX - (this.bossX + biteOffset),
+      this.playerY - this.bossY
+    );
+    const bodyDist = Math.hypot(this.playerX - this.bossX, this.playerY - this.bossY);
+    if (jawDist <= 14 || bodyDist <= 14) {
+      const hadInvuln = this.playerInvuln > 0;
+      this.damagePlayerInBoss('CHOMP!');
+      if (!hadInvuln) {
+        const dx = this.playerX - this.bossX;
+        const dy = this.playerY - this.bossY;
+        const d = Math.max(1, Math.hypot(dx, dy));
+        this.bossX = Math.max(26, Math.min(PUZZLE_CANVAS_W - 26, this.bossX - (dx / d) * 20));
+        this.bossY = Math.max(64, Math.min(148, this.bossY - (dy / d) * 20));
+      }
+    }
+  }
+
+  private tickSpiderCombat(dt: number): void {
+    if (this.completed || this.playerDefeated) return;
+
+    this.bossTime += dt;
+    this.playerInvuln = Math.max(0, this.playerInvuln - dt);
+    this.bossHitFlash = Math.max(0, this.bossHitFlash - dt * 5.0);
+    this.spiderSlowTimer = Math.max(0, this.spiderSlowTimer - dt);
+    this.spiderBootTimer = Math.max(0, this.spiderBootTimer - dt);
+
+    const enraged = this.bossHp <= this.bossMaxHp * 0.5;
+
+    if (this.tickGroundAndThrownProjectiles(dt, 4, 1.15)) return;
+
+    // 1. Giant Robot Spider chases player (FASTER than player until slowed by projectiles!)
+    if (this.spiderBootTimer <= 0) {
+      const dx = this.playerX - this.bossX;
+      const dy = this.playerY - this.bossY;
+      const dist = Math.hypot(dx, dy);
+      const curSpd = this.getSpiderCurrentSpeed();
+      if (dist > 2) {
+        this.bossX = Math.max(26, Math.min(PUZZLE_CANVAS_W - 26, this.bossX + (dx / dist) * curSpd * dt));
+        this.bossY = Math.max(64, Math.min(148, this.bossY + (dy / dist) * curSpd * dt));
+      }
+
+      if (Math.hypot(this.playerX - this.bossX, this.playerY - this.bossY) <= 15) {
+        const hadInvuln = this.playerInvuln > 0;
+        this.damagePlayerInBoss();
+        if (!hadInvuln && dist > 0.5) {
+          // Slight recoil step back after biting so spider doesn't overlap player
+          this.bossX = Math.max(26, Math.min(PUZZLE_CANVAS_W - 26, this.bossX - (dx / dist) * 20));
+          this.bossY = Math.max(64, Math.min(148, this.bossY - (dy / dist) * 20));
+        }
+      }
+    }
+
+    // 2. Giant Robot Spider fires sweeping Synth Lasers!
+    this.laserCooldown -= dt;
+    if (this.laserCooldown <= 0) {
+      this.laserCooldown = enraged ? 2.15 : 2.65;
+      const aim = Math.atan2(this.playerY - this.bossY, this.playerX - this.bossX);
+      const sweepDir = this.playerX >= this.bossX ? 1 : -1;
+      if (enraged) {
+        this.bossLasers.push({
+          angle: aim - 0.24,
+          sweepVel: 0.22 * sweepDir,
+          age: 0,
+          telegraphDuration: 0.85,
+          fireDuration: 0.7,
+        });
+        this.bossLasers.push({
+          angle: aim + 0.24,
+          sweepVel: -0.22 * sweepDir,
+          age: 0,
+          telegraphDuration: 0.85,
+          fireDuration: 0.7,
+        });
+      } else {
+        this.bossLasers.push({
+          angle: aim,
+          sweepVel: 0.28 * sweepDir,
+          age: 0,
+          telegraphDuration: 0.85,
+          fireDuration: 0.72,
+        });
+      }
+    }
+
+    this.tickBossLasers(dt, this.spiderSlowTimer > 0 ? 0.45 : 1.0);
   }
 
   public tick(dtSec: number): void {
@@ -840,7 +1234,7 @@ export class VaultPuzzleGame {
       if (this.heldKeys.has('w') || this.heldKeys.has('arrowup')) iy -= 1;
       if (this.heldKeys.has('s') || this.heldKeys.has('arrowdown')) iy += 1;
 
-      const speed = this.room === 'boss' ? 92 : 84;
+      const speed = this.getPlayerMoveSpeed();
       if (ix !== 0 || iy !== 0) {
         const len = Math.hypot(ix, iy);
         ix /= len;
@@ -913,7 +1307,11 @@ export class VaultPuzzleGame {
     }
 
     if (this.room === 'boss') {
-      this.tickBossCombat(dt);
+      this.tickSeraphimCombat(dt);
+    } else if (this.room === 'trex_boss') {
+      this.tickTrexCombat(dt);
+    } else if (this.room === 'spider_boss') {
+      this.tickSpiderCombat(dt);
     }
 
     // Smooth camera follow on Beach
@@ -1066,24 +1464,20 @@ export class VaultPuzzleGame {
     ctx.save();
     if (playerBehind) ctx.globalAlpha = 0.42;
 
-    // Tall 2.5D Stepped Craggy Sea-Stack Spire (front face + lighter top ledges + side depth!)
+    // Tall 2.5D Stepped Craggy Sea-Stack Spire
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(x - 17, y - 26, 34, 34);
     ctx.fillRect(x - 12 + shift, y - 38, 24, 14);
 
-    // Side 2.5D face
     ctx.fillStyle = '#475569';
     ctx.fillRect(x - 16, y - 25, 32, 32);
-    // Front sunlit stone face
     ctx.fillStyle = '#64748B';
     ctx.fillRect(x - 15, y - 20, 30, 26);
-    // Top flat 2.5D rock ledges
     ctx.fillStyle = '#94A3B8';
     ctx.fillRect(x - 15, y - 25, 30, 6);
     ctx.fillRect(x - 11 + shift, y - 37, 22, 12);
     ctx.fillStyle = '#CBD5E1';
     ctx.fillRect(x - 10 + shift, y - 37, 20, 5);
-    // Pink sea coral & green moss accents
     ctx.fillStyle = '#22C55E';
     ctx.fillRect(x - 9 + shift, y - 36, 7, 3);
     ctx.fillStyle = '#FB7185';
@@ -1104,7 +1498,7 @@ export class VaultPuzzleGame {
     ctx.save();
     if (playerBehind) ctx.globalAlpha = 0.42;
 
-    // 2.5D Wooden Driftwood Crate (top face + front face)
+    // 2.5D Wooden Driftwood Crate
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(x - 14, y - 14, 28, 20);
     ctx.fillStyle = '#92400E';
@@ -1143,31 +1537,25 @@ export class VaultPuzzleGame {
     const ry = Math.round(40 - oy);
     const shift = this.sideShift(210 + slidePx);
 
-    // Scraped sand groove left behind as the rock slides out of the way!
     if (slidePx > 2) {
       ctx.fillStyle = '#D97706';
       ctx.fillRect(Math.round(198 - ox), ry + 11, slidePx, 4);
     }
 
-    // Shadow
     ctx.fillStyle = 'rgba(24, 20, 37, 0.35)';
     ctx.fillRect(rx - 17, ry + 11, 34, 5);
 
-    // Chunky 2.5D Cliff Boulder (Top Ledge + Ridged Front Face + Moss)
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(rx - 16, ry - 16, 32, 30);
     ctx.fillRect(rx - 13 + shift, ry - 20, 26, 6);
 
-    // Front boulder face
     ctx.fillStyle = '#57534E';
     ctx.fillRect(rx - 15, ry - 10, 30, 23);
     ctx.fillStyle = '#78716C';
     ctx.fillRect(rx - 13, ry - 10, 26, 17);
-    // Top 2.5D boulder crown
     ctx.fillStyle = '#A8A29E';
     ctx.fillRect(rx - 15, ry - 15, 30, 6);
     ctx.fillRect(rx - 12 + shift, ry - 19, 24, 5);
-    // Coastal moss & carved spiral rune on the rock
     ctx.fillStyle = '#22C55E';
     ctx.fillRect(rx - 10 + shift, ry - 18, 9, 3);
     ctx.fillStyle = this.isDoorUnlocked() ? '#2DD4BF' : '#44403C';
@@ -1176,13 +1564,68 @@ export class VaultPuzzleGame {
     ctx.fillRect(rx - 1, ry, 2, 2);
   }
 
+  private drawPixelTorchSprite(
+    ctx: CanvasRenderingContext2D,
+    tx: number,
+    ty: number,
+    nowSec: number,
+    seed = 0
+  ): void {
+    const flick = Math.floor(nowSec * 10 + seed) % 2 === 0;
+    // Wooden torch handle
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(tx - 2, ty - 2, 4, 9);
+    ctx.fillStyle = '#92400E';
+    ctx.fillRect(tx - 1, ty - 1, 2, 7);
+    ctx.fillStyle = '#B45309';
+    ctx.fillRect(tx - 1, ty - 1, 1, 5);
+    // Flickering pixel flame head
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(tx - 3, ty - 7, 6, 6);
+    ctx.fillStyle = flick ? '#F97316' : '#EA580C';
+    ctx.fillRect(tx - 2, ty - 6, 4, 4);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(tx - 1, ty - (flick ? 7 : 6), 2, 4);
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(tx - 1, ty - 4, 2, 2);
+  }
+
+  private drawPixelBoneSpearSprite(ctx: CanvasRenderingContext2D, sx: number, sy: number): void {
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(sx - 2, sy - 6, 4, 12);
+    ctx.fillStyle = '#92400E';
+    ctx.fillRect(sx - 1, sy - 2, 2, 7);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(sx - 2, sy - 6, 4, 4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sx - 1, sy - 6, 2, 2);
+  }
+
+  private drawPixelShockBoltSprite(
+    ctx: CanvasRenderingContext2D,
+    bx: number,
+    by: number,
+    nowSec: number,
+    seed = 0
+  ): void {
+    const pulse = Math.floor(nowSec * 10 + seed) % 2 === 0;
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(bx - 4, by - 4, 8, 8);
+    ctx.fillStyle = pulse ? '#0284C7' : '#EC4899';
+    ctx.fillRect(bx - 3, by - 3, 6, 6);
+    ctx.fillStyle = '#67E8F9';
+    ctx.fillRect(bx - 2, by - 2, 4, 4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(bx - 1, by - 1, 2, 2);
+  }
+
   private drawPlayerSprite(
     ctx: CanvasRenderingContext2D,
     screenX: number,
     screenY: number,
     nowSec: number
   ): void {
-    if (this.room === 'boss' && this.playerInvuln > 0 && Math.floor(nowSec * 18) % 2 === 1) {
+    if (this.isBossMode() && this.playerInvuln > 0 && Math.floor(nowSec * 18) % 2 === 1) {
       return;
     }
     const spr = PIXEL_ATLAS.getChickenSprite('pecker') ?? PIXEL_ATLAS.getChickenSprite('bantam');
@@ -1201,19 +1644,19 @@ export class VaultPuzzleGame {
     if (this.facingLeft) {
       ctx.scale(-1, 1);
     }
-    // Native 1:1 26x26 pixel sprite (feet at row 21 rest right on screenY!)
     ctx.drawImage(frame, -13, -22);
     ctx.restore();
 
-    if (this.room === 'boss' && this.heldArrows > 0) {
+    if (this.isBossMode() && this.heldTorches > 0) {
       const ax = Math.round(screenX + (this.facingLeft ? -9 : 9));
-      const ay = Math.round(screenY - 12);
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(ax - 2, ay - 5, 4, 10);
-      ctx.fillStyle = '#FACC15';
-      ctx.fillRect(ax - 1, ay - 3, 2, 7);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(ax - 2, ay - 5, 4, 2);
+      const ay = Math.round(screenY - 11);
+      if (this.room === 'trex_boss') {
+        this.drawPixelBoneSpearSprite(ctx, ax, ay);
+      } else if (this.room === 'spider_boss') {
+        this.drawPixelShockBoltSprite(ctx, ax, ay, nowSec, 1);
+      } else {
+        this.drawPixelTorchSprite(ctx, ax, ay, nowSec, 1);
+      }
     }
   }
 
@@ -1226,7 +1669,6 @@ export class VaultPuzzleGame {
     ctx.fillStyle = '#FDE68A';
     ctx.fillRect(0, 0, PUZZLE_CANVAS_W, PUZZLE_CANVAS_H);
 
-    // Subtle pixel sand ripples & warm dither patches
     ctx.fillStyle = '#FCD34D';
     for (let wy = 62; wy < 194; wy += 22) {
       for (let wx = 18; wx < BEACH_W - 18; wx += 36) {
@@ -1240,7 +1682,6 @@ export class VaultPuzzleGame {
     // 2. 2.5D Coastal Sandstone Cliff Wall along North Edge (y = 0..54)
     const cliffBot = 52 - oy;
     if (cliffBot > 0) {
-      // Grassy cliff-top ridge (y = 0..14)
       ctx.fillStyle = '#16A34A';
       ctx.fillRect(0, -oy, PUZZLE_CANVAS_W, 14);
       ctx.fillStyle = '#4ADE80';
@@ -1248,7 +1689,6 @@ export class VaultPuzzleGame {
       ctx.fillStyle = OUTLINE;
       ctx.fillRect(0, 14 - oy, PUZZLE_CANVAS_W, 2);
 
-      // Layered 2.5D vertical sandstone cliff face (y = 16..52)
       ctx.fillStyle = '#B45309';
       ctx.fillRect(0, 16 - oy, PUZZLE_CANVAS_W, 36);
       ctx.fillStyle = '#D97706';
@@ -1258,7 +1698,6 @@ export class VaultPuzzleGame {
       ctx.fillStyle = OUTLINE;
       ctx.fillRect(0, 52 - oy, PUZZLE_CANVAS_W, 2);
 
-      // Vertical rock strata cracks on the cliff
       ctx.fillStyle = '#78350F';
       for (let cx = 24; cx < BEACH_W; cx += 44) {
         if (Math.abs(cx - 210) < 28) continue;
@@ -1266,7 +1705,6 @@ export class VaultPuzzleGame {
         ctx.fillRect(cx + 12 - ox, 26 - oy, 2, 22);
       }
 
-      // Dark Arched Hidden Cave Entrance carved into the Cliff at x = 210!
       const caveX = 210 - ox;
       ctx.fillStyle = OUTLINE;
       ctx.fillRect(caveX - 14, 21 - oy, 28, 33);
@@ -1274,13 +1712,11 @@ export class VaultPuzzleGame {
       ctx.fillStyle = '#090D16';
       ctx.fillRect(caveX - 12, 23 - oy, 24, 31);
       ctx.fillRect(caveX - 9, 20 - oy, 18, 4);
-      // Subtle warm lantern glow inside cave once rock begins sliding!
       if (this.rockSlideProgress > 0.1) {
         ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
         ctx.fillRect(caveX - 8, 34 - oy, 16, 20);
       }
 
-      // 3 Shell-Rune Totem Stones embedded in the cliff above the Cave!
       const runeOffsets = [-18, 0, 18];
       for (let i = 0; i < 3; i++) {
         const lit = this.buttons[i]?.pressed ?? false;
@@ -1301,20 +1737,16 @@ export class VaultPuzzleGame {
     const waveShift = Math.round(Math.sin(nowSec * 2.4) * 3);
     const wetY = 196 - oy;
     if (wetY < PUZZLE_CANVAS_H) {
-      // Wet darker golden sand
       ctx.fillStyle = '#EAB308';
       ctx.fillRect(0, wetY, PUZZLE_CANVAS_W, PUZZLE_CANVAS_H - wetY);
-      // Lapping shallow turquoise tide
       const shallowY = 205 + waveShift - oy;
       ctx.fillStyle = '#38BDF8';
       ctx.fillRect(0, shallowY, PUZZLE_CANVAS_W, PUZZLE_CANVAS_H - shallowY);
-      // Crisp white pixel seafoam line!
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, shallowY, PUZZLE_CANVAS_W, 2);
       for (let fx = 0; fx < PUZZLE_CANVAS_W; fx += 18) {
         ctx.fillRect(fx + ((Math.floor(nowSec * 6) * 3) % 9), shallowY + 2, 8, 1);
       }
-      // Deep ocean water
       const deepY = 218 - oy;
       ctx.fillStyle = '#0284C7';
       ctx.fillRect(0, deepY, PUZZLE_CANVAS_W, PUZZLE_CANVAS_H - deepY);
@@ -1348,7 +1780,6 @@ export class VaultPuzzleGame {
       }
     }
 
-    // Click-to-walk target ripple
     if (this.moveTarget) {
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1;
@@ -1360,20 +1791,22 @@ export class VaultPuzzleGame {
       );
     }
 
-    // 5. Hidden Buttons on the Sand (drawn before overhanging 2.5D landmarks!)
     for (const btn of this.buttons) {
       this.drawBeachButton(ctx, btn, ox, oy, nowSec);
     }
 
-    // Rings
     for (const r of this.rings) {
       const rad = Math.round(r.maxR * (r.age / r.lifetime));
       ctx.strokeStyle = r.color;
       ctx.lineWidth = 1;
-      ctx.strokeRect(Math.round(r.x - ox - rad), Math.round(r.y - oy - rad * 0.6), rad * 2, Math.round(rad * 1.2));
+      ctx.strokeRect(
+        Math.round(r.x - ox - rad),
+        Math.round(r.y - oy - rad * 0.6),
+        rad * 2,
+        Math.round(rad * 1.2)
+      );
     }
 
-    // 6. Y-Sorted 2.5D Entities (Sliding Cliff Rock, Palm Grove, Sea-Stack, Cabana, Player Chicken!)
     const renderables: { sortY: number; draw: () => void }[] = [
       { sortY: 54, draw: () => this.drawSlidingCliffRock(ctx, ox, oy) },
       { sortY: 112, draw: () => this.drawEastSeaStackRock(ctx, ox, oy) },
@@ -1389,7 +1822,6 @@ export class VaultPuzzleGame {
       item.draw();
     }
 
-    // 7. Crisp Pixel Prompts & Popups
     ctx.font = 'bold 8px "Silkscreen", monospace';
     ctx.textAlign = 'center';
 
@@ -1413,14 +1845,11 @@ export class VaultPuzzleGame {
   }
 
   private renderCaveRoom(ctx: CanvasRenderingContext2D, nowSec: number): void {
-    // Cozy Deltarune / Pokemon Secret Sea-Cave Interior!
     ctx.fillStyle = '#090D16';
     ctx.fillRect(0, 0, PUZZLE_CANVAS_W, PUZZLE_CANVAS_H);
 
-    // Cave floor slab
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(36, 36, PUZZLE_CANVAS_W - 72, 128);
-    // 2.5D North Cave Rock Wall (y = 22..52)
     ctx.fillStyle = '#44403C';
     ctx.fillRect(38, 22, PUZZLE_CANVAS_W - 76, 30);
     ctx.fillStyle = '#57534E';
@@ -1428,32 +1857,22 @@ export class VaultPuzzleGame {
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(38, 52, PUZZLE_CANVAS_W - 76, 2);
 
-    // Sandy stone cave floor
     ctx.fillStyle = '#292524';
     ctx.fillRect(38, 54, PUZZLE_CANVAS_W - 76, 108);
     ctx.fillStyle = '#3F3A36';
     ctx.fillRect(108, 80, 44, 82);
 
-    // Warm sunlit exit beam at bottom cave mouth!
     ctx.fillStyle = '#FDE68A';
     ctx.fillRect(112, 152, 36, 18);
     ctx.fillStyle = 'rgba(253, 230, 138, 0.22)';
     ctx.fillRect(104, 136, 52, 18);
 
-    // Two flickering coastal torches on the north wall
     for (const tx of [82, 178]) {
-      const flick = Math.floor(nowSec * 8 + tx) % 2 === 0;
       ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
       ctx.fillRect(tx - 16, 42, 32, 26);
-      ctx.fillStyle = '#78350F';
-      ctx.fillRect(tx - 2, 36, 4, 9);
-      ctx.fillStyle = flick ? '#FACC15' : '#F97316';
-      ctx.fillRect(tx - 3, 31, 6, 6);
-      ctx.fillStyle = '#FEF9C3';
-      ctx.fillRect(tx - 1, 33, 2, 3);
+      this.drawPixelTorchSprite(ctx, tx, 38, nowSec, tx);
     }
 
-    // 2.5D Stone Keypad Pedestal in center (x=130, y=74) & Player depth-sorted!
     const drawPedestal = () => {
       const shift = this.sideShift(130);
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -1464,7 +1883,6 @@ export class VaultPuzzleGame {
       ctx.fillRect(119, 64, 22, 17);
       ctx.fillStyle = '#A8A29E';
       ctx.fillRect(119 + shift, 57, 22, 8);
-      // Glowing keypad face on top of stone pedestal
       ctx.fillStyle = OUTLINE;
       ctx.fillRect(122 + shift, 58, 16, 6);
       ctx.fillStyle = Math.floor(nowSec * 4) % 2 === 0 ? '#2DD4BF' : '#67E8F9';
@@ -1493,17 +1911,14 @@ export class VaultPuzzleGame {
     const cx = Math.round(this.bossX);
     const flash = this.bossHitFlash > 0.2;
 
-    // Shadow on twilight cove sand
     ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
     ctx.fillRect(cx - 16, Math.round(this.bossY) + 18, 32, 5);
 
-    // Golden Halo Ring above Eyeball
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(cx - 9, hoverY - 17, 18, 4);
     ctx.fillStyle = '#FACC15';
     ctx.fillRect(cx - 8, hoverY - 16, 16, 2);
 
-    // SIX ANIMATED PIXEL WINGS (3 pairs: upper, middle, lower)
     const pairs = [
       { dy: -7, span: 28, h: 6, ph: 0.0, tip: '#FACC15' },
       { dy: 0, span: 34, h: 7, ph: 0.9, tip: '#FB7185' },
@@ -1527,7 +1942,6 @@ export class VaultPuzzleGame {
       }
     }
 
-    // Central Floating Eyeball
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(cx - 10, hoverY - 8, 20, 16);
     ctx.fillRect(cx - 8, hoverY - 10, 16, 20);
@@ -1535,7 +1949,6 @@ export class VaultPuzzleGame {
     ctx.fillRect(cx - 9, hoverY - 7, 18, 14);
     ctx.fillRect(cx - 7, hoverY - 9, 14, 18);
 
-    // Tracking Iris & Slit Pupil
     const ang = Math.atan2(this.playerY - hoverY, this.playerX - cx);
     const lx = Math.round(Math.cos(ang) * 2);
     const ly = Math.round(Math.sin(ang) * 2);
@@ -1549,7 +1962,226 @@ export class VaultPuzzleGame {
     ctx.fillRect(cx + lx - 3, hoverY + ly - 3, 2, 2);
   }
 
-  private renderBossRoom(ctx: CanvasRenderingContext2D, nowSec: number): void {
+  private drawTrexPixelBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    const cx = Math.round(this.bossX);
+    const cy = Math.round(this.bossY);
+    const flash = this.bossHitFlash > 0.2;
+    const isCharging = this.trexPhase === 'charge';
+    const isRoaring = this.trexPhase === 'roar';
+    const stomp =
+      this.trexPhase === 'recover'
+        ? 0
+        : Math.floor(nowSec * (isCharging ? 16 : 7)) % 2;
+    const jawGap = isRoaring
+      ? 5
+      : isCharging
+      ? 2 + (Math.floor(nowSec * 18) % 2) * 3
+      : (Math.floor(nowSec * 6) % 2) * 2;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(24, 20, 37, 0.36)';
+    ctx.fillRect(cx - 17, cy + 7, 34, 6);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (this.trexFacingLeft) {
+      ctx.scale(-1, 1);
+    }
+
+    const bodyDark = flash ? '#E2E8F0' : '#15803D';
+    const bodyMain = flash ? '#FFFFFF' : '#22C55E';
+    const belly = flash ? '#FEF08A' : '#FDE68A';
+    const ridge = flash ? '#FACC15' : '#F97316';
+
+    // Thick muscular T-Rex Tail (-20..-6)
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(-20, -4, 15, 7);
+    ctx.fillRect(-24, -3, 5, 4);
+    ctx.fillStyle = bodyDark;
+    ctx.fillRect(-19, -3, 13, 5);
+    ctx.fillRect(-23, -2, 4, 2);
+
+    // Stomping Clawed Hind Legs
+    const legA = stomp === 0 ? 0 : -2;
+    const legB = stomp === 0 ? -2 : 0;
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(-8, 3 + legA, 6, 8);
+    ctx.fillRect(-1, 3 + legB, 6, 8);
+    ctx.fillStyle = bodyDark;
+    ctx.fillRect(-7, 4 + legA, 4, 6);
+    ctx.fillStyle = bodyMain;
+    ctx.fillRect(0, 4 + legB, 4, 6);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(-4, 9 + legA, 2, 2);
+    ctx.fillRect(3, 9 + legB, 2, 2);
+
+    // Torso & Back Ridges
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(-11, -10, 18, 14);
+    ctx.fillStyle = bodyMain;
+    ctx.fillRect(-10, -9, 16, 12);
+    ctx.fillStyle = belly;
+    ctx.fillRect(-5, -2, 10, 5);
+    ctx.fillStyle = ridge;
+    ctx.fillRect(-9, -12, 3, 2);
+    ctx.fillRect(-4, -12, 3, 2);
+
+    // Tiny T-Rex Arms!
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(5, -3, 5, 4);
+    ctx.fillStyle = bodyMain;
+    ctx.fillRect(5, -2, 4, 2);
+
+    // Massive Tyrannosaurus Upper Skull & Snout
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(1, -19, 18, 10);
+    ctx.fillStyle = bodyMain;
+    ctx.fillRect(2, -18, 16, 8);
+    ctx.fillStyle = '#4ADE80';
+    ctx.fillRect(3, -18, 13, 2);
+    // Fierce glowing eye
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(6, -16, 3, 3);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(7, -15, 2, 2);
+    // Upper serrated white teeth!
+    ctx.fillStyle = '#FFFFFF';
+    for (let tx = 6; tx <= 16; tx += 3) {
+      ctx.fillRect(tx, -9, 2, 2);
+    }
+
+    // Snapping Lower Jaw + Lower Fangs!
+    const jy = -8 + jawGap;
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(3, jy, 15, 5);
+    ctx.fillStyle = bodyDark;
+    ctx.fillRect(4, jy + 1, 13, 3);
+    ctx.fillStyle = '#FFFFFF';
+    for (let tx = 7; tx <= 15; tx += 4) {
+      ctx.fillRect(tx, jy - 1, 2, 2);
+    }
+
+    ctx.restore();
+  }
+
+  private drawRobotSpiderPixelBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    const cx = Math.round(this.bossX);
+    const cy = Math.round(this.bossY);
+    const flash = this.bossHitFlash > 0.2;
+    const slowed = this.spiderSlowTimer > 0;
+    const gaitSpeed = slowed ? 5 : 15;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.fillRect(cx - 18, cy + 7, 36, 6);
+
+    // 8 Articulated Mechanical Spider Legs (4 per side)
+    const legRows = [-6, -2, 2, 6];
+    for (let i = 0; i < 4; i++) {
+      const liftL = Math.round(Math.sin(nowSec * gaitSpeed + i * 1.6) * 2);
+      const liftR = Math.round(Math.cos(nowSec * gaitSpeed + i * 1.6) * 2);
+      const ly = cy + legRows[i];
+
+      // Left mechanical leg (knee + claw)
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(cx - 18, ly - 3 + liftL, 10, 3);
+      ctx.fillRect(cx - 21, ly - 1 + liftL, 4, 6);
+      ctx.fillStyle = flash ? '#FFFFFF' : slowed ? '#38BDF8' : '#64748B';
+      ctx.fillRect(cx - 17, ly - 2 + liftL, 8, 1);
+      ctx.fillStyle = slowed ? '#67E8F9' : '#EC4899';
+      ctx.fillRect(cx - 20, ly + liftL, 2, 4);
+
+      // Right mechanical leg (knee + claw)
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(cx + 8, ly - 3 + liftR, 10, 3);
+      ctx.fillRect(cx + 17, ly - 1 + liftR, 4, 6);
+      ctx.fillStyle = flash ? '#FFFFFF' : slowed ? '#38BDF8' : '#64748B';
+      ctx.fillRect(cx + 9, ly - 2 + liftR, 8, 1);
+      ctx.fillStyle = slowed ? '#67E8F9' : '#EC4899';
+      ctx.fillRect(cx + 18, ly + liftR, 2, 4);
+    }
+
+    // Rear Synth-Reactor Abdomen
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(cx - 10, cy - 13, 20, 10);
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1E293B';
+    ctx.fillRect(cx - 9, cy - 12, 18, 8);
+    ctx.fillStyle = slowed ? '#22D3EE' : '#EC4899';
+    ctx.fillRect(cx - 6, cy - 10, 12, 4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - 3, cy - 9, 6, 2);
+
+    // Armored Chrome Cephalothorax + Laser Multi-Eye Array
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(cx - 9, cy - 5, 18, 12);
+    ctx.fillStyle = flash ? '#FFFFFF' : '#334155';
+    ctx.fillRect(cx - 8, cy - 4, 16, 10);
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(cx - 6, cy - 3, 12, 2);
+
+    // 4 Glowing Spider Laser Eyes
+    const eyeCol = slowed ? '#67E8F9' : '#EF4444';
+    ctx.fillStyle = eyeCol;
+    ctx.fillRect(cx - 6, cy + 1, 2, 2);
+    ctx.fillRect(cx - 3, cy + 2, 2, 3);
+    ctx.fillRect(cx + 1, cy + 2, 2, 3);
+    ctx.fillRect(cx + 4, cy + 1, 2, 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - 2, cy + 2, 1, 1);
+    ctx.fillRect(cx + 2, cy + 2, 1, 1);
+
+    // Crackling Electric Slow Aura when slowed by player projectiles!
+    if (slowed) {
+      ctx.strokeStyle = Math.floor(nowSec * 14) % 2 === 0 ? '#22D3EE' : '#FFFFFF';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - 15, cy - 11, 30, 19);
+    }
+  }
+
+  private drawTopBossHud(
+    ctx: CanvasRenderingContext2D,
+    bossTitle: string,
+    barColor: string,
+    ammoPrefix: string,
+    ammoColor: string
+  ): void {
+    ctx.font = 'bold 7px "Silkscreen", monospace';
+    // Hearts
+    ctx.fillStyle = 'rgba(24, 20, 37, 0.86)';
+    ctx.fillRect(4, 3, 52, 11);
+    for (let h = 0; h < this.playerMaxHp; h++) {
+      ctx.fillStyle = h < this.playerHp ? '#EF4444' : '#475569';
+      ctx.fillRect(7 + h * 9, 6, 6, 5);
+    }
+
+    // Boss HP Bar
+    const bw = 108;
+    const bx = Math.round((PUZZLE_CANVAS_W - bw) * 0.5);
+    ctx.fillStyle = 'rgba(24, 20, 37, 0.88)';
+    ctx.fillRect(bx - 2, 3, bw + 4, 12);
+    ctx.fillStyle = '#450A0A';
+    ctx.fillRect(bx, 9, bw, 4);
+    ctx.fillStyle = barColor;
+    ctx.fillRect(bx, 9, Math.round(bw * (this.bossHp / this.bossMaxHp)), 4);
+    ctx.fillStyle = '#FEF08A';
+    ctx.textAlign = 'center';
+    ctx.fillText(bossTitle, PUZZLE_CANVAS_W * 0.5, 8);
+
+    // Held Projectiles (TORCH / SPEAR / BOLT)
+    ctx.fillStyle = 'rgba(24, 20, 37, 0.86)';
+    ctx.fillRect(PUZZLE_CANVAS_W - 64, 3, 60, 11);
+    ctx.fillStyle = this.heldTorches > 0 ? ammoColor : '#94A3B8';
+    ctx.fillText(`${ammoPrefix}: ${this.heldTorches}`, PUZZLE_CANVAS_W - 34, 11);
+
+    for (const pop of this.popups) {
+      ctx.fillStyle = OUTLINE;
+      ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+    }
+  }
+
+  private renderSeraphimBossRoom(ctx: CanvasRenderingContext2D, nowSec: number): void {
     const shakeX = this.shakeTimer > 0 ? Math.round(Math.sin(this.shakeTimer * 55) * 2) : 0;
     ctx.save();
     ctx.translate(shakeX, 0);
@@ -1557,7 +2189,6 @@ export class VaultPuzzleGame {
     // Twilight Blood-Moon Ocean & Sea-Cliff Cove Arena!
     ctx.fillStyle = '#1E1B4B';
     ctx.fillRect(-4, 0, PUZZLE_CANVAS_W + 8, 56);
-    // Shimmering twilight sea horizon behind Seraphim
     ctx.fillStyle = '#312E81';
     ctx.fillRect(0, 34, PUZZLE_CANVAS_W, 24);
     ctx.fillStyle = '#F43F5E';
@@ -1565,18 +2196,17 @@ export class VaultPuzzleGame {
       ctx.fillRect(sx + (Math.floor(nowSec * 6) % 8), 44, 8, 1);
     }
 
-    // 2.5D Cliff-Top Sandy Cove Arena Floor (y = 58..158)
+    // 2.5D Cliff-Top Sandy Cove Arena Floor
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(12, 56, PUZZLE_CANVAS_W - 24, 106);
     ctx.fillStyle = '#D97706';
     ctx.fillRect(14, 58, PUZZLE_CANVAS_W - 28, 96);
     ctx.fillStyle = '#FDE68A';
     ctx.fillRect(18, 62, PUZZLE_CANVAS_W - 36, 86);
-    // 2.5D front cliff lip at bottom
     ctx.fillStyle = '#92400E';
     ctx.fillRect(14, 150, PUZZLE_CANVAS_W - 28, 10);
 
-    // Laser warning telegraphs on sand
+    // Laser warning telegraphs
     for (const l of this.bossLasers) {
       if (l.age < l.telegraphDuration) {
         ctx.save();
@@ -1591,33 +2221,29 @@ export class VaultPuzzleGame {
       }
     }
 
-    // Ground Golden Arrows to collect
-    for (const ga of this.groundArrows) {
-      const gx = Math.round(ga.x);
-      const gy = Math.round(ga.y + Math.sin(nowSec * 5 + ga.id));
-      ctx.strokeStyle = '#F59E0B';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(gx - 6, gy - 4, 12, 8);
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(gx - 2, gy - 6, 4, 11);
-      ctx.fillStyle = '#FACC15';
-      ctx.fillRect(gx - 1, gy - 4, 2, 8);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(gx - 2, gy - 6, 4, 2);
+    // Ground Flickering Torches to collect!
+    for (const gt of this.groundTorches) {
+      const gx = Math.round(gt.x);
+      const gy = Math.round(gt.y + Math.sin(nowSec * 5 + gt.id));
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.24)';
+      ctx.fillRect(gx - 7, gy - 5, 14, 10);
+      this.drawPixelTorchSprite(ctx, gx, gy, nowSec, gt.id);
     }
 
-    // Rings
     for (const r of this.rings) {
       const rad = Math.round(r.maxR * (r.age / r.lifetime));
       ctx.strokeStyle = r.color;
-      ctx.strokeRect(Math.round(r.x - rad), Math.round(r.y - rad * 0.6), rad * 2, Math.round(rad * 1.2));
+      ctx.strokeRect(
+        Math.round(r.x - rad),
+        Math.round(r.y - rad * 0.6),
+        rad * 2,
+        Math.round(rad * 1.2)
+      );
     }
 
-    // Seraphim & Player
     this.drawSeraphimPixelBoss(ctx, nowSec);
     this.drawPlayerSprite(ctx, this.playerX, this.playerY, nowSec);
 
-    // Enemy Projectiles
     for (const p of this.bossProjectiles) {
       const px = Math.round(p.x);
       const py = Math.round(p.y);
@@ -1629,7 +2255,6 @@ export class VaultPuzzleGame {
       ctx.fillRect(px - 1, py - 1, 2, 2);
     }
 
-    // Active Firing Lasers
     for (const l of this.bossLasers) {
       if (l.age >= l.telegraphDuration) {
         const ex = this.bossX + Math.cos(l.angle) * 260;
@@ -1650,55 +2275,215 @@ export class VaultPuzzleGame {
       }
     }
 
-    // Thrown Player Arrows
-    for (const ta of this.thrownArrows) {
-      const tx = Math.round(ta.x);
-      const ty = Math.round(ta.y);
-      ctx.fillStyle = OUTLINE;
-      ctx.fillRect(tx - 2, ty - 6, 5, 12);
-      ctx.fillStyle = '#2DD4BF';
-      ctx.fillRect(tx - 1, ty - 4, 3, 9);
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(tx - 2, ty - 6, 5, 3);
+    // Thrown Flaming Torches!
+    for (const tt of this.thrownTorches) {
+      const tx = Math.round(tt.x);
+      const ty = Math.round(tt.y);
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
+      ctx.fillRect(tx - 5, ty - 2, 10, 10);
+      this.drawPixelTorchSprite(ctx, tx, ty, nowSec, Math.floor(tt.age * 30));
     }
 
     ctx.restore();
+    this.drawTopBossHud(ctx, 'SERAPHIM', '#EF4444', 'TORCH', '#FACC15');
+  }
 
-    // Top Crisp Pixel HUD (Hearts | SERAPHIM HP | ARROWS)
-    ctx.font = 'bold 7px "Silkscreen", monospace';
-    // Hearts
-    ctx.fillStyle = 'rgba(24, 20, 37, 0.85)';
-    ctx.fillRect(4, 3, 52, 11);
-    for (let h = 0; h < this.playerMaxHp; h++) {
-      ctx.fillStyle = h < this.playerHp ? '#EF4444' : '#475569';
-      ctx.fillRect(7 + h * 9, 6, 6, 5);
+  private renderTrexBossRoom(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    const shakeX = this.shakeTimer > 0 ? Math.round(Math.sin(this.shakeTimer * 55) * 2) : 0;
+    ctx.save();
+    ctx.translate(shakeX, 0);
+
+    // Prehistoric Fossil Canyon Cliff Wall & Sunlit Sand Arena!
+    ctx.fillStyle = '#78350F';
+    ctx.fillRect(-4, 0, PUZZLE_CANVAS_W + 8, 56);
+    ctx.fillStyle = '#15803D';
+    ctx.fillRect(0, 12, PUZZLE_CANVAS_W, 8);
+    ctx.fillStyle = '#B45309';
+    ctx.fillRect(0, 20, PUZZLE_CANVAS_W, 34);
+    ctx.fillStyle = '#92400E';
+    ctx.fillRect(0, 44, PUZZLE_CANVAS_W, 10);
+
+    // Embedded White Dino Fossils in the Canyon Cliff!
+    for (const fx of [48, 208]) {
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(fx - 8, 28, 10, 6);
+      ctx.fillRect(fx + 3, 30, 6, 4);
+      ctx.fillStyle = '#78350F';
+      ctx.fillRect(fx - 5, 30, 2, 2);
     }
 
-    // Boss HP Bar
-    const bw = 110;
-    const bx = Math.round((PUZZLE_CANVAS_W - bw) * 0.5);
-    ctx.fillStyle = 'rgba(24, 20, 37, 0.88)';
-    ctx.fillRect(bx - 2, 3, bw + 4, 12);
-    ctx.fillStyle = '#450A0A';
-    ctx.fillRect(bx, 9, bw, 4);
-    ctx.fillStyle = '#EF4444';
-    ctx.fillRect(bx, 9, Math.round(bw * (this.bossHp / this.bossMaxHp)), 4);
-    ctx.fillStyle = '#FEF08A';
-    ctx.textAlign = 'center';
-    ctx.fillText('SERAPHIM', PUZZLE_CANVAS_W * 0.5, 8);
+    // 2.5D Prehistoric Sand Canyon Floor
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(12, 54, PUZZLE_CANVAS_W - 24, 108);
+    ctx.fillStyle = '#D97706';
+    ctx.fillRect(14, 56, PUZZLE_CANVAS_W - 28, 98);
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillRect(18, 60, PUZZLE_CANVAS_W - 36, 88);
+    ctx.fillStyle = '#92400E';
+    ctx.fillRect(14, 150, PUZZLE_CANVAS_W - 28, 10);
 
-    // Held Arrows
-    ctx.fillStyle = 'rgba(24, 20, 37, 0.85)';
-    ctx.fillRect(PUZZLE_CANVAS_W - 58, 3, 54, 11);
-    ctx.fillStyle = this.heldArrows > 0 ? '#FEF08A' : '#94A3B8';
-    ctx.fillText(`ARR: ${this.heldArrows}`, PUZZLE_CANVAS_W - 31, 11);
-
-    for (const pop of this.popups) {
-      ctx.fillStyle = OUTLINE;
-      ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+    // Charge warning line during T-Rex Roar!
+    if (this.trexPhase === 'roar') {
+      ctx.save();
+      ctx.strokeStyle = Math.floor(nowSec * 18) % 2 === 0 ? '#EF4444' : '#FACC15';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(this.bossX, this.bossY);
+      ctx.lineTo(
+        this.bossX + Math.cos(this.trexChargeAngle) * 190,
+        this.bossY + Math.sin(this.trexChargeAngle) * 190
+      );
+      ctx.stroke();
+      ctx.restore();
     }
+
+    // Ground Bone Spears to collect!
+    for (const gt of this.groundTorches) {
+      const gx = Math.round(gt.x);
+      const gy = Math.round(gt.y + Math.sin(nowSec * 5 + gt.id));
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx - 6, gy - 4, 12, 8);
+      this.drawPixelBoneSpearSprite(ctx, gx, gy);
+    }
+
+    for (const r of this.rings) {
+      const rad = Math.round(r.maxR * (r.age / r.lifetime));
+      ctx.strokeStyle = r.color;
+      ctx.strokeRect(
+        Math.round(r.x - rad),
+        Math.round(r.y - rad * 0.6),
+        rad * 2,
+        Math.round(rad * 1.2)
+      );
+    }
+
+    // Depth-sort T-Rex & Player on the canyon floor!
+    if (this.playerY < this.bossY) {
+      this.drawPlayerSprite(ctx, this.playerX, this.playerY, nowSec);
+      this.drawTrexPixelBoss(ctx, nowSec);
+    } else {
+      this.drawTrexPixelBoss(ctx, nowSec);
+      this.drawPlayerSprite(ctx, this.playerX, this.playerY, nowSec);
+    }
+
+    for (const tt of this.thrownTorches) {
+      this.drawPixelBoneSpearSprite(ctx, Math.round(tt.x), Math.round(tt.y));
+    }
+
+    ctx.restore();
+    this.drawTopBossHud(ctx, 'T-REX', '#22C55E', 'SPEAR', '#E2E8F0');
+  }
+
+  private renderSpiderBossRoom(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    const shakeX = this.shakeTimer > 0 ? Math.round(Math.sin(this.shakeTimer * 55) * 2) : 0;
+    ctx.save();
+    ctx.translate(shakeX, 0);
+
+    // Synthwave Coastal Ruins Backdrop!
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(-4, 0, PUZZLE_CANVAS_W + 8, 56);
+    ctx.fillStyle = '#312E81';
+    ctx.fillRect(0, 20, PUZZLE_CANVAS_W, 18);
+    ctx.fillStyle = '#831843';
+    ctx.fillRect(0, 38, PUZZLE_CANVAS_W, 16);
+    // Segmented Synthwave Horizon Sun!
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(114, 22, 32, 8);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(112, 31, 36, 5);
+    ctx.fillStyle = '#EC4899';
+    ctx.fillRect(114, 38, 32, 4);
+
+    // 2.5D Dusk Coastal Stone-Sand Floor with Subtle Synth Grid Lines
+    ctx.fillStyle = OUTLINE;
+    ctx.fillRect(12, 54, PUZZLE_CANVAS_W - 24, 108);
+    ctx.fillStyle = '#312E81';
+    ctx.fillRect(14, 56, PUZZLE_CANVAS_W - 28, 98);
+    ctx.fillStyle = '#1E1B4B';
+    ctx.fillRect(18, 60, PUZZLE_CANVAS_W - 36, 88);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+    for (let gx = 34; gx < PUZZLE_CANVAS_W - 24; gx += 32) {
+      ctx.fillRect(gx, 60, 1, 88);
+    }
+    for (let gy = 76; gy < 146; gy += 22) {
+      ctx.fillRect(18, gy, PUZZLE_CANVAS_W - 36, 1);
+    }
+    ctx.fillStyle = '#4C1D95';
+    ctx.fillRect(14, 150, PUZZLE_CANVAS_W - 28, 10);
+
+    // Synth Laser warning telegraphs
+    for (const l of this.bossLasers) {
+      if (l.age < l.telegraphDuration) {
+        ctx.save();
+        ctx.strokeStyle = Math.floor(nowSec * 16) % 2 === 0 ? '#EC4899' : '#22D3EE';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(this.bossX, this.bossY);
+        ctx.lineTo(this.bossX + Math.cos(l.angle) * 260, this.bossY + Math.sin(l.angle) * 260);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Ground Shock Bolts (slow the Robot Spider when thrown!)
+    for (const gt of this.groundTorches) {
+      const gx = Math.round(gt.x);
+      const gy = Math.round(gt.y + Math.sin(nowSec * 5 + gt.id));
+      ctx.strokeStyle = '#22D3EE';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx - 6, gy - 5, 12, 10);
+      this.drawPixelShockBoltSprite(ctx, gx, gy, nowSec, gt.id);
+    }
+
+    for (const r of this.rings) {
+      const rad = Math.round(r.maxR * (r.age / r.lifetime));
+      ctx.strokeStyle = r.color;
+      ctx.strokeRect(
+        Math.round(r.x - rad),
+        Math.round(r.y - rad * 0.6),
+        rad * 2,
+        Math.round(rad * 1.2)
+      );
+    }
+
+    if (this.playerY < this.bossY) {
+      this.drawPlayerSprite(ctx, this.playerX, this.playerY, nowSec);
+      this.drawRobotSpiderPixelBoss(ctx, nowSec);
+    } else {
+      this.drawRobotSpiderPixelBoss(ctx, nowSec);
+      this.drawPlayerSprite(ctx, this.playerX, this.playerY, nowSec);
+    }
+
+    // Active Synth Lasers
+    for (const l of this.bossLasers) {
+      if (l.age >= l.telegraphDuration) {
+        const ex = this.bossX + Math.cos(l.angle) * 260;
+        const ey = this.bossY + Math.sin(l.angle) * 260;
+        const layers: [string, number][] = [
+          ['#EC4899', 7],
+          ['#22D3EE', 4],
+          ['#FFFFFF', 2],
+        ];
+        for (const [col, w] of layers) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(this.bossX, this.bossY);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        }
+      }
+    }
+
+    for (const tt of this.thrownTorches) {
+      this.drawPixelShockBoltSprite(ctx, Math.round(tt.x), Math.round(tt.y), nowSec, 2);
+    }
+
+    ctx.restore();
+    this.drawTopBossHud(ctx, 'ROBO-SPIDER', '#EC4899', 'BOLT', '#67E8F9');
   }
 
   public render(canvas: HTMLCanvasElement, nowSec: number): void {
@@ -1707,7 +2492,11 @@ export class VaultPuzzleGame {
     ctx.imageSmoothingEnabled = false;
 
     if (this.room === 'boss') {
-      this.renderBossRoom(ctx, nowSec);
+      this.renderSeraphimBossRoom(ctx, nowSec);
+    } else if (this.room === 'trex_boss') {
+      this.renderTrexBossRoom(ctx, nowSec);
+    } else if (this.room === 'spider_boss') {
+      this.renderSpiderBossRoom(ctx, nowSec);
     } else if (this.room === 'cave') {
       this.renderCaveRoom(ctx, nowSec);
     } else {

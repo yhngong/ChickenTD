@@ -55,6 +55,7 @@ export type ChickenTypeId =
   | 'limitless_chicken'
   | 'golden_deity'
   | 'solar_emperor'
+  | 'synth_chicken'
   | 'eternity_weaver'
   // === COMPLETIONIST PINNACLE UNIT (UNLOCKED BY OWNING ALL 56 OTHERS) ===
   | 'complete_cluck';
@@ -119,7 +120,8 @@ export type ProjectileStyle =
   | 'limitless_punch'
   | 'hollow_purple'
   | 'phantasmal_deathray'
-  | 'infinity_blade';
+  | 'infinity_blade'
+  | 'synth_beam';
 
 export type MutationTier =
   | 'common'
@@ -221,7 +223,8 @@ export type CannonTypeId =
   | 'time_stop'
   | 'damage_boost'
   | 'orbital_nova'
-  | 'cornstorm';
+  | 'cornstorm'
+  | 'skeleton_cannon';
 
 export interface CannonDef {
   id: CannonTypeId;
@@ -246,6 +249,7 @@ export type PixelIconId =
   | 'cannon_dmgboost'
   | 'cannon_nova'
   | 'cannon_cornstorm'
+  | 'cannon_skeleton'
   | 'mutation_star'
   | 'lock'
   | 'skull_defeat'

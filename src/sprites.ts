@@ -278,6 +278,29 @@ const UI_ICON_GRIDS: Record<PixelIconId, { rows: string[]; pal: Record<string, s
       '..............',
     ],
   },
+  cannon_skeleton: {
+    pal: {
+      O: OUTLINE,
+      B: '#E2E8F0',
+      H: '#FFFFFF',
+      S: '#94A3B8',
+      E: '#EF4444',
+    },
+    rows: [
+      '.....OOOOOO...',
+      '...OOBBHHHHBO.',
+      '..OBBHHBBEOHBO',
+      '.OOBBBBBBBBBOO',
+      'OBBSSOHOHOHO..',
+      '.OO..OOOOOOO..',
+      '....OBBBBBBO..',
+      '...OSSOHOHO...',
+      '...OSSOOOOO...',
+      '....OO........',
+      '..............',
+      '..............',
+    ],
+  },
   mutation_star: {
     pal: {
       O: OUTLINE,
@@ -1200,6 +1223,14 @@ function drawChickenUnitPixelArt(typeId: ChickenTypeId, attackFrame: boolean): H
       px(bx + 3, by - 4, '#EA580C', 7, 4);
       px(bx + 5, by - 5, '#FEF08A', 3, 3);
       px(bx + 14, by + 4, '#FDE047', 3, 3);
+      break;
+    case 'synth_chicken':
+      px(bx + 3, by - 3, '#F472B6', 7, 2);
+      px(bx + 6, by - 5, '#22D3EE', 2, 2);
+      px(bx + 3, by + 2, '#EC4899', 3, 3);
+      px(bx + 7, by + 2, '#22D3EE', 5, 1);
+      px(bx + 14, by + 3, '#EC4899', 3, 6);
+      px(bx + 15, by + 4, '#67E8F9', 1, 4);
       break;
     case 'eternity_weaver':
       px(bx + 3, by - 4, '#22D3EE', 2, 4);

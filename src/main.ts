@@ -3,7 +3,6 @@ import {
   BUG_ENEMY_IDS,
   CAMPAIGN_WAVES,
   CANNON_DEFS,
-  CANNON_ORDER,
   CHICKEN_DEFS,
   CLICKER_UPGRADES,
   DIFFICULTY_DEFS,
@@ -16,6 +15,7 @@ import {
   getFarmhandAutoRate,
   getWaveDefinition,
   MAX_CPS_CAP,
+  REQUIRED_FOR_COMPLETE_CLUCK_IDS,
   STARTER_CHICKEN_IDS,
   TD_UPGRADES,
 } from './data';
@@ -40,6 +40,8 @@ import {
   PUZZLE_CANVAS_W,
   PUZZLE_KEYPAD_CODE,
   PUZZLE_REDEMPTION_CODE,
+  PUZZLE_ROAR_CODE,
+  PUZZLE_SYNTH_CODE,
   VaultPuzzleGame,
 } from './puzzle';
 import {
@@ -275,6 +277,7 @@ const puzzleUnlockTitle = document.getElementById('puzzle-unlock-title') as HTML
 const puzzleUnlockSub = document.getElementById('puzzle-unlock-sub') as HTMLElement;
 const btnPuzzleClaim = document.getElementById('btn-puzzle-claim') as HTMLButtonElement;
 const puzzleRetryModal = document.getElementById('puzzle-retry-modal') as HTMLDivElement;
+const puzzleRetryDesc = document.getElementById('puzzle-retry-desc') as HTMLElement;
 const btnPuzzleRetry = document.getElementById('btn-puzzle-retry') as HTMLButtonElement;
 const btnPuzzleRetryExit = document.getElementById('btn-puzzle-retry-exit') as HTMLButtonElement;
 const puzzleFooterHint = document.getElementById('puzzle-footer-hint') as HTMLElement;
@@ -511,6 +514,7 @@ function renderGemEggShop(): void {
   const savedEggs = PROGRESSION.getEggs();
   const rem = PROGRESSION.getBugKillRemainder();
   const visibleIds = PROGRESSION.getVisibleChickenIds();
+  const visibleCannonIds = PROGRESSION.getVisibleCannonIds();
   const unlockedCount = PROGRESSION.getUnlockedCount();
   const unlockedCannonCount = PROGRESSION.getUnlockedCannonCount();
   const equippedCannonId = PROGRESSION.getEquippedCannon();
@@ -518,7 +522,7 @@ function renderGemEggShop(): void {
 
   shopEggsCount.textContent = savedEggs.toLocaleString();
   shopBugProgress.textContent = `${rem.toLocaleString()} / ${BUGS_PER_EGG.toLocaleString()}`;
-  shopCannonHeading.textContent = `CANNONS (${unlockedCannonCount} / ${CANNON_ORDER.length})`;
+  shopCannonHeading.textContent = `CANNONS (${unlockedCannonCount} / ${visibleCannonIds.length})`;
   shopCannonNote.textContent = activeRunLocked
     ? `LOCKED TO ${engine.getEquippedCannonDef().shortLabel} THIS RUN`
     : 'EQUIP BEFORE PLAYING';
@@ -537,7 +541,7 @@ function renderGemEggShop(): void {
   btnBuyEgg8.disabled = savedEggs < 8;
 
   shopCannonGrid.innerHTML = '';
-  for (const cId of CANNON_ORDER) {
+  for (const cId of visibleCannonIds) {
     const cDef = CANNON_DEFS[cId];
     const unlocked = PROGRESSION.isCannonUnlocked(cId);
     const isEquipped = unlocked && cId === equippedCannonId;
@@ -602,7 +606,7 @@ function renderGemEggShop(): void {
   for (const id of filteredIds) {
     const def = CHICKEN_DEFS[id];
     const unlocked = PROGRESSION.isUnlocked(id);
-    if (!unlocked && id === 'complete_cluck') continue;
+    if (!unlocked && (id === 'complete_cluck' || id === 'synth_chicken')) continue;
     const mut = PROGRESSION.getMutation(id);
     const plusLv = PROGRESSION.getPlusLevel(id);
     const spr = PIXEL_ATLAS.getChickenSprite(id);
@@ -1210,7 +1214,7 @@ function renderTroopCards(): void {
   for (const id of visibleIds) {
     const def = CHICKEN_DEFS[id];
     const unlocked = engine.isChickenUnlocked(id);
-    if (!unlocked && id === 'complete_cluck') continue;
+    if (!unlocked && (id === 'complete_cluck' || id === 'synth_chicken')) continue;
     const cost = engine.getTowerBaseCost(id);
     const canAfford = unlocked && engine.corn >= cost;
     const isSelected = ghost.typeId === id;
@@ -2284,7 +2288,23 @@ function syncPuzzleHeaderUi(): void {
     puzzleStatusPill.textContent = 'SERAPHIM BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'WASD / ARROWS TO DODGE • WALK OVER ARROWS • Z / E / SPACE / CLICK BOSS TO THROW';
+      'WASD / ARROWS TO DODGE • WALK OVER TORCHES • Z / E / SPACE / CLICK BOSS TO THROW';
+    return;
+  }
+  if (room === 'trex_boss') {
+    puzzleHeading.textContent = 'FOSSIL CANYON';
+    puzzleStatusPill.textContent = 'T-REX BOSS';
+    puzzleStatusPill.classList.remove('ready');
+    puzzleFooterHint.textContent =
+      'DODGE T-REX CHARGES • WALK OVER SPEARS • Z / E / SPACE / CLICK BOSS TO THROW';
+    return;
+  }
+  if (room === 'spider_boss') {
+    puzzleHeading.textContent = 'SYNTH RUINS';
+    puzzleStatusPill.textContent = 'ROBO-SPIDER';
+    puzzleStatusPill.classList.remove('ready');
+    puzzleFooterHint.textContent =
+      'DODGE LASERS • BOLTS SLOW THE SPIDER • Z / E / SPACE / CLICK BOSS TO THROW';
     return;
   }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
@@ -2352,18 +2372,21 @@ function triggerPuzzleCompleteUnlock(): void {
   }, 220);
 }
 
-function triggerPuzzleRedemptionBoss(): void {
+function triggerPuzzleBossTransition(
+  bannerText: string,
+  enterFn: () => void
+): void {
   clearKeypadTimers();
   keypadSubmitting = true;
   puzzleKeypadDisplay.className = 'puzzle-keypad-display success';
-  puzzleKeypadMsg.textContent = 'SANCTUM OPEN!';
+  puzzleKeypadMsg.textContent = bannerText;
   engine.audio.playEggReveal('epic');
 
   window.setTimeout(() => {
     keypadSubmitting = false;
     puzzleKeypadModal.classList.add('hidden');
     puzzleRetryModal.classList.add('hidden');
-    vaultPuzzle.enterBossRoom();
+    enterFn();
     syncPuzzleHeaderUi();
   }, 220);
 }
@@ -2371,12 +2394,32 @@ function triggerPuzzleRedemptionBoss(): void {
 function submitPuzzleKeypad(): void {
   if (keypadSubmitting) return;
   clearKeypadTimers();
-  if (keypadBuffer === PUZZLE_KEYPAD_CODE) {
-    triggerPuzzleCompleteUnlock();
+  if (keypadBuffer === PUZZLE_KEYPAD_CODE || keypadBuffer === PUZZLE_REDEMPTION_CODE) {
+    if (!PROGRESSION.hasAllOtherChickens()) {
+      puzzleKeypadDisplay.className = 'puzzle-keypad-display error';
+      puzzleKeypadMsg.textContent = `NEED ALL ${REQUIRED_FOR_COMPLETE_CLUCK_IDS.length} UNITS (${PROGRESSION.getNonCompleteUnlockedCount()}/${REQUIRED_FOR_COMPLETE_CLUCK_IDS.length})`;
+      engine.audio.playBlockedClick();
+      keypadErrorResetTimer = window.setTimeout(() => {
+        keypadBuffer = '';
+        puzzleKeypadDisplay.className = 'puzzle-keypad-display';
+        puzzleKeypadDisplay.textContent = formatKeypadBuffer('');
+        puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
+      }, 750);
+      return;
+    }
+    if (keypadBuffer === PUZZLE_KEYPAD_CODE) {
+      triggerPuzzleCompleteUnlock();
+    } else {
+      triggerPuzzleBossTransition('SANCTUM OPEN!', () => vaultPuzzle.enterBossRoom());
+    }
     return;
   }
-  if (keypadBuffer === PUZZLE_REDEMPTION_CODE) {
-    triggerPuzzleRedemptionBoss();
+  if (keypadBuffer === PUZZLE_ROAR_CODE) {
+    triggerPuzzleBossTransition('CANYON OPEN!', () => vaultPuzzle.enterTrexBossRoom());
+    return;
+  }
+  if (keypadBuffer === PUZZLE_SYNTH_CODE) {
+    triggerPuzzleBossTransition('SYNTH ARENA!', () => vaultPuzzle.enterSpiderBossRoom());
     return;
   }
   puzzleKeypadDisplay.className = 'puzzle-keypad-display error';
@@ -2399,7 +2442,12 @@ function appendKeypadChar(ch: string): void {
   puzzleKeypadMsg.textContent = 'ENTER PASSCODE';
   engine.audio.playUpgrade();
 
-  if (keypadBuffer === PUZZLE_KEYPAD_CODE || keypadBuffer === PUZZLE_REDEMPTION_CODE) {
+  if (
+    keypadBuffer === PUZZLE_KEYPAD_CODE ||
+    keypadBuffer === PUZZLE_REDEMPTION_CODE ||
+    keypadBuffer === PUZZLE_ROAR_CODE ||
+    keypadBuffer === PUZZLE_SYNTH_CODE
+  ) {
     keypadAutoSubmitTimer = window.setTimeout(() => {
       submitPuzzleKeypad();
     }, 180);
@@ -2444,7 +2492,43 @@ vaultPuzzle.onStatusChange = () => syncPuzzleHeaderUi();
 vaultPuzzle.onOpenKeypad = () => openPuzzleKeypadModal();
 vaultPuzzle.onButtonPressedSound = () => engine.audio.playUpgrade();
 vaultPuzzle.onDoorUnlockedSound = () => engine.audio.playEggReveal('epic');
-vaultPuzzle.onBossDefeated = () => {
+vaultPuzzle.onBossDefeated = (bossKind) => {
+  puzzleRetryModal.classList.add('hidden');
+
+  if (bossKind === 'trex') {
+    PROGRESSION.unlockSkeletonCannonViaBoss(!hasStartedRun);
+    if (!hasStartedRun) {
+      engine.equippedCannon = PROGRESSION.getEquippedCannon();
+    }
+    engine.audio.playEggReveal('legendary');
+    renderMainMenu();
+    renderGemEggShop();
+    refreshFullUi();
+
+    puzzleUnlockImg.src = PIXEL_ATLAS.getIconUrl('cannon_skeleton');
+    puzzleUnlockImg.style.borderColor = '#e2e8f0';
+    puzzleUnlockTitle.textContent = 'SKELETON CANNON UNLOCKED!';
+    puzzleUnlockSub.textContent = 'Bone jaws chomp, stun 3s & weaken foes.';
+    puzzleUnlockModal.classList.remove('hidden');
+    return;
+  }
+
+  if (bossKind === 'spider') {
+    PROGRESSION.unlockSynthChickenViaBoss();
+    engine.invalidateStatsCache();
+    engine.audio.playEggReveal('legendary');
+    renderMainMenu();
+    renderGemEggShop();
+    refreshFullUi();
+
+    puzzleUnlockImg.src = PIXEL_ATLAS.getChickenSprite('synth_chicken')?.portraitUrl ?? '';
+    puzzleUnlockImg.style.borderColor = '#f472b6';
+    puzzleUnlockTitle.textContent = 'SYNTH CHICKEN UNLOCKED!';
+    puzzleUnlockSub.textContent = 'Neon lasers slow & melt foes.';
+    puzzleUnlockModal.classList.remove('hidden');
+    return;
+  }
+
   PROGRESSION.unlockDoomsdayViaBoss();
   engine.invalidateStatsCache();
   engine.audio.playEggReveal('doomsday');
@@ -2452,15 +2536,20 @@ vaultPuzzle.onBossDefeated = () => {
   renderGemEggShop();
   refreshFullUi();
 
-  puzzleRetryModal.classList.add('hidden');
   puzzleUnlockImg.src = PIXEL_ATLAS.getChickenSprite('complete_cluck')?.portraitUrl ?? '';
   puzzleUnlockImg.style.borderColor = '#84cc16';
   puzzleUnlockTitle.textContent = 'DOOMSDAY UNLOCKED!';
   puzzleUnlockSub.textContent = '+175% DMG • 1.5x Ally DMG • Poison';
   puzzleUnlockModal.classList.remove('hidden');
 };
-vaultPuzzle.onPlayerDefeatedInBoss = () => {
+vaultPuzzle.onPlayerDefeatedInBoss = (bossKind) => {
   engine.audio.playDefeatJingle();
+  puzzleRetryDesc.textContent =
+    bossKind === 'trex'
+      ? 'The T-Rex ate you!'
+      : bossKind === 'spider'
+      ? 'The Robo-Spider zapped you!'
+      : 'The Seraphim struck you down!';
   puzzleRetryModal.classList.remove('hidden');
 };
 
@@ -2523,7 +2612,7 @@ btnPuzzleExit.addEventListener('click', () => {
 btnPuzzleRetry.addEventListener('click', () => {
   engine.audio.playUpgrade();
   puzzleRetryModal.classList.add('hidden');
-  vaultPuzzle.enterBossRoom();
+  vaultPuzzle.retryCurrentBoss();
   syncPuzzleHeaderUi();
 });
 btnPuzzleRetryExit.addEventListener('click', () => {
@@ -2791,7 +2880,7 @@ window.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'r') {
         e.preventDefault();
         puzzleRetryModal.classList.add('hidden');
-        vaultPuzzle.enterBossRoom();
+        vaultPuzzle.retryCurrentBoss();
         syncPuzzleHeaderUi();
       } else if (e.key === 'Escape') {
         e.preventDefault();

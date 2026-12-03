@@ -2056,6 +2056,17 @@ export class MeadowRenderer {
         ctx.fillRect(px - 1, py - 1, 2, 2);
         break;
       }
+      case 'synth_beam': {
+        const dx = Math.round(Math.cos(p.rotation) * 4);
+        const dy = Math.round(Math.sin(p.rotation) * 4);
+        ctx.fillStyle = '#EC4899';
+        ctx.fillRect(px - dx - 2, py - dy - 2, 5, 5);
+        ctx.fillStyle = '#22D3EE';
+        ctx.fillRect(px - 3, py - 3, 6, 6);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px - 1, py - 1, 2, 2);
+        break;
+      }
       case 'dismantle_slash': {
         // Sukuna's Dismantle Shockwave: wide swept crimson-black-white crescent + parallel slash wake!
         const fx = Math.cos(p.rotation);

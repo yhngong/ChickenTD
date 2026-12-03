@@ -1,4 +1,5 @@
 import {
+  BASE_CANNON_ORDER,
   CANNON_DEFS,
   CANNON_ORDER,
   CHICKEN_ORDER,
@@ -266,7 +267,7 @@ const TOTAL_GACHA_WEIGHT = GEM_EGG_CHICKEN_IDS.reduce(
 );
 
 export function getChickenHatchChancePercent(id: ChickenTypeId): number {
-  if (id === 'complete_cluck') return 0;
+  if (id === 'complete_cluck' || id === 'synth_chicken') return 0;
   const w = getChickenHatchWeight(id);
   if (w <= 0) return 0;
   if (STARTER_CHICKEN_IDS.includes(id)) {
@@ -332,6 +333,9 @@ export class ProgressionStore {
             unlockedUnits[id] = true;
           }
         }
+        if (parsed.unlockedUnits.synth_chicken === true) {
+          unlockedUnits.synth_chicken = true;
+        }
       }
 
       const completePuzzleSolved = Boolean(parsed.completePuzzleSolved);
@@ -383,7 +387,11 @@ export class ProgressionStore {
       };
       if (parsed.unlockedCannons && typeof parsed.unlockedCannons === 'object') {
         for (const cId of CANNON_ORDER) {
-          if (parsed.unlockedCannons[cId] === true || CANNON_DEFS[cId].gemEggCost === 0) {
+          if (cId === 'skeleton_cannon') {
+            if (parsed.unlockedCannons.skeleton_cannon === true) {
+              unlockedCannons.skeleton_cannon = true;
+            }
+          } else if (parsed.unlockedCannons[cId] === true || CANNON_DEFS[cId].gemEggCost === 0) {
             unlockedCannons[cId] = true;
           }
         }
@@ -607,6 +615,12 @@ export class ProgressionStore {
     return true;
   }
 
+  public unlockSynthChickenViaBoss(): boolean {
+    this.data.unlockedUnits.synth_chicken = true;
+    this.save();
+    return true;
+  }
+
   public getNonCompleteUnlockedCount(): number {
     let count = 0;
     for (const id of REQUIRED_FOR_COMPLETE_CLUCK_IDS) {
@@ -616,9 +630,16 @@ export class ProgressionStore {
   }
 
   public getVisibleChickenIds(): readonly ChickenTypeId[] {
-    return this.isUnlocked('complete_cluck')
-      ? CHICKEN_ORDER
-      : REQUIRED_FOR_COMPLETE_CLUCK_IDS;
+    const hasSynth = this.isUnlocked('synth_chicken');
+    const hasComplete = this.isUnlocked('complete_cluck');
+    if (!hasSynth && !hasComplete) {
+      return REQUIRED_FOR_COMPLETE_CLUCK_IDS;
+    }
+    return CHICKEN_ORDER.filter((id) => {
+      if (id === 'synth_chicken') return hasSynth;
+      if (id === 'complete_cluck') return hasComplete;
+      return true;
+    });
   }
 
   public getUnlockedCount(): number {
@@ -667,16 +688,32 @@ export class ProgressionStore {
   }
 
   public isCannonUnlocked(id: CannonTypeId): boolean {
+    if (id === 'skeleton_cannon') {
+      return this.data.unlockedCannons.skeleton_cannon === true;
+    }
     if (CANNON_DEFS[id].gemEggCost === 0) return true;
     return this.data.unlockedCannons[id] === true;
   }
 
+  public getVisibleCannonIds(): readonly CannonTypeId[] {
+    return this.isCannonUnlocked('skeleton_cannon') ? CANNON_ORDER : BASE_CANNON_ORDER;
+  }
+
   public getUnlockedCannonCount(): number {
     let count = 0;
-    for (const id of CANNON_ORDER) {
+    for (const id of this.getVisibleCannonIds()) {
       if (this.isCannonUnlocked(id)) count++;
     }
     return count;
+  }
+
+  public unlockSkeletonCannonViaBoss(autoEquip = true): boolean {
+    this.data.unlockedCannons.skeleton_cannon = true;
+    if (autoEquip) {
+      this.data.equippedCannon = 'skeleton_cannon';
+    }
+    this.save();
+    return true;
   }
 
   public getEquippedCannon(): CannonTypeId {
@@ -698,6 +735,7 @@ export class ProgressionStore {
     if (this.isCannonUnlocked(id)) {
       return this.equipCannon(id);
     }
+    if (id === 'skeleton_cannon') return false;
     const cost = CANNON_DEFS[id].gemEggCost;
     if (this.data.eggs < cost) return false;
 
@@ -714,13 +752,6 @@ export class ProgressionStore {
   public redeemSecretCode(rawInput: string): RedeemCodeResult {
     const code = rawInput.trim().toUpperCase();
     if (code === PUZZLE_SECRET_CODE) {
-      if (!this.hasAllOtherChickens()) {
-        return {
-          status: 'locked_puzzle',
-          owned: this.getNonCompleteUnlockedCount(),
-          required: REQUIRED_FOR_COMPLETE_CLUCK_IDS.length,
-        };
-      }
       return { status: 'launch_puzzle' };
     }
     if (!code || !(code in SECRET_PROMO_CODES)) {

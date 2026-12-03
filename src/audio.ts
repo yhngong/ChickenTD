@@ -179,6 +179,11 @@ export class ChickenAudioEngine {
       this.tone('triangle', 587.33, 880, 0.12, 0.24, 0.06);
       this.tone('triangle', 880, 1174.66, 0.14, 0.24, 0.15);
       this.tone('triangle', 1174.66, 1567.98, 0.24, 0.26, 0.24);
+    } else if (cannonId === 'skeleton_cannon') {
+      // Prehistoric T-Rex roar + bone-jaw chomp crunch!
+      this.tone('sawtooth', 260, 48, 0.56, 0.3, 0);
+      this.tone('square', 196, 42, 0.5, 0.26, 0.04);
+      this.tone('triangle', 680, 140, 0.18, 0.26, 0.12);
     } else {
       this.tone('sawtooth', 880, 110, 0.42, 0.28, 0);
       this.tone('square', 520, 65, 0.48, 0.22, 0.04);

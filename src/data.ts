@@ -20,13 +20,18 @@ export const STARTING_EGGS = 25;
 export const MAX_CPS_CAP = 12;
 export const CAMPAIGN_WAVES = 25;
 
-// ==================== 5 CANNONS ====================
-export const CANNON_ORDER: readonly CannonTypeId[] = [
+// ==================== CANNONS ====================
+export const BASE_CANNON_ORDER: readonly CannonTypeId[] = [
   'shockwave',
   'time_stop',
   'damage_boost',
   'orbital_nova',
   'cornstorm',
+];
+
+export const CANNON_ORDER: readonly CannonTypeId[] = [
+  ...BASE_CANNON_ORDER,
+  'skeleton_cannon',
 ];
 
 export const CANNON_DEFS: Record<CannonTypeId, CannonDef> = {
@@ -84,6 +89,17 @@ export const CANNON_DEFS: Record<CannonTypeId, CannonDef> = {
     accentColor: '#4ADE80',
     badgeText: '2X CORN + PUSH',
     description: 'Big pushback & 2x Corn for 8s.',
+  },
+  skeleton_cannon: {
+    id: 'skeleton_cannon',
+    name: 'Skeleton',
+    shortLabel: 'SKELETON',
+    iconId: 'cannon_skeleton',
+    gemEggCost: 0,
+    chargeSec: 20,
+    accentColor: '#E2E8F0',
+    badgeText: 'JAWS + STUN',
+    description: 'Bone jaws chomp, stun 3s & weaken foes.',
   },
 };
 
@@ -235,6 +251,7 @@ export const CHICKEN_ORDER: readonly ChickenTypeId[] = [
   'limitless_chicken',
   'golden_deity',
   'solar_emperor',
+  'synth_chicken',
   'eternity_weaver',
   // === COMPLETIONIST PINNACLE UNIT ===
   'complete_cluck',
@@ -247,9 +264,9 @@ export const STARTER_CHICKEN_IDS: readonly ChickenTypeId[] = CHICKEN_ORDER.slice
 );
 export const GEM_EGG_CHICKEN_IDS: readonly ChickenTypeId[] = CHICKEN_ORDER.slice(
   STARTER_CUTOFF_INDEX + 1
-).filter((id) => id !== 'complete_cluck');
+).filter((id) => id !== 'complete_cluck' && id !== 'synth_chicken');
 export const REQUIRED_FOR_COMPLETE_CLUCK_IDS: readonly ChickenTypeId[] = CHICKEN_ORDER.filter(
-  (id) => id !== 'complete_cluck'
+  (id) => id !== 'complete_cluck' && id !== 'synth_chicken'
 );
 
 const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
@@ -5081,6 +5098,94 @@ const RAW_CHICKEN_DEFS: Record<ChickenTypeId, ChickenTowerDef> = {
       },
     ],
   },
+  synth_chicken: {
+    id: 'synth_chicken',
+    name: 'Synth Chicken',
+    role: 'Synth Laser',
+    baseCost: 1800000,
+    featherColor: '#312E81',
+    bellyColor: '#67E8F9',
+    accentColor: '#F472B6',
+    projectileStyle: 'synth_beam',
+    tiers: [
+      {
+        tierName: 'Tier 1',
+        upgradeCost: 0,
+        damage: 1700,
+        fireRate: 9.4,
+        range: 445,
+        pierce: 28,
+        projectiles: 5,
+        projectileSpeed: 1920,
+        splashRadius: 94,
+        slowFactor: 0.64,
+        slowDuration: 3.6,
+        burnDps: 2150,
+        foxDamageMult: 6.6,
+        camoSight: true,
+        knockback: 50,
+        savageCritChance: 0.35,
+        description: 'Neon lasers slow & melt foes.',
+      },
+      {
+        tierName: 'Tier 2',
+        upgradeCost: 1450000,
+        damage: 3100,
+        fireRate: 10.8,
+        range: 470,
+        pierce: 36,
+        projectiles: 6,
+        projectileSpeed: 2060,
+        splashRadius: 110,
+        slowFactor: 0.68,
+        slowDuration: 4.0,
+        burnDps: 4200,
+        foxDamageMult: 7.6,
+        camoSight: true,
+        knockback: 62,
+        savageCritChance: 0.41,
+        description: 'More damage & speed.',
+      },
+      {
+        tierName: 'Tier 3',
+        upgradeCost: 3100000,
+        damage: 5650,
+        fireRate: 12.2,
+        range: 495,
+        pierce: 46,
+        projectiles: 7,
+        projectileSpeed: 2200,
+        splashRadius: 128,
+        slowFactor: 0.7,
+        slowDuration: 4.5,
+        burnDps: 8400,
+        foxDamageMult: 8.6,
+        camoSight: true,
+        knockback: 76,
+        savageCritChance: 0.46,
+        description: 'Bigger range & power.',
+      },
+      {
+        tierName: 'Tier 4',
+        upgradeCost: 6400000,
+        damage: 10400,
+        fireRate: 13.6,
+        range: 525,
+        pierce: 58,
+        projectiles: 8,
+        projectileSpeed: 2340,
+        splashRadius: 146,
+        slowFactor: 0.72,
+        slowDuration: 5.0,
+        burnDps: 16500,
+        foxDamageMult: 9.5,
+        camoSight: true,
+        knockback: 90,
+        savageCritChance: 0.51,
+        description: 'Heavy Boss & crowd damage.',
+      },
+    ],
+  },
   eternity_weaver: {
     id: 'eternity_weaver',
     name: 'Genesis Wyrm',
@@ -5498,6 +5603,7 @@ const UNIT_GIMMICK_TAG: Record<ChickenTypeId, string> = {
   limitless_chicken: '80% slow; Lv7 Hollow Purple.',
   golden_deity: 'Sky pillars deal % HP damage.',
   solar_emperor: 'Drops giant solar meteors.',
+  synth_chicken: 'Neon lasers slow & melt foes.',
   eternity_weaver: 'Cleaves X-shaped space rifts.',
   complete_cluck: 'Boomerang blades + 8s Deathray.',
 };
@@ -5524,6 +5630,7 @@ const TWIN_SHOT_SPECIALISTS = new Set<ChickenTypeId>([
   'samurai_shogun',
   'valkyrie',
   'malevolent_chicken',
+  'synth_chicken',
   'eternity_weaver',
 ]);
 

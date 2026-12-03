@@ -140,6 +140,7 @@ const STRONG_DEFAULT_SET = new Set<ChickenTypeId>([
   'limitless_chicken',
   'golden_deity',
   'solar_emperor',
+  'synth_chicken',
   'eternity_weaver',
   'complete_cluck',
 ]);
@@ -1171,6 +1172,62 @@ export class ChickenTdEngine {
         if (e.alive === false) continue;
         e.kbCooldown = 0;
         this.damageEnemy(e, galeDmg, galeCarrier);
+      }
+      this.compactAliveEnemies();
+      this.notifyUi();
+      return true;
+    }
+
+    if (cannonId === 'skeleton_cannon') {
+      // SKELETON CANNON: Fossil T-Rex Jaws chomp the whole lane, stunning for 3s & shattering armor!
+      for (let d = 0; d <= totalLen; d += 95) {
+        const pt = getPointAlongPath(d);
+        this.spawnRing(pt.x, pt.y, 56, d % 190 === 0 ? '#E2E8F0' : '#EF4444');
+        this.spawnPixelBurst(pt.x, pt.y, 7, '#FFFFFF');
+      }
+      this.spawnMapPopup('SKELETON JAWS!', nestPt.x, nestPt.y - 34, '#E2E8F0', 1.25);
+
+      const jawDmg = Math.max(95, Math.round(125 * hpScale));
+      const jawBurn = Math.max(16, Math.round(24 * hpScale));
+      const jawCarrier: ActiveProjectile = {
+        id: this.nextEntityId++,
+        ownerTowerId: -1,
+        style: 'kanabo_crush',
+        x: nestPt.x,
+        y: nestPt.y,
+        vx: 0,
+        vy: 0,
+        curveRate: 0,
+        rotation: 0,
+        damage: jawDmg,
+        pierceLeft: 9999,
+        splashRadius: 9999,
+        slowFactor: 0.55,
+        slowDuration: 4.5,
+        burnDps: jawBurn,
+        foxDamageMult: 2.8,
+        knockback: 45,
+        savageCritChance: 0,
+        armorPiercing: true,
+        canHitCamo: true,
+        hitEnemyIds: null,
+        age: 0,
+        maxLifetime: 0.05,
+        color: '#E2E8F0',
+      };
+      const initialCount = this.enemies.length;
+      for (let i = 0; i < initialCount; i++) {
+        const e = this.enemies[i];
+        if (e.alive === false) continue;
+        e.kbCooldown = 0;
+        this.damageEnemy(e, jawDmg, jawCarrier);
+      }
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        if (e.alive === false) continue;
+        const stunDur = ENEMY_DEFS[e.typeId].isFoxBoss ? 2.4 : 3.0;
+        e.freezeTimer = Math.max(e.freezeTimer, stunDur);
+        e.vulnTimer = Math.max(e.vulnTimer, 8.0);
       }
       this.compactAliveEnemies();
       this.notifyUi();
@@ -2250,14 +2307,15 @@ export class ChickenTdEngine {
         continue;
       }
 
-      // ARCHETYPE C: Instant Piercing Laser / Rail / Solar / Atomic Beams!
+      // ARCHETYPE C: Instant Piercing Laser / Rail / Solar / Atomic / Synth Beams!
       if (
         def.projectileStyle === 'plasma' ||
         def.projectileStyle === 'matrix_beam' ||
         def.projectileStyle === 'ankh_beam' ||
         def.projectileStyle === 'judgment_ray' ||
         def.projectileStyle === 'genesis_beam' ||
-        def.projectileStyle === 'atomic_breath'
+        def.projectileStyle === 'atomic_breath' ||
+        def.projectileStyle === 'synth_beam'
       ) {
         this.fireLaserBeamAttack(tower, stats, baseAngle, tx, ty);
         towerDirectKillPossible = true;
@@ -3357,24 +3415,38 @@ export class ChickenTdEngine {
     const def = CHICKEN_DEFS[tower.typeId];
     const pStyle = def.projectileStyle;
     const outerCol =
-      pStyle === 'matrix_beam'
+      pStyle === 'synth_beam'
+        ? '#EC4899'
+        : pStyle === 'matrix_beam'
         ? '#10B981'
         : pStyle === 'ankh_beam' || pStyle === 'judgment_ray'
         ? '#FACC15'
         : pStyle === 'genesis_beam'
         ? '#38BDF8'
         : '#22D3EE';
-    const coreCol = pStyle === 'genesis_beam' ? '#FEF08A' : '#FFFFFF';
+    const coreCol =
+      pStyle === 'synth_beam'
+        ? '#67E8F9'
+        : pStyle === 'genesis_beam'
+        ? '#FEF08A'
+        : '#FFFFFF';
     const lockStacks = tower.lockStacks ?? 0;
     const lockMult = lockStacks > 1 ? 1 + (lockStacks - 1) * 0.12 : 1.0;
     const beamDmg = stats.effectiveDamage * lockMult;
     const beamCount = Math.min(3, Math.max(1, stats.effectiveProjectiles));
     const beamLen = stats.effectiveRange + 28;
     const corridorHalf =
-      pStyle === 'atomic_breath' ? 24 : pStyle === 'genesis_beam' ? 18 : 13;
+      pStyle === 'atomic_breath'
+        ? 24
+        : pStyle === 'genesis_beam' || pStyle === 'synth_beam'
+        ? 18
+        : 13;
     const beamPxWidth =
-      (pStyle === 'atomic_breath' ? 5 : pStyle === 'genesis_beam' ? 4 : 3) +
-      (lockStacks >= 6 ? 2 : lockStacks >= 3 ? 1 : 0);
+      (pStyle === 'atomic_breath'
+        ? 5
+        : pStyle === 'genesis_beam' || pStyle === 'synth_beam'
+        ? 4
+        : 3) + (lockStacks >= 6 ? 2 : lockStacks >= 3 ? 1 : 0);
 
     const carrier: ActiveProjectile = {
       id: this.nextEntityId++,
