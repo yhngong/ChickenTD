@@ -38,6 +38,7 @@ import {
 import {
   PUZZLE_CANVAS_H,
   PUZZLE_CANVAS_W,
+  PUZZLE_FAIRY_CODE,
   PUZZLE_KEYPAD_CODE,
   PUZZLE_REDEMPTION_CODE,
   PUZZLE_RENDER_SCALE,
@@ -2432,6 +2433,14 @@ function syncPuzzleHeaderUi(): void {
       'YOUR TURN: FIGHT OR ACT • BOSS TURN: GRAB TORCHES TO SHOOT & SLOW SPIDER';
     return;
   }
+  if (room === 'fairy_boss') {
+    puzzleHeading.textContent = 'BLACK FAIRY';
+    puzzleStatusPill.textContent = 'FINAL BOSS';
+    puzzleStatusPill.classList.remove('ready');
+    puzzleFooterHint.textContent =
+      '0 DMG UNTIL TURN 10 • SURVIVE TURN 10 SELF-DESTRUCT (1-HIT KO)';
+    return;
+  }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
   puzzleFooterHint.textContent = 'WASD / ARROWS OR CLICK TO WALK • Z / E / SPACE TO USE';
   const pressed = vaultPuzzle.getButtonsPressedCount();
@@ -2488,11 +2497,14 @@ function triggerPuzzleCompleteUnlock(): void {
   refreshFullUi();
 
   window.setTimeout(() => {
+    puzzleVictoryRewarded = true;
     puzzleKeypadModal.classList.add('hidden');
+    puzzleUnlockImg.style.display = '';
     puzzleUnlockImg.src = PIXEL_ATLAS.getChickenSprite('complete_cluck')?.portraitUrl ?? '';
     puzzleUnlockImg.style.borderColor = '#2dd4bf';
     puzzleUnlockTitle.textContent = `${CHICKEN_DEFS.complete_cluck.name.toUpperCase()} UNLOCKED!`;
     puzzleUnlockSub.textContent = 'Mastered & Aether unlocked.';
+    btnPuzzleClaim.textContent = 'OPEN SHOP';
     puzzleUnlockModal.classList.remove('hidden');
   }, 220);
 }
@@ -2547,6 +2559,10 @@ function submitPuzzleKeypad(): void {
     triggerPuzzleBossTransition('SYNTH ARENA!', () => vaultPuzzle.enterSpiderBossRoom());
     return;
   }
+  if (keypadBuffer === PUZZLE_FAIRY_CODE) {
+    triggerPuzzleBossTransition('ABYSS OPEN!', () => vaultPuzzle.enterFairyBossRoom());
+    return;
+  }
   puzzleKeypadDisplay.className = 'puzzle-keypad-display error';
   puzzleKeypadMsg.textContent = 'WRONG CODE';
   engine.audio.playBlockedClick();
@@ -2571,7 +2587,8 @@ function appendKeypadChar(ch: string): void {
     keypadBuffer === PUZZLE_KEYPAD_CODE ||
     keypadBuffer === PUZZLE_REDEMPTION_CODE ||
     keypadBuffer === PUZZLE_ROAR_CODE ||
-    keypadBuffer === PUZZLE_SYNTH_CODE
+    keypadBuffer === PUZZLE_SYNTH_CODE ||
+    keypadBuffer === PUZZLE_FAIRY_CODE
   ) {
     keypadAutoSubmitTimer = window.setTimeout(() => {
       submitPuzzleKeypad();
@@ -2613,12 +2630,30 @@ function initPuzzleKeypadButtons(): void {
 }
 initPuzzleKeypadButtons();
 
+let puzzleVictoryRewarded = true;
+
 vaultPuzzle.onStatusChange = () => syncPuzzleHeaderUi();
 vaultPuzzle.onOpenKeypad = () => openPuzzleKeypadModal();
 vaultPuzzle.onButtonPressedSound = () => engine.audio.playUpgrade();
 vaultPuzzle.onDoorUnlockedSound = () => engine.audio.playEggReveal('epic');
 vaultPuzzle.onBossDefeated = (bossKind) => {
   puzzleRetryModal.classList.add('hidden');
+
+  if (bossKind === 'fairy') {
+    // Black Fairy Final Boss grants NO reward upon victory!
+    puzzleVictoryRewarded = false;
+    engine.audio.playEggReveal('epic');
+    puzzleUnlockImg.style.display = 'none';
+    puzzleUnlockTitle.textContent = 'BLACK FAIRY DEFEATED';
+    puzzleUnlockSub.textContent = 'The giant black dragon self-destructed. No reward.';
+    btnPuzzleClaim.textContent = 'RETURN';
+    puzzleUnlockModal.classList.remove('hidden');
+    return;
+  }
+
+  puzzleVictoryRewarded = true;
+  puzzleUnlockImg.style.display = '';
+  btnPuzzleClaim.textContent = 'OPEN SHOP';
 
   if (bossKind === 'trex') {
     PROGRESSION.unlockSkeletonCannonViaBoss(!hasStartedRun);
@@ -2674,6 +2709,8 @@ vaultPuzzle.onPlayerDefeatedInBoss = (bossKind) => {
       ? 'The T-Rex ate you!'
       : bossKind === 'spider'
       ? 'The Robo-Spider zapped you!'
+      : bossKind === 'fairy'
+      ? 'The Black Fairy obliterated you!'
       : 'The Seraphim struck you down!';
   puzzleRetryModal.classList.remove('hidden');
 };
@@ -2753,7 +2790,7 @@ btnKeypadDel.addEventListener('click', () => deleteKeypadChar());
 btnKeypadOk.addEventListener('click', () => submitPuzzleKeypad());
 btnPuzzleClaim.addEventListener('click', () => {
   engine.audio.playUpgrade();
-  closePuzzleMode(true);
+  closePuzzleMode(puzzleVictoryRewarded);
 });
 
 function submitSecretCode(): void {
