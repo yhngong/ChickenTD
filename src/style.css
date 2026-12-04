@@ -3402,7 +3402,7 @@ button {
 
 .puzzle-box {
   width: 100%;
-  max-width: 680px;
+  max-width: 780px;
   background: #0c0a14;
   border: 4px solid #f8fafc;
   box-shadow: 0 8px 0 #000000;
@@ -3467,14 +3467,14 @@ button {
   width: 100%;
   height: 100%;
   display: block;
-  image-rendering: pixelated;
+  image-rendering: auto;
   cursor: pointer;
 }
 
 .puzzle-footer {
   text-align: center;
-  font-size: 10px;
-  color: #94a3b8;
+  font-size: 11px;
+  color: #e2e8f0;
 }
 
 .puzzle-submodal {

@@ -1,8 +1,9 @@
 import { PIXEL_ATLAS } from './sprites';
 
-// Native 16-bit pixel resolution (upscaled 2x cleanly in CSS)
+// Logical 16-bit scene grid (rendered onto a 4x high-DPI backing buffer for razor-sharp text & pixel art!)
 export const PUZZLE_CANVAS_W = 260;
 export const PUZZLE_CANVAS_H = 170;
+export const PUZZLE_RENDER_SCALE = 4;
 export const PUZZLE_KEYPAD_CODE = 'COMPLETE';
 export const PUZZLE_REDEMPTION_CODE = 'REDEMPTION';
 export const PUZZLE_ROAR_CODE = 'ROAR';
@@ -15,14 +16,14 @@ const OUTLINE = '#181425';
 
 // Battle Box Geometry (Dodge Box vs Wide Menu/Mash Box)
 const DODGE_BOX_X = 74;
-const DODGE_BOX_Y = 22;
+const DODGE_BOX_Y = 24;
 const DODGE_BOX_W = 106;
-const DODGE_BOX_H = 96;
+const DODGE_BOX_H = 94;
 
-const MENU_BOX_X = 16;
-const MENU_BOX_Y = 98;
-const MENU_BOX_W = 228;
-const MENU_BOX_H = 38;
+const MENU_BOX_X = 12;
+const MENU_BOX_Y = 94;
+const MENU_BOX_W = 236;
+const MENU_BOX_H = 43;
 
 const MASH_DURATION_SEC = 2.4;
 
@@ -407,24 +408,24 @@ export class VaultPuzzleGame {
     const pIdx = this.turnCount % 3;
     if (kind === 'trex') {
       const lines = [
-        '* T-Rex stalks all 4 walls to CHOMP you!',
-        '* T-Rex raises a foot for a FOSSIL QUAKE!',
-        '* T-Rex inhales for a PRIMAL ROAR GALE!',
+        '* T-Rex stalks to CHOMP you!',
+        '* T-Rex stomps a FOSSIL QUAKE!',
+        '* T-Rex roars a WIND GALE!',
       ];
       return lines[pIdx];
     }
     if (kind === 'spider') {
       const lines = [
-        '* Robo-Spider spins a NEON LASER WEB!',
-        '* Robo-Spider charges ELECTRO-WEB TRAPS!',
-        '* Robo-Spider cranks SYNTH EQUALIZER BARS!',
+        '* Spider spins NEON LASERS!',
+        '* Spider sets SHOCK TRAPS!',
+        '* Spider cranks BASS BARS!',
       ];
       return lines[pIdx];
     }
     const lines = [
-      '* Seraphim summons a JUDGMENT CROSSWHEEL!',
-      '* Seraphim spreads its SIX-WING CURTAIN!',
-      '* Seraphim aligns a HEAVEN PRISM GRID!',
+      '* Seraphim spins a LASER WHEEL!',
+      '* Seraphim spreads SIX WINGS!',
+      '* Seraphim aligns a LIGHT GRID!',
     ];
     return lines[pIdx];
   }
@@ -439,14 +440,18 @@ export class VaultPuzzleGame {
     this.camX = 0;
     this.camY = 0;
 
+    const kind = this.getActiveBossKind() ?? 'seraphim';
+    const maxBossHp = kind === 'trex' ? 75 : kind === 'spider' ? 115 : 165;
+    const maxChickHp = kind === 'trex' ? 6 : 5;
+
     this.bossX = 218;
     this.bossY = 64;
-    this.bossHp = 100;
-    this.bossMaxHp = 100;
-    this.playerHp = 5;
-    this.playerMaxHp = 5;
+    this.bossHp = maxBossHp;
+    this.bossMaxHp = maxBossHp;
+    this.playerHp = maxChickHp;
+    this.playerMaxHp = maxChickHp;
     this.playerInvuln = 0;
-    this.energy = 20;
+    this.energy = kind === 'trex' ? 30 : 20;
     this.heldTorches = 0;
     this.bossHitFlash = 0;
     this.bossTime = 0;
@@ -550,7 +555,8 @@ export class VaultPuzzleGame {
 
   public beginDodgeTurn(preSlowSpider = false, forcedPatternIndex?: number): void {
     this.battlePhase = 'dodge';
-    this.dodgeTimer = 6.4;
+    const kind = this.getActiveBossKind();
+    this.dodgeTimer = kind === 'trex' ? 4.8 : kind === 'spider' ? 6.0 : 7.6;
     this.dodgeElapsed = 0;
     this.activePatternIndex =
       forcedPatternIndex !== undefined ? forcedPatternIndex % 3 : this.turnCount % 3;
@@ -558,79 +564,63 @@ export class VaultPuzzleGame {
     this.chickMoveTarget = null;
     this.chickShootCooldown = 0;
     this.clearAllBoxHazards();
+    this.groundTorches = [];
 
-    const kind = this.getActiveBossKind();
     const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
     const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
 
     if (kind === 'seraphim') {
-      this.torchSpawnTimer = 1.25;
       if (this.activePatternIndex === 0) {
-        // Pattern 0: Judgment Crosswheel! Start chick in bottom-right quadrant away from '+' spokes!
+        // Pattern 0: Relentless Judgment Crosswheel Spiral!
         this.chickX = cx + 26;
         this.chickY = cy + 24;
         const enraged = this.bossHp <= this.bossMaxHp * 0.5;
-        const spin = enraged ? 0.78 : 0.62;
+        const spin = enraged ? 1.18 : 0.94;
         for (let k = 0; k < 4; k++) {
           this.bossLasers.push({
             x1: cx,
             y1: cy,
             angle: (Math.PI * 0.5) * k,
             sweepVel: spin,
-            length: 90,
+            length: 92,
             age: 0,
-            telegraphDuration: 0.85,
-            fireDuration: 5.3,
+            telegraphDuration: 0.68,
+            fireDuration: 6.7,
           });
         }
-        this.patternTimerA = 1.1;
-        this.groundTorches = [
-          { id: this.nextTorchId++, x: cx - 28, y: cy - 24, age: 0 },
-          { id: this.nextTorchId++, x: cx - 28, y: cy + 24, age: 0 },
-        ];
+        this.patternTimerA = 0.65;
       } else if (this.activePatternIndex === 1) {
-        // Pattern 1: Six-Wing Feather Curtain + Shrinking Gaze Ring!
+        // Pattern 1: Chaotic Six-Wing Feather Crossfire + Rapid Gaze Rings!
         this.chickX = cx;
         this.chickY = cy + 12;
-        this.patternTimerA = 0.35;
-        this.patternTimerB = 1.05;
-        this.groundTorches = [
-          { id: this.nextTorchId++, x: DODGE_BOX_X + 22, y: DODGE_BOX_Y + 26, age: 0 },
-          { id: this.nextTorchId++, x: DODGE_BOX_X + DODGE_BOX_W - 22, y: DODGE_BOX_Y + 72, age: 0 },
-        ];
+        this.patternTimerA = 0.25;
+        this.patternTimerB = 0.72;
       } else {
-        // Pattern 2: Heaven's Prism Lattice Grid!
+        // Pattern 2: Crisscrossing Prism Lattice + Corner Eye-Spears!
         this.chickX = cx - 18;
         this.chickY = cy + 16;
-        this.patternTimerA = 0.25;
-        this.groundTorches = [
-          { id: this.nextTorchId++, x: cx + 22, y: cy - 18, age: 0 },
-          { id: this.nextTorchId++, x: cx - 24, y: cy - 22, age: 0 },
-        ];
+        this.patternTimerA = 0.2;
+        this.patternTimerB = 0.65;
       }
     } else if (kind === 'trex') {
       this.trexPhase = 'stalk';
-      this.torchSpawnTimer = 1.3;
       this.chickX = cx;
       this.chickY = cy;
       if (this.activePatternIndex === 0) {
-        // Pattern 0: 4-Way Apex Ambush Jaws!
-        this.patternTimerA = 0.35;
-      } else if (this.activePatternIndex === 1) {
-        // Pattern 1: Prehistoric Quake Spikes + Falling Fossils!
-        this.chickY = cy - 12;
+        // Pattern 0: Gentle Telegraphed Ambush Jaws!
         this.patternTimerA = 0.45;
-        this.patternTimerB = 0.5;
+      } else if (this.activePatternIndex === 1) {
+        // Pattern 1: Slow Quake Spikes + Gentle Falling Fossils!
+        this.chickY = cy - 12;
+        this.patternTimerA = 0.65;
+        this.patternTimerB = 0.65;
       } else {
-        // Pattern 2: Primal Roar Wind-Gale + Spinning Bone Boomerangs!
+        // Pattern 2: Mild Roar Breeze + Slow Bone Boomerangs!
         this.chickX = cx + 18;
         this.trexPhase = 'roar';
-        this.patternTimerA = 0.4;
-        this.patternTimerB = 2.0;
+        this.patternTimerA = 0.55;
+        this.patternTimerB = 2.6;
       }
-      this.groundTorches = [
-        { id: this.nextTorchId++, x: DODGE_BOX_X + 26, y: DODGE_BOX_Y + 30, age: 0 },
-      ];
     } else if (kind === 'spider') {
       this.chickX = DODGE_BOX_X + 24;
       this.chickY = DODGE_BOX_Y + DODGE_BOX_H - 22;
@@ -638,9 +628,10 @@ export class VaultPuzzleGame {
       this.boxSpiderY = DODGE_BOX_Y + 18;
       this.spiderBootTimer = 0.48;
       this.spiderSlowTimer = preSlowSpider ? 3.5 : 0;
-      this.torchSpawnTimer = 1.15;
-      this.patternTimerA = 0.7;
-      this.patternTimerB = 1.3;
+      this.torchSpawnTimer = 1.25;
+      this.patternTimerA = 0.65;
+      this.patternTimerB = 1.25;
+      // Torches ONLY spawn in the Spider boss fight to slow the chasing spider down!
       this.groundTorches = [
         { id: this.nextTorchId++, x: cx, y: cy - 12, age: 0 },
       ];
@@ -818,29 +809,14 @@ export class VaultPuzzleGame {
 
   public throwProjectileAtBoss(): boolean {
     if (!this.isBossMode() || this.completed || this.playerDefeated) return false;
-
-    if (this.room === 'spider_boss' && this.battlePhase === 'dodge' && this.heldTorches <= 0) {
-      return this.fireChickPelletInBox();
-    }
-
-    if (this.heldTorches <= 0) {
+    // Never deal damage to the boss during the boss's attack ('dodge') phase!
+    if (this.battlePhase === 'dodge') {
+      if (this.room === 'spider_boss') {
+        return this.fireChickPelletInBox();
+      }
       return false;
     }
-
-    this.heldTorches--;
-    const isSpider = this.room === 'spider_boss';
-    this.thrownTorches.push({
-      x: this.battlePhase === 'dodge' ? this.chickX : 46,
-      y: this.battlePhase === 'dodge' ? this.chickY : 70,
-      targetX: this.bossX,
-      targetY: this.bossY,
-      damage: 12.5,
-      slowBoss: isSpider,
-      age: 0,
-    });
-    if (this.onButtonPressedSound) this.onButtonPressedSound(1);
-    if (this.onStatusChange) this.onStatusChange();
-    return true;
+    return false;
   }
 
   public throwArrowAtBoss(): boolean {
@@ -998,10 +974,7 @@ export class VaultPuzzleGame {
       if (this.battlePhase === 'slash') {
         return true;
       }
-      // In 'dodge' phase inside the Battle Box!
-      if (this.heldTorches > 0) {
-        return this.throwProjectileAtBoss();
-      }
+      // In 'dodge' phase inside the Battle Box: cannot attack boss; Spider fight fires 0-DMG slow pellets!
       if (this.room === 'spider_boss') {
         return this.fireChickPelletInBox();
       }
@@ -1067,16 +1040,6 @@ export class VaultPuzzleGame {
       }
 
       if (this.battlePhase === 'dodge') {
-        if (isClickStart && canvasX >= DODGE_BOX_X + DODGE_BOX_W + 4) {
-          if (this.heldTorches > 0) {
-            this.throwProjectileAtBoss();
-            return;
-          }
-          if (this.room === 'spider_boss') {
-            this.fireChickPelletInBox();
-            return;
-          }
-        }
         if (isClickStart && this.room === 'spider_boss') {
           this.fireChickPelletInBox();
         }
@@ -1400,46 +1363,38 @@ export class VaultPuzzleGame {
       this.fireChickPelletInBox();
     }
 
-    // Spawn & collect Torches / Spears / Shock Bolts inside the Battle Box!
-    this.torchSpawnTimer -= dt;
-    if (this.groundTorches.length < 2 && this.torchSpawnTimer <= 0) {
-      this.torchSpawnTimer = 1.45;
-      this.spawnPickupInBattleBox();
-    }
-    for (let i = this.groundTorches.length - 1; i >= 0; i--) {
-      const gt = this.groundTorches[i];
-      gt.age += dt;
-      if (Math.hypot(this.chickX - gt.x, this.chickY - gt.y) <= 10) {
-        this.groundTorches.splice(i, 1);
-        this.energy = Math.min(100, this.energy + 16);
-        const isSpider = this.room === 'spider_boss';
-        if (isSpider) {
-          this.spiderSlowTimer = 3.5;
+    // Torches ONLY exist inside the Spider Battle Box so you can slow the chasing spider (0 Boss DMG)!
+    if (this.room === 'spider_boss') {
+      this.torchSpawnTimer -= dt;
+      if (this.groundTorches.length < 2 && this.torchSpawnTimer <= 0) {
+        this.torchSpawnTimer = 1.35;
+        this.spawnPickupInBattleBox();
+      }
+      for (let i = this.groundTorches.length - 1; i >= 0; i--) {
+        const gt = this.groundTorches[i];
+        gt.age += dt;
+        if (Math.hypot(this.chickX - gt.x, this.chickY - gt.y) <= 10) {
+          this.groundTorches.splice(i, 1);
+          this.spiderSlowTimer = 3.8;
+          this.energy = Math.min(100, this.energy + 14);
+          this.rings.push({
+            x: this.boxSpiderX,
+            y: this.boxSpiderY,
+            color: '#22D3EE',
+            age: 0,
+            lifetime: 0.35,
+            maxR: 14,
+          });
+          this.popups.push({
+            text: 'SLOWED!',
+            x: gt.x,
+            y: gt.y - 8,
+            color: '#67E8F9',
+            age: 0,
+            lifetime: 0.65,
+          });
+          if (this.onButtonPressedSound) this.onButtonPressedSound(1);
         }
-        this.thrownTorches.push({
-          x: gt.x,
-          y: gt.y,
-          targetX: this.bossX,
-          targetY: this.bossY,
-          damage: 10,
-          slowBoss: isSpider,
-          age: 0,
-        });
-        const tag =
-          this.room === 'trex_boss'
-            ? '+SPEAR!'
-            : isSpider
-            ? '+BOLT!'
-            : '+TORCH!';
-        this.popups.push({
-          text: tag,
-          x: gt.x,
-          y: gt.y - 8,
-          color: isSpider ? '#67E8F9' : '#FACC15',
-          age: 0,
-          lifetime: 0.65,
-        });
-        if (this.onButtonPressedSound) this.onButtonPressedSound(1);
       }
     }
 
@@ -1521,26 +1476,32 @@ export class VaultPuzzleGame {
     const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
 
     if (this.activePatternIndex === 0) {
-      // SIGNATURE 1: JUDGMENT CROSSWHEEL (4 rotating center laser spokes + radial eye sparks!)
-      if (enraged && this.dodgeElapsed >= 3.1 && this.dodgeElapsed - dt < 3.1) {
+      // SIGNATURE 1 (HARDEST): RELENTLESS CROSSWHEEL + SNAP REVERSALS + SPIRAL EYE VOLLEYS!
+      if (
+        (this.dodgeElapsed >= 2.6 && this.dodgeElapsed - dt < 2.6) ||
+        (this.dodgeElapsed >= 5.1 && this.dodgeElapsed - dt < 5.1)
+      ) {
         for (const l of this.bossLasers) l.sweepVel = -l.sweepVel;
+        this.rings.push({ x: cx, y: cy, color: '#FACC15', age: 0, lifetime: 0.28, maxR: 20 });
       }
-      if (Math.hypot(this.chickX - cx, this.chickY - cy) <= 7.5) {
+      if (Math.hypot(this.chickX - cx, this.chickY - cy) <= 8.0) {
         this.damageChickInBox();
       }
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 1.05 : 1.35;
-        const base = this.bossLasers[0]?.angle ?? 0;
-        for (let k = 0; k < 4; k++) {
-          const ang = base + Math.PI * 0.25 + k * (Math.PI * 0.5);
+        this.patternTimerA = enraged ? 0.52 : 0.68;
+        const base = (this.bossLasers[0]?.angle ?? 0) + this.patternStep++ * 0.34;
+        const count = enraged ? 8 : 6;
+        const spd = enraged ? 66 : 56;
+        for (let k = 0; k < count; k++) {
+          const ang = base + (Math.PI * 2 * k) / count;
           this.boxBullets.push({
             x: cx,
             y: cy,
-            vx: Math.cos(ang) * 44,
-            vy: Math.sin(ang) * 44,
-            r: 2.5,
-            color: '#FACC15',
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 2.6,
+            color: k % 2 === 0 ? '#FACC15' : '#FB7185',
             coreColor: '#FFFFFF',
             age: 0,
             grazed: false,
@@ -1551,17 +1512,18 @@ export class VaultPuzzleGame {
     }
 
     if (this.activePatternIndex === 1) {
-      // SIGNATURE 2: SIX-WING FEATHER CURTAIN + SHRINKING GAZE RING!
+      // SIGNATURE 2 (HARDEST): 5-LANE SIX-WING FEATHER CROSSFIRE + RAPID 8-WAY GAZE RINGS!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 0.92 : 1.18;
-        const fromLeft = this.patternStep++ % 2 === 0;
+        this.patternTimerA = enraged ? 0.56 : 0.72;
+        const stepNum = this.patternStep++;
+        const fromLeft = stepNum % 2 === 0;
         const sx = fromLeft ? DODGE_BOX_X + 2 : DODGE_BOX_X + DODGE_BOX_W - 2;
-        const vx = fromLeft ? 58 : -58;
-        const gapSlot = Math.floor(Math.random() * 4);
-        for (let row = 0; row < 4; row++) {
+        const vx = fromLeft ? (enraged ? 84 : 74) : -(enraged ? 84 : 74);
+        const gapSlot = Math.floor(Math.random() * 5);
+        for (let row = 0; row < 5; row++) {
           if (row === gapSlot) continue;
-          const ry = DODGE_BOX_Y + 14 + row * 22;
+          const ry = DODGE_BOX_Y + 11 + row * 18;
           this.boxBullets.push({
             x: sx,
             y: ry,
@@ -1578,12 +1540,12 @@ export class VaultPuzzleGame {
 
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = enraged ? 1.45 : 1.85;
+        this.patternTimerB = enraged ? 0.88 : 1.14;
         this.gazeRings.push({
           x: this.chickX,
           y: this.chickY,
           age: 0,
-          telegraphDuration: 0.85,
+          telegraphDuration: enraged ? 0.62 : 0.7,
         });
       }
 
@@ -1592,17 +1554,17 @@ export class VaultPuzzleGame {
         const g = this.gazeRings[i];
         g.age += dt;
         if (g.age >= g.telegraphDuration) {
-          if (Math.hypot(this.chickX - g.x, this.chickY - g.y) <= 9) {
+          if (Math.hypot(this.chickX - g.x, this.chickY - g.y) <= 9.5) {
             this.damageChickInBox();
           }
-          for (let k = 0; k < 6; k++) {
-            const ang = (Math.PI * 2 * k) / 6;
+          for (let k = 0; k < 8; k++) {
+            const ang = (Math.PI * 2 * k) / 8 + 0.2;
             this.boxBullets.push({
               x: g.x,
               y: g.y,
-              vx: Math.cos(ang) * 52,
-              vy: Math.sin(ang) * 52,
-              r: 2.5,
+              vx: Math.cos(ang) * 68,
+              vy: Math.sin(ang) * 68,
+              r: 2.6,
               color: '#E11D48',
               coreColor: '#FFFFFF',
               age: 0,
@@ -1617,40 +1579,73 @@ export class VaultPuzzleGame {
       return;
     }
 
-    // SIGNATURE 3: HEAVEN'S PRISM LATTICE GRID (Alternating Light Pillar Columns & Rows!)
+    // SIGNATURE 3 (HARDEST): CRISSCROSS PRISM LATTICE + AIMED CORNER EYE-SPEARS!
     this.patternTimerA -= dt;
     if (this.patternTimerA <= 0) {
-      this.patternTimerA = enraged ? 1.15 : 1.42;
-      const shift = (this.patternStep++ % 2) * 24;
+      this.patternTimerA = enraged ? 0.7 : 0.88;
+      const step = this.patternStep++;
+      const shiftX = (step % 3) * 18;
+      const shiftY = ((step + 1) % 3) * 16;
+      const tele = enraged ? 0.52 : 0.58;
       this.prismStrips.push(
         {
           axis: 'v',
-          pos: DODGE_BOX_X + 26 + shift,
+          pos: DODGE_BOX_X + 22 + shiftX,
           halfWidth: 7,
           age: 0,
-          telegraphDuration: 0.72,
-          fireDuration: 0.38,
+          telegraphDuration: tele,
+          fireDuration: 0.34,
           grazed: false,
         },
         {
           axis: 'v',
-          pos: DODGE_BOX_X + 74 - (shift > 0 ? 0 : 12),
+          pos: DODGE_BOX_X + DODGE_BOX_W - 22 - ((step % 2) * 18),
           halfWidth: 7,
           age: 0,
-          telegraphDuration: 0.72,
-          fireDuration: 0.38,
+          telegraphDuration: tele,
+          fireDuration: 0.34,
           grazed: false,
         },
         {
           axis: 'h',
-          pos: DODGE_BOX_Y + 28 + shift,
+          pos: DODGE_BOX_Y + 22 + shiftY,
           halfWidth: 7,
           age: 0,
-          telegraphDuration: 0.72,
-          fireDuration: 0.38,
+          telegraphDuration: tele,
+          fireDuration: 0.34,
+          grazed: false,
+        },
+        {
+          axis: 'h',
+          pos: DODGE_BOX_Y + DODGE_BOX_H - 20 - ((step % 2) * 16),
+          halfWidth: 6.5,
+          age: 0,
+          telegraphDuration: tele,
+          fireDuration: 0.34,
           grazed: false,
         }
       );
+    }
+
+    this.patternTimerB -= dt;
+    if (this.patternTimerB <= 0) {
+      this.patternTimerB = enraged ? 0.68 : 0.9;
+      const cornerIdx = Math.floor(this.dodgeElapsed * 3) % 4;
+      const ox = cornerIdx % 2 === 0 ? DODGE_BOX_X + 4 : DODGE_BOX_X + DODGE_BOX_W - 4;
+      const oy = cornerIdx < 2 ? DODGE_BOX_Y + 4 : DODGE_BOX_Y + DODGE_BOX_H - 4;
+      const aim = Math.atan2(this.chickY - oy, this.chickX - ox);
+      const spd = enraged ? 76 : 64;
+      this.boxBullets.push({
+        x: ox,
+        y: oy,
+        vx: Math.cos(aim) * spd,
+        vy: Math.sin(aim) * spd,
+        r: 2.8,
+        color: '#FACC15',
+        coreColor: '#FFFFFF',
+        age: 0,
+        grazed: false,
+      });
     }
 
     let wPrism = 0;
@@ -1676,47 +1671,47 @@ export class VaultPuzzleGame {
 
   private tickTrexBoxPatterns(dt: number, enraged: boolean): void {
     if (this.activePatternIndex === 0) {
-      // SIGNATURE 1: 4-WAY APEX AMBUSH JAWS!
+      // SIGNATURE 1 (EASIEST): WELL-TELEGRAPHED AMBUSH JAWS!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 0.92 : 1.18;
+        this.patternTimerA = enraged ? 1.25 : 1.5;
         const side = this.patternStep++ % 4;
         const horiz = side % 2 === 0;
         const dir: 1 | -1 = side === 0 || side === 3 ? -1 : 1;
         const lanePos = horiz
-          ? Math.max(DODGE_BOX_Y + 16, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 16, this.chickY))
-          : Math.max(DODGE_BOX_X + 16, Math.min(DODGE_BOX_X + DODGE_BOX_W - 16, this.chickX));
+          ? Math.max(DODGE_BOX_Y + 18, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 18, this.chickY))
+          : Math.max(DODGE_BOX_X + 18, Math.min(DODGE_BOX_X + DODGE_BOX_W - 18, this.chickX));
         this.trexJawCharges.push({
           axis: horiz ? 'h' : 'v',
           lanePos,
           dir,
           progress: -18,
           age: 0,
-          telegraphDuration: enraged ? 0.52 : 0.62,
+          telegraphDuration: enraged ? 0.72 : 0.82,
           grazed: false,
         });
       }
     } else if (this.activePatternIndex === 1) {
-      // SIGNATURE 2: PREHISTORIC QUAKE FLOOR SPIKES + FALLING FOSSIL METEORS!
+      // SIGNATURE 2 (EASIEST): GENTLE QUAKE FLOOR SPIKES + SLOW FALLING FOSSILS!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 1.55 : 1.9;
+        this.patternTimerA = enraged ? 2.0 : 2.35;
         this.quakeHazards.push({
           age: 0,
-          telegraphDuration: 0.65,
-          activeDuration: 0.55,
+          telegraphDuration: 0.85,
+          activeDuration: 0.48,
         });
       }
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = enraged ? 0.42 : 0.54;
-        const rx = DODGE_BOX_X + 12 + Math.random() * (DODGE_BOX_W - 24);
+        this.patternTimerB = enraged ? 0.62 : 0.78;
+        const rx = DODGE_BOX_X + 14 + Math.random() * (DODGE_BOX_W - 28);
         this.boxBullets.push({
           x: rx,
           y: DODGE_BOX_Y + 2,
-          vx: (Math.random() - 0.5) * 14,
-          vy: enraged ? 68 : 56,
-          r: 3,
+          vx: (Math.random() - 0.5) * 8,
+          vy: enraged ? 50 : 42,
+          r: 2.6,
           color: '#E2E8F0',
           coreColor: '#F59E0B',
           age: 0,
@@ -1731,12 +1726,12 @@ export class VaultPuzzleGame {
         const wasTele = q.age < q.telegraphDuration;
         q.age += dt;
         if (wasTele && q.age >= q.telegraphDuration) {
-          this.shakeTimer = 0.18;
+          this.shakeTimer = 0.14;
         }
         if (q.age >= q.telegraphDuration && q.age < q.telegraphDuration + q.activeDuration) {
-          if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 15) {
+          if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 13) {
             this.damageChickInBox('QUAKE!');
-          } else if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 24) {
+          } else if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 22) {
             this.awardGraze(dt);
           }
         }
@@ -1746,40 +1741,40 @@ export class VaultPuzzleGame {
       }
       this.quakeHazards.length = wQuake;
     } else {
-      // SIGNATURE 3: PRIMAL ROAR GALE (pushes Chick left!) + SPINNING BONE BOOMERANGS!
+      // SIGNATURE 3 (EASIEST): MILD ROAR BREEZE + SLOW BONE BOOMERANGS!
       this.trexPhase = 'roar';
-      this.chickX = Math.max(DODGE_BOX_X + 8, this.chickX - (enraged ? 25 : 20) * dt);
+      this.chickX = Math.max(DODGE_BOX_X + 8, this.chickX - (enraged ? 17 : 13) * dt);
 
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 0.58 : 0.72;
-        const sy = DODGE_BOX_Y + 18 + ((this.patternStep++ * 29) % (DODGE_BOX_H - 36));
+        this.patternTimerA = enraged ? 0.85 : 1.05;
+        const sy = DODGE_BOX_Y + 20 + ((this.patternStep++ * 29) % (DODGE_BOX_H - 40));
         this.boxBullets.push({
           x: DODGE_BOX_X + DODGE_BOX_W - 2,
           y: sy,
-          vx: enraged ? -72 : -60,
+          vx: enraged ? -52 : -44,
           vy: 0,
-          r: 3,
+          r: 2.6,
           color: '#E2E8F0',
           coreColor: '#FFFFFF',
           age: 0,
           grazed: false,
-          waveAmp: 26,
-          waveFreq: 5.5,
+          waveAmp: 16,
+          waveFreq: 4.2,
           spinBone: true,
         });
       }
 
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = 2.2;
+        this.patternTimerB = 2.9;
         this.trexJawCharges.push({
           axis: 'h',
           lanePos: this.chickY,
           dir: -1,
           progress: -18,
           age: 0,
-          telegraphDuration: 0.65,
+          telegraphDuration: 0.85,
           grazed: false,
         });
       }
@@ -1797,7 +1792,7 @@ export class VaultPuzzleGame {
         anyRoaring = true;
       } else {
         anyCharging = true;
-        const chargeSpd = enraged ? 195 : 172;
+        const chargeSpd = enraged ? 152 : 134;
         jc.progress += chargeSpd * dt;
 
         const jx =
@@ -1815,36 +1810,15 @@ export class VaultPuzzleGame {
 
         const dx = Math.abs(this.chickX - jx);
         const dy = Math.abs(this.chickY - jy);
-        if (dx <= 11 && dy <= 9) {
+        if (dx <= 10 && dy <= 8) {
           this.damageChickInBox('CHOMP!');
         } else if (dx <= 20 && dy <= 17) {
-          this.awardGraze(dt, jc.grazed ? 0 : 5);
+          this.awardGraze(dt, jc.grazed ? 0 : 6);
           jc.grazed = true;
         }
 
         if (jc.progress >= span + 14) {
-          this.shakeTimer = 0.12;
-          for (const spread of [-0.38, 0.38]) {
-            const baseAng =
-              jc.axis === 'h'
-                ? jc.dir < 0
-                  ? spread
-                  : Math.PI + spread
-                : jc.dir > 0
-                ? -Math.PI * 0.5 + spread
-                : Math.PI * 0.5 + spread;
-            this.boxBullets.push({
-              x: Math.max(DODGE_BOX_X + 6, Math.min(DODGE_BOX_X + DODGE_BOX_W - 6, jx)),
-              y: Math.max(DODGE_BOX_Y + 6, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 6, jy)),
-              vx: Math.cos(baseAng) * 48,
-              vy: Math.sin(baseAng) * 48,
-              r: 2.5,
-              color: '#E2E8F0',
-              coreColor: '#FFFFFF',
-              age: 0,
-              grazed: false,
-            });
-          }
+          this.shakeTimer = 0.1;
           continue;
         }
       }
@@ -1867,7 +1841,7 @@ export class VaultPuzzleGame {
   private tickSpiderBoxPatterns(dt: number, enraged: boolean): void {
     this.spiderBootTimer = Math.max(0, this.spiderBootTimer - dt);
 
-    // 1. Update Yellow Chick Pellets -> Hit Chasing Spider to SLOW it down & chip Boss HP!
+    // 1. Update Yellow Chick Pellets -> Hit Chasing Spider ONLY to SLOW it down (0 damage)!
     let wShot = 0;
     for (let i = 0; i < this.chickShots.length; i++) {
       const cs = this.chickShots[i];
@@ -1877,7 +1851,7 @@ export class VaultPuzzleGame {
       if (Math.hypot(cs.x - this.boxSpiderX, cs.y - this.boxSpiderY) <= 10) {
         const wasSlowed = this.spiderSlowTimer > 0.4;
         this.spiderSlowTimer = 3.0;
-        this.energy = Math.min(100, this.energy + 6);
+        this.energy = Math.min(100, this.energy + 5);
         this.rings.push({
           x: this.boxSpiderX,
           y: this.boxSpiderY,
@@ -1895,9 +1869,6 @@ export class VaultPuzzleGame {
             age: 0,
             lifetime: 0.65,
           });
-        }
-        if (this.applyBossDamage(4, '-4', '#67E8F9')) {
-          return;
         }
         continue;
       }
@@ -2341,16 +2312,28 @@ export class VaultPuzzleGame {
       ctx.fillStyle = blink ? 'rgba(239, 68, 68, 0.26)' : 'rgba(250, 204, 21, 0.16)';
       if (jc.axis === 'h') {
         ctx.fillRect(DODGE_BOX_X + 2, Math.round(jc.lanePos) - 10, DODGE_BOX_W - 4, 20);
-        ctx.fillStyle = blink ? '#EF4444' : '#FACC15';
-        ctx.font = 'bold 8px "Silkscreen", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('! CHOMP !', DODGE_BOX_X + DODGE_BOX_W * 0.5, Math.round(jc.lanePos) + 3);
+        this.drawBattleText(
+          ctx,
+          '! CHOMP !',
+          DODGE_BOX_X + DODGE_BOX_W * 0.5,
+          Math.round(jc.lanePos) + 3,
+          8.5,
+          blink ? '#FCA5A5' : '#FEF08A',
+          'center',
+          2.4
+        );
       } else {
         ctx.fillRect(Math.round(jc.lanePos) - 10, DODGE_BOX_Y + 2, 20, DODGE_BOX_H - 4);
-        ctx.fillStyle = blink ? '#EF4444' : '#FACC15';
-        ctx.font = 'bold 8px "Silkscreen", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('!', Math.round(jc.lanePos), DODGE_BOX_Y + DODGE_BOX_H * 0.5);
+        this.drawBattleText(
+          ctx,
+          '!',
+          Math.round(jc.lanePos),
+          DODGE_BOX_Y + DODGE_BOX_H * 0.5 + 3,
+          9.5,
+          blink ? '#FCA5A5' : '#FEF08A',
+          'center',
+          2.5
+        );
       }
       return;
     }
@@ -2559,6 +2542,330 @@ export class VaultPuzzleGame {
     }
   }
 
+  private drawBattleText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    sizePx: number,
+    color: string,
+    align: CanvasTextAlign = 'left',
+    outlineWidth = 2.4
+  ): void {
+    ctx.font = `800 ${sizePx}px "Verdana", "Trebuchet MS", system-ui, sans-serif`;
+    ctx.textAlign = align;
+    if (typeof ctx.strokeText === 'function' && outlineWidth > 0) {
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = outlineWidth;
+      ctx.strokeStyle = '#090D16';
+      ctx.strokeText(text, x, y);
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  private drawFluffyCloud(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    scale = 1,
+    goldTrim = false
+  ): void {
+    const x = Math.round(cx);
+    const y = Math.round(cy);
+    const w = Math.round(28 * scale);
+    const h = Math.round(9 * scale);
+    const domeW = Math.round(16 * scale);
+    const domeH = Math.round(6 * scale);
+    ctx.fillStyle = goldTrim ? '#BAE6FD' : '#CBD5E1';
+    ctx.fillRect(x - (w >> 1), y + 2, w, h - 2);
+    ctx.fillStyle = goldTrim ? '#FFFBEB' : '#F8FAFC';
+    ctx.fillRect(x - (w >> 1), y, w, h - 1);
+    ctx.fillRect(x - (domeW >> 1) - Math.round(3 * scale), y - domeH + 2, domeW, domeH);
+    ctx.fillRect(x - Math.round(2 * scale), y - domeH + 4, Math.round(12 * scale), domeH - 2);
+    ctx.fillStyle = goldTrim ? '#FEF08A' : '#FFFFFF';
+    ctx.fillRect(x - (domeW >> 1) - Math.round(2 * scale), y - domeH + 2, domeW - 2, 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x - (w >> 1) + 2, y, w - 4, 3);
+  }
+
+  private drawSeraphimSkyBackground(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    // 1. Radiant Celestial Sky Gradient Bands (y = 0..141)
+    const skyBands: [number, number, string][] = [
+      [0, 22, '#0284C7'],
+      [22, 24, '#0EA5E9'],
+      [46, 26, '#38BDF8'],
+      [72, 24, '#7DD3FC'],
+      [96, 20, '#BAE6FD'],
+      [116, 25, '#FEF3C7'],
+    ];
+    for (const [sy, sh, col] of skyBands) {
+      ctx.fillStyle = col;
+      ctx.fillRect(-6, sy, PUZZLE_CANVAS_W + 12, sh);
+    }
+
+    // 2. Blazing Golden Sun & Heavenly Sunbeams!
+    const sunX = 130;
+    const sunY = 30;
+    const pulse = Math.round(Math.sin(nowSec * 2.6) * 2);
+
+    // Soft golden sunbeam shafts fanning down across the sky
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+    for (const beamOffset of [-64, -30, 0, 30, 64]) {
+      for (let step = 0; step < 6; step++) {
+        const by = sunY + 12 + step * 14;
+        const bx = sunX + Math.round((beamOffset * (step + 1)) / 5);
+        const bw = 10 + step * 4;
+        ctx.fillRect(bx - (bw >> 1), by, bw, 14);
+      }
+    }
+
+    // Outer sun halo rings
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+    ctx.fillRect(sunX - 28 - pulse, sunY - 26 - pulse, 56 + pulse * 2, 52 + pulse * 2);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.36)';
+    ctx.fillRect(sunX - 21, sunY - 20, 42, 40);
+
+    // Pixel sun rays (8-way alternating gold/ivory spikes)
+    const rayFlip = Math.floor(nowSec * 4) % 2 === 0;
+    ctx.fillStyle = rayFlip ? '#FEF08A' : '#FACC15';
+    ctx.fillRect(sunX - 2, sunY - 24 - pulse, 4, 6);
+    ctx.fillRect(sunX - 2, sunY + 18 + pulse, 4, 6);
+    ctx.fillRect(sunX - 25 - pulse, sunY - 2, 6, 4);
+    ctx.fillRect(sunX + 19 + pulse, sunY - 2, 6, 4);
+    ctx.fillStyle = rayFlip ? '#F59E0B' : '#FEF08A';
+    ctx.fillRect(sunX - 18, sunY - 17, 4, 4);
+    ctx.fillRect(sunX + 14, sunY - 17, 4, 4);
+    ctx.fillRect(sunX - 18, sunY + 13, 4, 4);
+    ctx.fillRect(sunX + 14, sunY + 13, 4, 4);
+
+    //Layered Pixel Sun Disk
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(sunX - 15, sunY - 13, 30, 26);
+    ctx.fillRect(sunX - 13, sunY - 15, 26, 30);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(sunX - 13, sunY - 11, 26, 22);
+    ctx.fillRect(sunX - 11, sunY - 13, 22, 26);
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(sunX - 9, sunY - 9, 18, 18);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sunX - 5, sunY - 5, 10, 10);
+
+    // 3. Gently Drifting Sky Clouds
+    const skyClouds = [
+      { baseX: 34, y: 26, spd: 5.5, scale: 0.9 },
+      { baseX: 98, y: 52, spd: 4.0, scale: 0.8 },
+      { baseX: 176, y: 22, spd: 6.2, scale: 1.0 },
+      { baseX: 232, y: 58, spd: 4.6, scale: 0.85 },
+    ];
+    for (const sc of skyClouds) {
+      const cx = ((sc.baseX + nowSec * sc.spd) % 300) - 20;
+      this.drawFluffyCloud(ctx, cx, sc.y, sc.scale, true);
+    }
+
+    // 4. Billowing Golden-White Cloud Floor (y = 98..141)
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillRect(-6, 112, PUZZLE_CANVAS_W + 12, 30);
+    ctx.fillStyle = '#E0F2FE';
+    ctx.fillRect(-6, 105, PUZZLE_CANVAS_W + 12, 24);
+    ctx.fillStyle = '#FFFBEB';
+    ctx.fillRect(-6, 100, PUZZLE_CANVAS_W + 12, 18);
+    for (let cx = 6; cx <= PUZZLE_CANVAS_W + 18; cx += 28) {
+      const bob = Math.round(Math.sin(nowSec * 1.8 + cx * 0.08));
+      this.drawFluffyCloud(ctx, cx, 99 + bob, 1.12, true);
+    }
+  }
+
+  private drawPixelSkyBird(
+    ctx: CanvasRenderingContext2D,
+    bx: number,
+    by: number,
+    wingsUp: boolean,
+    color = '#1E293B'
+  ): void {
+    const x = Math.round(bx);
+    const y = Math.round(by);
+    ctx.fillStyle = color;
+    if (wingsUp) {
+      // Crisp pixel 'V' gliding silhouette with raised wingtips
+      ctx.fillRect(x - 4, y - 2, 2, 1);
+      ctx.fillRect(x - 2, y - 1, 2, 1);
+      ctx.fillRect(x, y, 2, 1);
+      ctx.fillRect(x + 2, y - 1, 2, 1);
+      ctx.fillRect(x + 4, y - 2, 2, 1);
+    } else {
+      // Arched 'M' downbeat flap silhouette
+      ctx.fillRect(x - 4, y + 1, 2, 1);
+      ctx.fillRect(x - 2, y - 1, 2, 1);
+      ctx.fillRect(x, y, 2, 1);
+      ctx.fillRect(x + 2, y - 1, 2, 1);
+      ctx.fillRect(x + 4, y + 1, 2, 1);
+    }
+  }
+
+  private drawTrexPlainsBackground(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    // 1. Bright Open Prehistoric Sky (y = 0..84)
+    const skyBands: [number, number, string][] = [
+      [0, 20, '#0284C7'],
+      [20, 22, '#0EA5E9'],
+      [42, 22, '#38BDF8'],
+      [64, 20, '#BAE6FD'],
+    ];
+    for (const [sy, sh, col] of skyBands) {
+      ctx.fillStyle = col;
+      ctx.fillRect(-6, sy, PUZZLE_CANVAS_W + 12, sh);
+    }
+
+    // Warm distant morning sun & light horizon clouds
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(62, 14, 14, 14);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(65, 17, 8, 8);
+    this.drawFluffyCloud(ctx, ((42 + nowSec * 3.2) % 296) - 18, 28, 0.78, false);
+    this.drawFluffyCloud(ctx, ((168 + nowSec * 2.6) % 296) - 18, 22, 0.72, false);
+
+    // 2. Flock of Soaring Birds in the Sky!
+    const birds = [
+      { baseX: 28, y: 18, spd: 11, phase: 0.0 },
+      { baseX: 42, y: 24, spd: 11, phase: 0.8 },
+      { baseX: 54, y: 15, spd: 11, phase: 1.6 },
+      { baseX: 142, y: 31, spd: 8.5, phase: 2.1 },
+      { baseX: 156, y: 26, spd: 8.5, phase: 0.5 },
+      { baseX: 214, y: 19, spd: 9.8, phase: 1.3 },
+    ];
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      const bx = ((b.baseX + nowSec * b.spd) % 292) - 16;
+      const by = b.y + Math.round(Math.sin(nowSec * 3 + b.phase) * 1.5);
+      const wingsUp = Math.floor(nowSec * 6.5 + b.phase * 2) % 2 === 0;
+      this.drawPixelSkyBird(ctx, bx, by, wingsUp, '#0F172A');
+    }
+
+    // 3. Distant Rolling Foothills (y = 70..84)
+    ctx.fillStyle = '#15803D';
+    const hills = [
+      [-8, 75, 68, 12],
+      [48, 71, 76, 16],
+      [114, 74, 72, 13],
+      [176, 69, 92, 18],
+    ];
+    for (const [hx, hy, hw, hh] of hills) {
+      ctx.fillRect(hx, hy, hw, hh);
+      ctx.fillStyle = '#16A34A';
+      ctx.fillRect(hx + 4, hy, hw - 8, 3);
+      ctx.fillStyle = '#15803D';
+    }
+
+    // 4. Lush Prehistoric Grassy Plain (y = 83..141)
+    ctx.fillStyle = '#4ADE80';
+    ctx.fillRect(-6, 82, PUZZLE_CANVAS_W + 12, 4);
+    ctx.fillStyle = '#22C55E';
+    ctx.fillRect(-6, 86, PUZZLE_CANVAS_W + 12, 18);
+    ctx.fillStyle = '#16A34A';
+    ctx.fillRect(-6, 104, PUZZLE_CANVAS_W + 12, 20);
+    ctx.fillStyle = '#15803D';
+    ctx.fillRect(-6, 124, PUZZLE_CANVAS_W + 12, 18);
+
+    // Subtle sunlit dirt/savanna trail patches under combatants
+    ctx.fillStyle = '#A16207';
+    ctx.fillRect(28, 76, 36, 7);
+    ctx.fillRect(194, 76, 44, 8);
+    ctx.fillStyle = '#CA8A04';
+    ctx.fillRect(31, 77, 30, 4);
+    ctx.fillRect(198, 77, 36, 5);
+
+    // Swaying pixel grass blades, small stones & wildflowers across the plain
+    const breeze = Math.round(Math.sin(nowSec * 3.2));
+    for (let gy = 89; gy <= 133; gy += 11) {
+      for (let gx = 10; gx < PUZZLE_CANVAS_W - 8; gx += 22) {
+        const jx = gx + ((gy * 7) % 9);
+        ctx.fillStyle = '#86EFAC';
+        ctx.fillRect(jx + breeze, gy - 3, 1, 4);
+        ctx.fillRect(jx + 2 + breeze, gy - 4, 1, 5);
+        ctx.fillRect(jx + 4, gy - 2, 1, 3);
+        if ((gx + gy) % 3 === 0) {
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? '#FACC15' : '#FB923C';
+          ctx.fillRect(jx + 6, gy - 2, 2, 2);
+        }
+      }
+    }
+  }
+
+  private drawSpiderCyberBackground(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    // 1. Synthwave Twilight Sky & Twinkling Stars (y = 0..88)
+    const skyBands: [number, number, string][] = [
+      [0, 22, '#090514'],
+      [22, 22, '#1E1B4B'],
+      [44, 22, '#4C1D95'],
+      [66, 22, '#831843'],
+    ];
+    for (const [sy, sh, col] of skyBands) {
+      ctx.fillStyle = col;
+      ctx.fillRect(-6, sy, PUZZLE_CANVAS_W + 12, sh);
+    }
+
+    for (let s = 0; s < 14; s++) {
+      const sx = (s * 43 + 11) % (PUZZLE_CANVAS_W - 8);
+      const sy = (s * 17 + 5) % 40;
+      ctx.fillStyle = (Math.floor(nowSec * 4) + s) % 3 === 0 ? '#67E8F9' : '#FFFFFF';
+      ctx.fillRect(sx, sy, 1, 1);
+    }
+
+    // 2. Striped Retro Synth Sun on the Horizon
+    const sunX = 130;
+    const sunY = 64;
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(sunX - 18, sunY - 18, 36, 12);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(sunX - 20, sunY - 5, 40, 8);
+    ctx.fillStyle = '#EC4899';
+    ctx.fillRect(sunX - 18, sunY + 5, 36, 8);
+
+    // 3. Cyber-Metropolis Skyscraper Silhouettes + Neon Windows
+    const towers: [number, number, number][] = [
+      [0, 56, 24],
+      [22, 46, 20],
+      [40, 60, 22],
+      [60, 50, 24],
+      [84, 66, 20],
+      [158, 64, 22],
+      [178, 48, 24],
+      [200, 56, 20],
+      [218, 42, 24],
+      [240, 54, 24],
+    ];
+    for (let t = 0; t < towers.length; t++) {
+      const [tx, ty, tw] = towers[t];
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(tx, ty, tw, 88 - ty);
+      ctx.fillStyle = t % 2 === 0 ? '#22D3EE' : '#F472B6';
+      for (let wy = ty + 4; wy < 84; wy += 6) {
+        for (let wx = tx + 3; wx < tx + tw - 4; wx += 5) {
+          if ((wx + wy + t) % 2 === 0) {
+            ctx.fillRect(wx, wy, 2, 2);
+          }
+        }
+      }
+    }
+
+    // 4. Glowing Perspective Synth Deck Floor (y = 88..141)
+    ctx.fillStyle = '#0B0719';
+    ctx.fillRect(-6, 88, PUZZLE_CANVAS_W + 12, 53);
+    ctx.fillStyle = '#EC4899';
+    ctx.fillRect(-6, 88, PUZZLE_CANVAS_W + 12, 2);
+
+    const scrollY = (nowSec * 14) % 10;
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.35)';
+    for (let y = 92 + scrollY; y < 141; y += 10) {
+      ctx.fillRect(-6, Math.round(y), PUZZLE_CANVAS_W + 12, 1);
+    }
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.32)';
+    for (let x = 10; x < PUZZLE_CANVAS_W; x += 26) {
+      ctx.fillRect(x, 90, 1, 51);
+    }
+  }
+
   private renderBossBattle(ctx: CanvasRenderingContext2D, nowSec: number): void {
     const kind = this.getActiveBossKind() ?? 'seraphim';
     const shakeX = this.shakeTimer > 0 ? Math.round(Math.sin(this.shakeTimer * 55) * 2) : 0;
@@ -2566,73 +2873,76 @@ export class VaultPuzzleGame {
     ctx.save();
     ctx.translate(shakeX, 0);
 
-    // 1. Pitch-Black Void + Scrolling Neon Wireframe Grid!
-    ctx.fillStyle = '#05050A';
-    ctx.fillRect(-4, 0, PUZZLE_CANVAS_W + 8, PUZZLE_CANVAS_H);
-
-    const gridCol =
-      kind === 'trex'
-        ? 'rgba(34, 197, 94, 0.18)'
-        : kind === 'spider'
-        ? 'rgba(236, 72, 153, 0.2)'
-        : 'rgba(168, 85, 247, 0.2)';
-    ctx.fillStyle = gridCol;
-    const gxOff = Math.floor(nowSec * 12) % 24;
-    const gyOff = Math.floor(nowSec * 8) % 24;
-    for (let x = -24 + gxOff; x < PUZZLE_CANVAS_W + 24; x += 24) {
-      ctx.fillRect(x, 0, 1, 140);
-    }
-    for (let y = -24 + gyOff; y < 140; y += 24) {
-      ctx.fillRect(0, y, PUZZLE_CANVAS_W, 1);
+    // 1. Boss-Specific Scenic Pixel-Art Background!
+    if (kind === 'trex') {
+      this.drawTrexPlainsBackground(ctx, nowSec);
+    } else if (kind === 'spider') {
+      this.drawSpiderCyberBackground(ctx, nowSec);
+    } else {
+      this.drawSeraphimSkyBackground(ctx, nowSec);
     }
 
-    // 2. Left Vertical ENERGY Gauge (replaces TP)!
-    ctx.font = 'bold 7px "Silkscreen", monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#38BDF8';
-    ctx.fillText('ENERGY', 3, 10);
-    ctx.fillStyle = '#E0F2FE';
-    ctx.fillText(`${Math.floor(this.energy)}%`, 3, 19);
+    // 2. Left High-Contrast ENERGY Gauge Card (replaces TP)!
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+    ctx.fillRect(2, 3, 46, 86);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(2.5, 3.5, 45, 85);
+
+    this.drawBattleText(ctx, 'ENERGY', 25, 12, 7.2, '#67E8F9', 'center', 2.2);
+    this.drawBattleText(
+      ctx,
+      `${Math.floor(this.energy)}%`,
+      25,
+      22,
+      8.2,
+      this.energy >= 30 ? '#FEF08A' : '#FFFFFF',
+      'center',
+      2.4
+    );
 
     ctx.fillStyle = '#0F172A';
-    ctx.fillRect(5, 23, 7, 72);
+    ctx.fillRect(17, 26, 16, 58);
     ctx.strokeStyle = '#67E8F9';
     ctx.lineWidth = 1;
-    ctx.strokeRect(5.5, 23.5, 6, 71);
-    const nrgH = Math.round(69 * (this.energy / 100));
+    ctx.strokeRect(17.5, 26.5, 15, 57);
+    const nrgH = Math.round(55 * (this.energy / 100));
     if (nrgH > 0) {
-      ctx.fillStyle = this.energy >= 100 ? '#FEF08A' : '#22D3EE';
-      ctx.fillRect(6, 24 + (69 - nrgH), 5, nrgH);
+      ctx.fillStyle = this.energy >= 100 ? '#FEF08A' : this.energy >= 30 ? '#22D3EE' : '#0284C7';
+      ctx.fillRect(18, 27 + (55 - nrgH), 14, nrgH);
     }
 
-    // 3. Left Hero Chicken Party Member (rapidly pecks during Mash & Slash!)
+    // 3. Left Hero Chicken Party Member (stands on cloud / grass / cyber deck!)
     const heroSpr = PIXEL_ATLAS.getChickenSprite('pecker') ?? PIXEL_ATLAS.getChickenSprite('bantam');
     if (heroSpr) {
       const mashing = this.battlePhase === 'mash' && this.heroMashAnim > 0.2;
       const attacking = this.battlePhase === 'slash' || mashing;
       const lunge = this.battlePhase === 'slash' ? 9 : mashing ? 5 : 0;
-      const hx = (this.battlePhase === 'dodge' ? 40 : 48) + lunge;
-      const hy = (this.battlePhase === 'dodge' ? 76 : 72) + Math.round(Math.sin(nowSec * 3.5));
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
-      ctx.fillRect(hx - 8, hy + 2, 16, 3);
+      const hx = (this.battlePhase === 'dodge' ? 54 : 56) + lunge;
+      const hy = (this.battlePhase === 'dodge' ? 78 : 76) + Math.round(Math.sin(nowSec * 3.5));
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.35)';
+      ctx.fillRect(hx - 9, hy + 2, 18, 3);
       ctx.drawImage(attacking ? heroSpr.attack : heroSpr.idle, hx - 13, hy - 22);
     }
 
-    // 4. Right Boss Sprite + Boss Name & HP Bar + Slash Effect!
+    // 4. Top-Right Boss Name & HP Card + Right Boss Sprite!
     const bossTitle =
       kind === 'trex' ? 'T-REX' : kind === 'spider' ? 'ROBO-SPIDER' : 'SERAPHIM';
     const bossBarCol =
       kind === 'trex' ? '#22C55E' : kind === 'spider' ? '#EC4899' : '#EF4444';
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.fillRect(182, 3, 74, 13);
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.9)';
+    ctx.fillRect(156, 3, 101, 21);
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(156.5, 3.5, 100, 20);
+
+    this.drawBattleText(ctx, bossTitle, 206.5, 13, 8.0, '#FEF08A', 'center', 2.4);
+
     ctx.fillStyle = '#334155';
-    ctx.fillRect(185, 10, 68, 4);
+    ctx.fillRect(162, 16, 89, 5);
     ctx.fillStyle = bossBarCol;
-    ctx.fillRect(185, 10, Math.round(68 * (this.bossHp / this.bossMaxHp)), 4);
-    ctx.fillStyle = '#FEF08A';
-    ctx.textAlign = 'center';
-    ctx.fillText(bossTitle, 219, 9);
+    ctx.fillRect(162, 16, Math.max(0, Math.round(89 * (this.bossHp / this.bossMaxHp))), 5);
 
     if (kind === 'trex') {
       this.drawTrexPixelBoss(ctx, nowSec);
@@ -2658,7 +2968,7 @@ export class VaultPuzzleGame {
     const bw = Math.round(this.curBoxW);
     const bh = Math.round(this.curBoxH);
 
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = 'rgba(5, 8, 18, 0.96)';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle =
       this.chickGrazeFlash > 0
@@ -2670,46 +2980,56 @@ export class VaultPuzzleGame {
     ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
 
     if (this.battlePhase === 'menu') {
-      ctx.font = 'bold 7px "Silkscreen", monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(this.flavorText, bx + 8, by + 15);
-      ctx.fillStyle = '#67E8F9';
+      this.drawBattleText(ctx, this.flavorText, bx + 9, by + 17, 8.6, '#FFFFFF', 'left', 2.4);
       const subHint =
         kind === 'spider'
-          ? '* Shoot [Z/CLICK] in box to SLOW Spider!'
+          ? '* Torches & [Z] slow Spider!'
           : kind === 'trex'
-          ? '* Dodge Jaws/Quakes & grab SPEARS!'
-          : '* Dodge Beams & grab TORCHES in box!';
-      ctx.fillText(subHint, bx + 8, by + 29);
+          ? '* Survive turn! [SPEAR]: 30 EN'
+          : '* Survive chaos! [TORCH]: 30 EN';
+      this.drawBattleText(ctx, subHint, bx + 9, by + 33, 8.2, '#67E8F9', 'left', 2.4);
     } else if (this.battlePhase === 'mash') {
       // RAPID-CLICK / KEY-MASH PECK FRENZY BOX!
       const dmg = this.getMashDamage();
       const mashRatio = Math.min(1, this.mashClicks / 18);
       const timeRatio = Math.max(0, this.mashTimer / MASH_DURATION_SEC);
 
-      ctx.font = 'bold 7px "Silkscreen", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = Math.floor(nowSec * 16) % 2 === 0 ? '#FEF08A' : '#F97316';
-      ctx.fillText('CLICK / MASH [Z/SPACE] AS FAST AS YOU CAN!', bx + bw * 0.5, by + 12);
+      this.drawBattleText(
+        ctx,
+        'CLICK AS FAST AS YOU CAN!',
+        bx + bw * 0.5,
+        by + 13,
+        8.6,
+        Math.floor(nowSec * 14) % 2 === 0 ? '#FEF08A' : '#FB923C',
+        'center',
+        2.5
+      );
 
       // Frenzy Power Bar
       const barX = bx + 12;
       const barW = bw - 24;
       ctx.fillStyle = '#1E293B';
-      ctx.fillRect(barX, by + 16, barW, 10);
-      ctx.fillStyle = mashRatio >= 0.85 ? '#F43F5E' : mashRatio >= 0.5 ? '#FACC15' : '#22D3EE';
-      ctx.fillRect(barX, by + 16, Math.round(barW * mashRatio), 10);
+      ctx.fillRect(barX, by + 17, barW, 14);
+      ctx.fillStyle = mashRatio >= 0.85 ? '#E11D48' : mashRatio >= 0.5 ? '#D97706' : '#0284C7';
+      ctx.fillRect(barX, by + 17, Math.round(barW * mashRatio), 14);
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1;
-      ctx.strokeRect(barX + 0.5, by + 16.5, barW - 1, 9);
+      ctx.strokeRect(barX + 0.5, by + 17.5, barW - 1, 13);
 
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(`PECKS: ${this.mashClicks}  •  ${dmg} DMG`, bx + bw * 0.5, by + 24);
+      this.drawBattleText(
+        ctx,
+        `PECKS: ${this.mashClicks}  (${dmg} DMG)`,
+        bx + bw * 0.5,
+        by + 27,
+        8.2,
+        '#FFFFFF',
+        'center',
+        2.6
+      );
 
       // Remaining Mash Time Thin Bar at bottom of box
       ctx.fillStyle = '#4ADE80';
-      ctx.fillRect(barX, by + 30, Math.round(barW * timeRatio), 3);
+      ctx.fillRect(barX, by + 35, Math.round(barW * timeRatio), 4);
     } else if (this.battlePhase === 'dodge') {
       ctx.save();
       ctx.beginPath();
@@ -2844,17 +3164,11 @@ export class VaultPuzzleGame {
         }
       }
 
-      // Collectible Torches / Spears / Shock Bolts inside the Battle Box!
+      // Collectible Torches inside the Spider Battle Box (slows the chasing spider, 0 Boss DMG)!
       for (const gt of this.groundTorches) {
         const gx = Math.round(gt.x);
         const gy = Math.round(gt.y + Math.sin(nowSec * 6 + gt.id));
-        if (kind === 'trex') {
-          this.drawPixelBoneSpearSprite(ctx, gx, gy);
-        } else if (kind === 'spider') {
-          this.drawPixelShockBoltSprite(ctx, gx, gy, nowSec, gt.id);
-        } else {
-          this.drawPixelTorchSprite(ctx, gx, gy, nowSec, gt.id);
-        }
+        this.drawPixelTorchSprite(ctx, gx, gy, nowSec, gt.id);
       }
 
       // T-Rex Snapping Jaw Charges inside the Battle Box!
@@ -2956,50 +3270,71 @@ export class VaultPuzzleGame {
 
     ctx.restore();
 
-    // 6. Bottom Party Status & Action Command Strip (y = 141..170)
+    // 6. Bottom Party Status & Action Command Strip (y = 140..170)
     ctx.fillStyle = '#090D16';
-    ctx.fillRect(0, 141, PUZZLE_CANVAS_W, 29);
+    ctx.fillRect(0, 140, PUZZLE_CANVAS_W, 30);
     ctx.fillStyle = '#22C55E';
-    ctx.fillRect(0, 141, PUZZLE_CANVAS_W, 1);
+    ctx.fillRect(0, 140, PUZZLE_CANVAS_W, 2);
 
     this.drawTinyYellowChick(ctx, 11, 155, false, nowSec, false);
-    ctx.font = 'bold 7px "Silkscreen", monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#FEF08A';
-    ctx.fillText(`HP ${this.playerHp}/${this.playerMaxHp}`, 20, 152);
+    this.drawBattleText(
+      ctx,
+      `HP ${this.playerHp}/${this.playerMaxHp}`,
+      21,
+      152,
+      8.2,
+      '#FEF08A',
+      'left',
+      2.4
+    );
     ctx.fillStyle = '#450A0A';
-    ctx.fillRect(20, 156, 66, 6);
+    ctx.fillRect(21, 156, 66, 7);
     ctx.fillStyle = '#4ADE80';
-    ctx.fillRect(20, 156, Math.round(66 * (this.playerHp / this.playerMaxHp)), 6);
+    ctx.fillRect(21, 156, Math.round(66 * (this.playerHp / this.playerMaxHp)), 7);
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(21.5, 156.5, 65, 6);
 
     const btns: { label: string; x: number; w: number; col: string }[] = [
-      { label: 'FIGHT', x: 95, w: 50, col: '#F97316' },
-      { label: this.getSpecialButtonLabel(), x: 149, w: 52, col: '#22D3EE' },
-      { label: 'HEAL', x: 205, w: 50, col: '#4ADE80' },
+      { label: 'FIGHT', x: 94, w: 51, col: '#FB923C' },
+      { label: this.getSpecialButtonLabel(), x: 148, w: 52, col: '#38BDF8' },
+      { label: 'HEAL', x: 203, w: 53, col: '#4ADE80' },
     ];
     for (let i = 0; i < btns.length; i++) {
       const b = btns[i];
       const sel = this.battlePhase === 'menu' && this.menuIndex === i;
-      ctx.fillStyle = sel ? '#1E1B4B' : '#0F172A';
-      ctx.fillRect(b.x, 146, b.w, 19);
+      ctx.fillStyle = sel ? '#312E81' : '#0F172A';
+      ctx.fillRect(b.x, 144, b.w, 22);
       ctx.strokeStyle = sel ? '#FACC15' : b.col;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(b.x + 0.5, 146.5, b.w - 1, 18);
+      ctx.lineWidth = sel ? 1.5 : 1;
+      ctx.strokeRect(b.x + 0.5, 144.5, b.w - 1, 21);
 
       if (sel) {
-        this.drawTinyYellowChick(ctx, b.x + 8, 155, false, nowSec, false);
+        this.drawTinyYellowChick(ctx, b.x + 7, 155, false, nowSec, false);
       }
-      ctx.fillStyle = sel ? '#FEF08A' : b.col;
-      ctx.textAlign = 'center';
-      ctx.fillText(b.label, b.x + b.w * 0.5 + (sel ? 4 : 0), 158);
+      this.drawBattleText(
+        ctx,
+        b.label,
+        b.x + b.w * 0.5 + (sel ? 4 : 0),
+        158,
+        8.2,
+        sel ? '#FEF08A' : b.col,
+        'center',
+        2.4
+      );
     }
 
-    ctx.textAlign = 'center';
     for (const pop of this.popups) {
-      ctx.fillStyle = OUTLINE;
-      ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+      this.drawBattleText(
+        ctx,
+        pop.text,
+        Math.round(pop.x),
+        Math.round(pop.y),
+        8.8,
+        pop.color,
+        'center',
+        2.6
+      );
     }
   }
 
@@ -3376,9 +3711,6 @@ export class VaultPuzzleGame {
       item.draw();
     }
 
-    ctx.font = 'bold 8px "Silkscreen", monospace';
-    ctx.textAlign = 'center';
-
     for (const btn of this.buttons) {
       if (!btn.pressed && Math.hypot(this.playerX - btn.x, this.playerY - btn.y) <= 22) {
         this.drawPixelTag(ctx, '[E/Z] PRESS', btn.x - ox, btn.y - oy - 14, '#FEF08A');
@@ -3391,10 +3723,7 @@ export class VaultPuzzleGame {
     for (const pop of this.popups) {
       const px = Math.round(pop.x - ox);
       const py = Math.round(pop.y - oy);
-      ctx.fillStyle = OUTLINE;
-      ctx.fillText(pop.text, px + 1, py + 1);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, px, py);
+      this.drawBattleText(ctx, pop.text, px, py, 8.6, pop.color, 'center', 2.5);
     }
   }
 
@@ -3451,18 +3780,25 @@ export class VaultPuzzleGame {
       this.drawOverworldPlayerSprite(ctx, this.playerX, this.playerY);
     }
 
-    ctx.font = 'bold 8px "Silkscreen", monospace';
-    ctx.textAlign = 'center';
     if (!this.keypadOpen && this.isNearKeypad()) {
-      this.drawPixelTag(ctx, '[E/Z] KEYPAD', 130, 48, '#2DD4BF');
+      this.drawPixelTag(ctx, '[E/Z] KEYPAD', 130, 46, '#2DD4BF');
     }
-    ctx.fillStyle = '#94A3B8';
-    ctx.fillText('v BEACH', 130, 166);
+    this.drawBattleText(ctx, 'v BEACH', 130, 165, 8.0, '#E2E8F0', 'center', 2.4);
   }
 
   public render(canvas: HTMLCanvasElement, nowSec: number): void {
+    const targetW = PUZZLE_CANVAS_W * PUZZLE_RENDER_SCALE;
+    const targetH = PUZZLE_CANVAS_H * PUZZLE_RENDER_SCALE;
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    ctx.save();
+    ctx.scale(PUZZLE_RENDER_SCALE, PUZZLE_RENDER_SCALE);
     ctx.imageSmoothingEnabled = false;
 
     if (this.isBossMode()) {
@@ -3472,6 +3808,8 @@ export class VaultPuzzleGame {
     } else {
       this.renderBeachRoom(ctx, nowSec);
     }
+
+    ctx.restore();
   }
 
   private drawPixelTag(
@@ -3481,15 +3819,14 @@ export class VaultPuzzleGame {
     sy: number,
     color: string
   ): void {
-    const w = Math.max(42, text.length * 5 + 8);
+    const w = Math.max(48, Math.round(text.length * 5.8 + 12));
     const rx = Math.round(sx - w * 0.5);
-    const ry = Math.round(sy - 8);
-    ctx.fillStyle = 'rgba(24, 20, 37, 0.9)';
-    ctx.fillRect(rx, ry, w, 11);
+    const ry = Math.round(sy - 9);
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+    ctx.fillRect(rx, ry, w, 13);
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
-    ctx.strokeRect(rx + 0.5, ry + 0.5, w - 1, 10);
-    ctx.fillStyle = color;
-    ctx.fillText(text, Math.round(sx), ry + 8);
+    ctx.strokeRect(rx + 0.5, ry + 0.5, w - 1, 12);
+    this.drawBattleText(ctx, text, Math.round(sx), ry + 9.5, 7.8, color, 'center', 2.2);
   }
 }

@@ -40,6 +40,7 @@ import {
   PUZZLE_CANVAS_W,
   PUZZLE_KEYPAD_CODE,
   PUZZLE_REDEMPTION_CODE,
+  PUZZLE_RENDER_SCALE,
   PUZZLE_ROAR_CODE,
   PUZZLE_SYNTH_CODE,
   VaultPuzzleGame,
@@ -359,8 +360,8 @@ idleCanvas.width = IDLE_CANVAS_W;
 idleCanvas.height = IDLE_CANVAS_H;
 const idleSim = new IdlePastureSimulation();
 
-puzzleCanvas.width = PUZZLE_CANVAS_W;
-puzzleCanvas.height = PUZZLE_CANVAS_H;
+puzzleCanvas.width = PUZZLE_CANVAS_W * PUZZLE_RENDER_SCALE;
+puzzleCanvas.height = PUZZLE_CANVAS_H * PUZZLE_RENDER_SCALE;
 const vaultPuzzle = new VaultPuzzleGame();
 
 let selectedTowerId: number | null = null;
@@ -2409,26 +2410,26 @@ function syncPuzzleHeaderUi(): void {
   const room = vaultPuzzle.getRoom();
   if (room === 'boss') {
     puzzleHeading.textContent = 'SERAPHIM';
-    puzzleStatusPill.textContent = 'BOSS BATTLE';
+    puzzleStatusPill.textContent = 'HARDEST BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'CLICK / MASH FAST TO ATTACK • WASD / ARROWS MOVE TINY CHICK & GRAB TORCHES';
+      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: WASD / ARROWS TO DODGE';
     return;
   }
   if (room === 'trex_boss') {
     puzzleHeading.textContent = 'T-REX';
-    puzzleStatusPill.textContent = 'BOSS BATTLE';
+    puzzleStatusPill.textContent = 'EASY BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'CLICK / MASH FAST TO ATTACK • WASD / ARROWS DODGE JAWS, QUAKES & ROAR GALES';
+      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: WASD / ARROWS TO DODGE';
     return;
   }
   if (room === 'spider_boss') {
     puzzleHeading.textContent = 'ROBO-SPIDER';
-    puzzleStatusPill.textContent = 'BOSS BATTLE';
+    puzzleStatusPill.textContent = 'MEDIUM BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'CLICK / MASH FAST TO ATTACK • [Z / SPACE / CLICK] IN BOX SHOOTS TO SLOW SPIDER';
+      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: GRAB TORCHES OR [Z] TO SLOW SPIDER';
     return;
   }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
