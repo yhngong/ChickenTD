@@ -238,11 +238,21 @@ export class VaultPuzzleGame {
   // Tiny Yellow Chick inside the Battle Box
   public chickX = DODGE_BOX_X + DODGE_BOX_W * 0.5;
   public chickY = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
+  public chickVelY = 0;
+  private chickFlapCooldown = 0;
+  public chickMovedThisTick = false;
   public chickFacingLeft = false;
   private chickStepPhase = 0;
   private chickGrazeFlash = 0;
   private chickMoveTarget: { x: number; y: number } | null = null;
   private chickShootCooldown = 0;
+
+  // Boss-Specific Arena Gimmick State
+  public dinoScanX = DODGE_BOX_X + DODGE_BOX_W - 10;
+  private dinoScanDir: 1 | -1 = -1;
+  public singularityX = DODGE_BOX_X + DODGE_BOX_W * 0.5;
+  public singularityY = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
+  public portalWarpCount = 0;
 
   // Boss Sprite & Stats (Right side of Battle Screen)
   public bossX = 220;
@@ -475,6 +485,10 @@ export class VaultPuzzleGame {
     this.curBoxH = MENU_BOX_H;
     this.chickX = DODGE_BOX_X + DODGE_BOX_W * 0.5;
     this.chickY = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
+    this.chickVelY = 0;
+    this.chickFlapCooldown = 0;
+    this.chickMovedThisTick = false;
+    this.portalWarpCount = 0;
     this.chickFacingLeft = false;
     this.chickStepPhase = 0;
     this.chickGrazeFlash = 0;
@@ -558,6 +572,10 @@ export class VaultPuzzleGame {
     this.patternStep = 0;
     this.chickMoveTarget = null;
     this.chickShootCooldown = 0;
+    this.chickVelY = 0;
+    this.chickFlapCooldown = 0;
+    this.chickMovedThisTick = false;
+    this.portalWarpCount = 0;
     this.heldTorches = 0;
     this.clearAllBoxHazards();
     this.groundTorches = [];
@@ -567,7 +585,7 @@ export class VaultPuzzleGame {
 
     if (kind === 'seraphim') {
       if (this.activePatternIndex === 0) {
-        // Pattern 0: Relentless Judgment Crosswheel Spiral!
+        // Pattern 0: Portal Wraparound Box + Judgment Crosswheel Spiral!
         this.chickX = cx + 26;
         this.chickY = cy + 24;
         const enraged = this.bossHp <= this.bossMaxHp * 0.5;
@@ -586,15 +604,17 @@ export class VaultPuzzleGame {
         }
         this.patternTimerA = 0.65;
       } else if (this.activePatternIndex === 1) {
-        // Pattern 1: Chaotic Six-Wing Feather Crossfire + Rapid Gaze Rings!
+        // Pattern 1: Solar Eclipse Spotlight + Levitating Figure-8 Box + Gaze Rings!
         this.chickX = cx;
         this.chickY = cy + 12;
         this.patternTimerA = 0.25;
         this.patternTimerB = 0.72;
       } else {
-        // Pattern 2: Crisscrossing Prism Lattice + Corner Eye-Spears!
+        // Pattern 2: Orbiting Seraphic Eye Singularity + Prism Lattice!
         this.chickX = cx - 18;
         this.chickY = cy + 16;
+        this.singularityX = cx + 19;
+        this.singularityY = cy;
         this.patternTimerA = 0.2;
         this.patternTimerB = 0.65;
       }
@@ -603,15 +623,18 @@ export class VaultPuzzleGame {
       this.chickX = cx;
       this.chickY = cy;
       if (this.activePatternIndex === 0) {
-        // Pattern 0: Gentle Telegraphed Ambush Jaws!
+        // Pattern 0: Jaw-Clamp Bone Walls + Hold-Still Amber Dino-Sight Scan!
+        this.dinoScanX = DODGE_BOX_X + DODGE_BOX_W - 10;
+        this.dinoScanDir = -1;
         this.patternTimerA = 0.45;
       } else if (this.activePatternIndex === 1) {
-        // Pattern 1: Slow Quake Spikes + Gentle Falling Fossils!
+        // Pattern 1: Heavy Prehistoric Gravity + Flap-Jump Over Quake Spikes!
         this.chickY = cy - 12;
+        this.chickVelY = 0;
         this.patternTimerA = 0.65;
         this.patternTimerB = 0.65;
       } else {
-        // Pattern 2: Mild Roar Breeze + Slow Bone Boomerangs!
+        // Pattern 2: Shuddering Roar Gale + Left-Wall Bone Spikes + Boomerangs!
         this.chickX = cx + 18;
         this.trexPhase = 'roar';
         this.patternTimerA = 0.55;
@@ -674,6 +697,59 @@ export class VaultPuzzleGame {
     return this.playerDefeated;
   }
 
+  public getDodgeBoxVisualOffset(): { ox: number; oy: number } {
+    if (this.battlePhase !== 'dodge') return { ox: 0, oy: 0 };
+    const kind = this.getActiveBossKind();
+    if (kind === 'trex' && this.activePatternIndex === 2) {
+      return {
+        ox: -4 + Math.round(Math.sin(this.dodgeElapsed * 28) * 1.5),
+        oy: 0,
+      };
+    }
+    if (kind === 'spider' && this.activePatternIndex === 0) {
+      return {
+        ox: Math.round(Math.sin(this.dodgeElapsed * 2.1) * 20),
+        oy: Math.round(Math.cos(this.dodgeElapsed * 4.2) * 5),
+      };
+    }
+    if (kind === 'spider' && this.activePatternIndex === 2) {
+      return {
+        ox: 0,
+        oy: -Math.round(Math.abs(Math.sin(this.dodgeElapsed * Math.PI * 2.2)) * 6),
+      };
+    }
+    if (kind === 'seraphim' && this.activePatternIndex === 1) {
+      return {
+        ox: Math.round(Math.sin(this.dodgeElapsed * 1.8) * 14),
+        oy: Math.round(Math.sin(this.dodgeElapsed * 3.6) * 5),
+      };
+    }
+    return { ox: 0, oy: 0 };
+  }
+
+  public flapChickJump(): boolean {
+    if (
+      this.battlePhase !== 'dodge' ||
+      this.room !== 'trex_boss' ||
+      this.activePatternIndex !== 1 ||
+      this.chickFlapCooldown > 0
+    ) {
+      return false;
+    }
+    this.chickVelY = -98;
+    this.chickFlapCooldown = 0.19;
+    this.rings.push({
+      x: this.chickX,
+      y: this.chickY + 4,
+      color: '#FEF08A',
+      age: 0,
+      lifetime: 0.22,
+      maxR: 8,
+    });
+    if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+    return true;
+  }
+
   public setKeyDown(key: string, isDown: boolean): void {
     const k = key.toLowerCase();
     if (isDown) {
@@ -700,6 +776,11 @@ export class VaultPuzzleGame {
             if (this.onButtonPressedSound) this.onButtonPressedSound(1);
             return;
           }
+        } else if (
+          this.battlePhase === 'dodge' &&
+          (k === 'w' || k === 'arrowup' || k === ' ' || k === 'z' || k === 'e')
+        ) {
+          this.flapChickJump();
         }
       }
       this.heldKeys.add(k);
@@ -964,9 +1045,12 @@ export class VaultPuzzleGame {
       if (this.battlePhase === 'slash') {
         return true;
       }
-      // In 'dodge' phase inside the Battle Box: must collect a Torch to shoot & slow the mini-spider!
+      // In 'dodge' phase inside the Battle Box: Spider shoots Torches, T-Rex Pattern 1 flap-jumps!
       if (this.room === 'spider_boss') {
         return this.fireChickPelletInBox();
+      }
+      if (this.room === 'trex_boss' && this.activePatternIndex === 1) {
+        return this.flapChickJump();
       }
       return false;
     }
@@ -1064,9 +1148,15 @@ export class VaultPuzzleGame {
         if (isClickStart && this.room === 'spider_boss') {
           this.fireChickPelletInBox();
         }
+        if (isClickStart && this.room === 'trex_boss' && this.activePatternIndex === 1) {
+          this.flapChickJump();
+        }
+        const { ox, oy } = this.getDodgeBoxVisualOffset();
+        const localX = canvasX - ox;
+        const localY = canvasY - oy;
         this.chickMoveTarget = {
-          x: Math.max(DODGE_BOX_X + 8, Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, canvasX)),
-          y: Math.max(DODGE_BOX_Y + 8, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, canvasY)),
+          x: Math.max(DODGE_BOX_X + 8, Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, localX)),
+          y: Math.max(DODGE_BOX_Y + 8, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, localY)),
         };
       }
       return;
@@ -1280,6 +1370,7 @@ export class VaultPuzzleGame {
     this.bossHitFlash = Math.max(0, this.bossHitFlash - dt * 5.0);
     this.chickGrazeFlash = Math.max(0, this.chickGrazeFlash - dt);
     this.chickShootCooldown = Math.max(0, this.chickShootCooldown - dt);
+    this.chickFlapCooldown = Math.max(0, this.chickFlapCooldown - dt);
     this.spiderSlowTimer = Math.max(0, this.spiderSlowTimer - dt);
     this.heroMashAnim = Math.max(0, this.heroMashAnim - dt * 7.0);
 
@@ -1321,6 +1412,22 @@ export class VaultPuzzleGame {
 
     // ==================== 'dodge' PHASE: TINY YELLOW CHICK IN BATTLE BOX! ====================
     this.dodgeElapsed += dt;
+    const kind = this.getActiveBossKind();
+    const isTrexGravity = kind === 'trex' && this.activePatternIndex === 1;
+    const isTrexClamp = kind === 'trex' && this.activePatternIndex === 0;
+    const isTrexRoarSpikes = kind === 'trex' && this.activePatternIndex === 2;
+    const isSeraphimPortal = kind === 'seraphim' && this.activePatternIndex === 0;
+
+    const minX = isTrexRoarSpikes ? DODGE_BOX_X + 7 : DODGE_BOX_X + 8;
+    const maxX = DODGE_BOX_X + DODGE_BOX_W - 8;
+    const clampInset = isTrexClamp ? Math.min(10, this.dodgeElapsed * 7.5) : 0;
+    const minY = DODGE_BOX_Y + 8 + clampInset;
+    const maxY = isTrexGravity
+      ? DODGE_BOX_Y + DODGE_BOX_H - 9
+      : DODGE_BOX_Y + DODGE_BOX_H - 8 - clampInset;
+
+    const startTickX = this.chickX;
+    const startTickY = this.chickY;
 
     let ix = 0;
     let iy = 0;
@@ -1330,19 +1437,75 @@ export class VaultPuzzleGame {
     if (this.heldKeys.has('s') || this.heldKeys.has('arrowdown')) iy += 1;
 
     const chickSpd = this.getPlayerMoveSpeed();
-    if (ix !== 0 || iy !== 0) {
+    if (isTrexGravity) {
+      // T-REX GIMMICK (Pattern 1): Heavy Prehistoric Gravity + Multi-Flap Jumping!
+      if (ix !== 0) {
+        this.chickFacingLeft = ix < 0;
+        this.chickX = Math.max(minX, Math.min(maxX, this.chickX + ix * chickSpd * dt));
+        this.chickStepPhase += dt * 16;
+      } else if (this.chickMoveTarget) {
+        const dx = this.chickMoveTarget.x - this.chickX;
+        if (Math.abs(dx) > 1.5) {
+          this.chickFacingLeft = dx < 0;
+          const step = Math.min(Math.abs(dx), chickSpd * dt);
+          this.chickX = Math.max(minX, Math.min(maxX, this.chickX + Math.sign(dx) * step));
+          this.chickStepPhase += dt * 16;
+        }
+        if (this.chickMoveTarget.y < this.chickY - 10) {
+          this.flapChickJump();
+        }
+      }
+      if (
+        this.heldKeys.has('w') ||
+        this.heldKeys.has('arrowup') ||
+        this.heldKeys.has(' ') ||
+        this.heldKeys.has('z') ||
+        this.heldKeys.has('e')
+      ) {
+        this.flapChickJump();
+      }
+      this.chickVelY = Math.min(135, this.chickVelY + 245 * dt);
+      this.chickY = Math.max(minY, Math.min(maxY, this.chickY + this.chickVelY * dt));
+      if (this.chickY >= maxY && this.chickVelY > 0) {
+        this.chickVelY = 0;
+      }
+    } else if (ix !== 0 || iy !== 0) {
       const len = Math.hypot(ix, iy);
       ix /= len;
       iy /= len;
       if (Math.abs(ix) > 0.08) this.chickFacingLeft = ix < 0;
-      this.chickX = Math.max(
-        DODGE_BOX_X + 8,
-        Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + ix * chickSpd * dt)
-      );
-      this.chickY = Math.max(
-        DODGE_BOX_Y + 8,
-        Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + iy * chickSpd * dt)
-      );
+      let nextX = this.chickX + ix * chickSpd * dt;
+      let nextY = this.chickY + iy * chickSpd * dt;
+      if (isSeraphimPortal) {
+        // SERAPHIM GIMMICK (Pattern 0): Portal Wraparound Walls!
+        let wrapped = false;
+        if (nextX < DODGE_BOX_X + 5) {
+          nextX = DODGE_BOX_X + DODGE_BOX_W - 7;
+          wrapped = true;
+        } else if (nextX > DODGE_BOX_X + DODGE_BOX_W - 5) {
+          nextX = DODGE_BOX_X + 7;
+          wrapped = true;
+        }
+        if (nextY < DODGE_BOX_Y + 5) {
+          nextY = DODGE_BOX_Y + DODGE_BOX_H - 7;
+          wrapped = true;
+        } else if (nextY > DODGE_BOX_Y + DODGE_BOX_H - 5) {
+          nextY = DODGE_BOX_Y + 7;
+          wrapped = true;
+        }
+        if (wrapped) {
+          this.portalWarpCount++;
+          this.rings.push(
+            { x: this.chickX, y: this.chickY, color: '#C084FC', age: 0, lifetime: 0.25, maxR: 11 },
+            { x: nextX, y: nextY, color: '#FACC15', age: 0, lifetime: 0.25, maxR: 11 }
+          );
+        }
+        this.chickX = nextX;
+        this.chickY = nextY;
+      } else {
+        this.chickX = Math.max(minX, Math.min(maxX, nextX));
+        this.chickY = Math.max(minY, Math.min(maxY, nextY));
+      }
       this.chickStepPhase += dt * 16;
     } else if (this.chickMoveTarget) {
       const dx = this.chickMoveTarget.x - this.chickX;
@@ -1353,17 +1516,16 @@ export class VaultPuzzleGame {
       } else {
         const step = Math.min(dist, chickSpd * dt);
         if (Math.abs(dx) > 0.5) this.chickFacingLeft = dx < 0;
-        this.chickX = Math.max(
-          DODGE_BOX_X + 8,
-          Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (dx / dist) * step)
-        );
-        this.chickY = Math.max(
-          DODGE_BOX_Y + 8,
-          Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + (dy / dist) * step)
-        );
+        this.chickX = Math.max(minX, Math.min(maxX, this.chickX + (dx / dist) * step));
+        this.chickY = Math.max(minY, Math.min(maxY, this.chickY + (dy / dist) * step));
         this.chickStepPhase += dt * 16;
       }
+    } else if (isTrexClamp) {
+      this.chickY = Math.max(minY, Math.min(maxY, this.chickY));
     }
+
+    this.chickMovedThisTick =
+      Math.hypot(this.chickX - startTickX, this.chickY - startTickY) > 0.28;
 
     if (
       this.room === 'spider_boss' &&
@@ -1404,7 +1566,6 @@ export class VaultPuzzleGame {
     }
 
     const enraged = this.bossHp <= this.bossMaxHp * 0.5;
-    const kind = this.getActiveBossKind();
 
     if (kind === 'seraphim') {
       this.tickSeraphimBoxPatterns(dt, enraged);
@@ -1584,7 +1745,28 @@ export class VaultPuzzleGame {
       return;
     }
 
-    // SIGNATURE 3 (HARDEST): CRISSCROSS PRISM LATTICE + AIMED CORNER EYE-SPEARS!
+    // SIGNATURE 3 (HARDEST): ORBITING SERAPHIC EYE SINGULARITY + CRISSCROSS PRISM LATTICE!
+    const orbitAng = this.dodgeElapsed * 1.85;
+    this.singularityX = cx + Math.cos(orbitAng) * 19;
+    this.singularityY = cy + Math.sin(orbitAng) * 19;
+    const gdx = this.singularityX - this.chickX;
+    const gdy = this.singularityY - this.chickY;
+    const gd = Math.hypot(gdx, gdy);
+    if (gd > 1) {
+      const pull = enraged ? 22 : 18;
+      this.chickX = Math.max(
+        DODGE_BOX_X + 8,
+        Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (gdx / gd) * pull * dt)
+      );
+      this.chickY = Math.max(
+        DODGE_BOX_Y + 8,
+        Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + (gdy / gd) * pull * dt)
+      );
+    }
+    if (this.dodgeElapsed >= 0.65 && gd <= 5.5) {
+      this.damageChickInBox();
+    }
+
     this.patternTimerA -= dt;
     if (this.patternTimerA <= 0) {
       this.patternTimerA = enraged ? 0.7 : 0.88;
@@ -1676,15 +1858,31 @@ export class VaultPuzzleGame {
 
   private tickTrexBoxPatterns(dt: number, enraged: boolean): void {
     if (this.activePatternIndex === 0) {
-      // SIGNATURE 1 (EASIEST): WELL-TELEGRAPHED AMBUSH JAWS!
+      // SIGNATURE 1 (EASIEST): JAW-CLAMP BONE WALLS + HOLD-STILL AMBER DINO-SIGHT SCAN + AMBUSH JAWS!
+      if (this.dodgeElapsed >= 0.45) {
+        const scanSpd = enraged ? 52 : 42;
+        this.dinoScanX += this.dinoScanDir * scanSpd * dt;
+        if (this.dinoScanX <= DODGE_BOX_X + 10) {
+          this.dinoScanX = DODGE_BOX_X + 10;
+          this.dinoScanDir = 1;
+        } else if (this.dinoScanX >= DODGE_BOX_X + DODGE_BOX_W - 10) {
+          this.dinoScanX = DODGE_BOX_X + DODGE_BOX_W - 10;
+          this.dinoScanDir = -1;
+        }
+        if (Math.abs(this.chickX - this.dinoScanX) <= 4.5 && this.chickMovedThisTick) {
+          this.damageChickInBox();
+        }
+      }
+
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 1.25 : 1.5;
+        this.patternTimerA = enraged ? 1.35 : 1.6;
         const side = this.patternStep++ % 4;
         const horiz = side % 2 === 0;
         const dir: 1 | -1 = side === 0 || side === 3 ? -1 : 1;
+        const clampPad = 22;
         const lanePos = horiz
-          ? Math.max(DODGE_BOX_Y + 18, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 18, this.chickY))
+          ? Math.max(DODGE_BOX_Y + clampPad, Math.min(DODGE_BOX_Y + DODGE_BOX_H - clampPad, this.chickY))
           : Math.max(DODGE_BOX_X + 18, Math.min(DODGE_BOX_X + DODGE_BOX_W - 18, this.chickX));
         this.trexJawCharges.push({
           axis: horiz ? 'h' : 'v',
@@ -1692,7 +1890,7 @@ export class VaultPuzzleGame {
           dir,
           progress: -18,
           age: 0,
-          telegraphDuration: enraged ? 0.72 : 0.82,
+          telegraphDuration: enraged ? 0.75 : 0.85,
           grazed: false,
         });
       }
@@ -1746,9 +1944,12 @@ export class VaultPuzzleGame {
       }
       this.quakeHazards.length = wQuake;
     } else {
-      // SIGNATURE 3 (EASIEST): MILD ROAR BREEZE + SLOW BONE BOOMERANGS!
+      // SIGNATURE 3 (EASIEST): SHUDDERING ROAR GALE + LEFT-WALL BONE SPIKES + BOOMERANGS!
       this.trexPhase = 'roar';
-      this.chickX = Math.max(DODGE_BOX_X + 8, this.chickX - (enraged ? 17 : 13) * dt);
+      this.chickX = Math.max(DODGE_BOX_X + 7, this.chickX - (enraged ? 18 : 14) * dt);
+      if (this.chickX <= DODGE_BOX_X + 8.0) {
+        this.damageChickInBox();
+      }
 
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
@@ -1941,7 +2142,26 @@ export class VaultPuzzleGame {
         });
       }
     } else if (this.activePatternIndex === 1) {
-      // SIGNATURE 2: ELECTRO-WEB ZONES + SYNTH BASS PULSE RINGS!
+      // SIGNATURE 2: ELASTIC NEON-PINK SILK TETHER (SNAPPED BY SHOOTING MINI-SPIDER!) + ELECTRO-WEBS!
+      const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
+      const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
+      if (this.spiderSlowTimer <= 0) {
+        const tdx = cx - this.chickX;
+        const tdy = cy - this.chickY;
+        const td = Math.hypot(tdx, tdy);
+        if (td > 4) {
+          const pullSpd = enraged ? 24 : 20;
+          this.chickX = Math.max(
+            DODGE_BOX_X + 8,
+            Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (tdx / td) * pullSpd * dt)
+          );
+          this.chickY = Math.max(
+            DODGE_BOX_Y + 8,
+            Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + (tdy / td) * pullSpd * dt)
+          );
+        }
+      }
+
       this.patternTimerA -= dt * slowRate;
       if (this.patternTimerA <= 0) {
         this.patternTimerA = enraged ? 1.4 : 1.75;
@@ -2950,30 +3170,85 @@ export class VaultPuzzleGame {
       ctx.stroke();
     }
 
-    // 5. Morphing Neon-Green Battle Box!
+    // 5. Morphing & Gimmick-Shifting Battle Box!
     const bx = Math.round(this.curBoxX);
     const by = Math.round(this.curBoxY);
     const bw = Math.round(this.curBoxW);
     const bh = Math.round(this.curBoxH);
+    const { ox: boxOx, oy: boxOy } = this.getDodgeBoxVisualOffset();
+
+    ctx.save();
+    ctx.translate(boxOx, boxOy);
+
+    // Cyber-Glitch Window Trail when Robo-Spider hijacks & slides the Battle Box!
+    if (this.battlePhase === 'dodge' && kind === 'spider' && this.activePatternIndex === 0) {
+      ctx.strokeStyle = 'rgba(236, 72, 153, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx - 3.5, by + 1.5, bw - 2, bh - 2);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+      ctx.strokeRect(bx + 3.5, by - 1.5, bw - 2, bh - 2);
+    }
 
     ctx.fillStyle = 'rgba(5, 8, 18, 0.96)';
     ctx.fillRect(bx, by, bw, bh);
+
+    const isPortalBox =
+      this.battlePhase === 'dodge' && kind === 'seraphim' && this.activePatternIndex === 0;
+    const isGravityBox =
+      this.battlePhase === 'dodge' && kind === 'trex' && this.activePatternIndex === 1;
+    const isBassBox =
+      this.battlePhase === 'dodge' && kind === 'spider' && this.activePatternIndex === 2;
+
     ctx.strokeStyle =
       this.chickGrazeFlash > 0
         ? '#67E8F9'
         : this.playerInvuln > 0.85
         ? '#EF4444'
+        : isPortalBox
+        ? Math.floor(nowSec * 10) % 2 === 0
+          ? '#C084FC'
+          : '#FACC15'
+        : isGravityBox
+        ? '#F59E0B'
+        : isBassBox
+        ? Math.floor(nowSec * 8) % 2 === 0
+          ? '#EC4899'
+          : '#22D3EE'
         : '#22C55E';
     ctx.lineWidth = 2;
     ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
 
+    // Portal Gate Markers on all 4 walls during Seraphim Wraparound Turn!
+    if (isPortalBox) {
+      ctx.fillStyle = Math.floor(nowSec * 12) % 2 === 0 ? '#FACC15' : '#E879F9';
+      ctx.fillRect(bx, by + Math.round(bh * 0.5) - 10, 3, 20);
+      ctx.fillRect(bx + bw - 3, by + Math.round(bh * 0.5) - 10, 3, 20);
+      ctx.fillRect(bx + Math.round(bw * 0.5) - 10, by, 20, 3);
+      ctx.fillRect(bx + Math.round(bw * 0.5) - 10, by + bh - 3, 20, 3);
+    }
+
     if (this.battlePhase === 'menu') {
       this.drawBattleText(ctx, this.flavorText, bx + 9, by + 17, 8.6, '#FFFFFF', 'left', 2.4);
+      const nextPat = this.turnCount % 3;
       const subHint =
-        kind === 'spider'
-          ? '* Grab TORCHES in box! [ACT]: Skills'
-          : '* Choose FIGHT or ACT (Heal/Torch/Defend)';
-      this.drawBattleText(ctx, subHint, bx + 9, by + 33, 7.8, '#67E8F9', 'left', 2.4);
+        kind === 'trex'
+          ? nextPat === 0
+            ? '* Dino-Sight: HOLD STILL in amber scan!'
+            : nextPat === 1
+            ? '* Heavy Gravity: W / UP / SPACE to FLAP!'
+            : '* Roar Gale: Fight wind off left spikes!'
+          : kind === 'spider'
+          ? nextPat === 0
+            ? '* Moving Box! Grab TORCH to slow spider!'
+            : nextPat === 1
+            ? '* Web Tether! Shoot spider to SNAP web!'
+            : '* Bass Bounce! Ride gap & grab TORCHES!'
+          : nextPat === 0
+          ? '* Portal Walls: Walk thru edges to WARP!'
+          : nextPat === 1
+          ? '* Solar Eclipse: Watch glowing Gaze Rings!'
+          : '* Eye Vortex: Resist pull & Prism beams!';
+      this.drawBattleText(ctx, subHint, bx + 9, by + 33, 7.6, '#67E8F9', 'left', 2.4);
     } else if (this.battlePhase === 'act') {
       const actOpts: { label: string; cost: string; x: number; col: string; ready: boolean }[] = [
         {
@@ -3086,7 +3361,7 @@ export class VaultPuzzleGame {
       ctx.rect(bx + 2, by + 2, bw - 4, bh - 4);
       ctx.clip();
 
-      // Pattern-Specific Background VFX inside Battle Box
+      // Pattern-Specific Arena Gimmicks & Background VFX inside Battle Box
       if (kind === 'seraphim' && this.activePatternIndex === 0) {
         // Golden Halo Core at center of Judgment Crosswheel
         const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
@@ -3095,13 +3370,110 @@ export class VaultPuzzleGame {
         ctx.fillRect(cx - 5, cy - 5, 10, 10);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(cx - 3, cy - 3, 6, 6);
+      } else if (kind === 'seraphim' && this.activePatternIndex === 1) {
+        // SERAPHIM GIMMICK: Solar Eclipse Twilight Shroud + Golden Halo Spotlight around Chick!
+        const sx = Math.round(this.chickX);
+        const sy = Math.round(this.chickY);
+        const hr = 24;
+        ctx.fillStyle = 'rgba(2, 4, 14, 0.82)';
+        if (sy - hr > by + 2) {
+          ctx.fillRect(bx + 2, by + 2, bw - 4, sy - hr - (by + 2));
+        }
+        if (sy + hr < by + bh - 2) {
+          ctx.fillRect(bx + 2, sy + hr, bw - 4, by + bh - 2 - (sy + hr));
+        }
+        if (sx - hr > bx + 2) {
+          ctx.fillRect(bx + 2, sy - hr, sx - hr - (bx + 2), hr * 2);
+        }
+        if (sx + hr < bx + bw - 2) {
+          ctx.fillRect(sx + hr, sy - hr, bx + bw - 2 - (sx + hr), hr * 2);
+        }
+        // Pixel-art octagonal spotlight bevels + golden rim
+        ctx.fillRect(sx - hr, sy - hr, 7, 7);
+        ctx.fillRect(sx + hr - 7, sy - hr, 7, 7);
+        ctx.fillRect(sx - hr, sy + hr - 7, 7, 7);
+        ctx.fillRect(sx + hr - 7, sy + hr - 7, 7, 7);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.38)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx - hr + 0.5, sy - hr + 0.5, hr * 2 - 1, hr * 2 - 1);
+      } else if (kind === 'seraphim' && this.activePatternIndex === 2) {
+        // SERAPHIM GIMMICK: Orbiting Seraphic Eye Singularity + Inward Gravity Rings!
+        const ex = Math.round(this.singularityX);
+        const ey = Math.round(this.singularityY);
+        const pullRad = Math.round(18 - ((nowSec * 22) % 13));
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(ex - pullRad, ey - pullRad, pullRad * 2, pullRad * 2);
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(ex - 7, ey - 4, 14, 8);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(ex - 5, ey - 3, 10, 6);
+        ctx.fillStyle = '#E11D48';
+        ctx.fillRect(ex - 1, ey - 3, 2, 6);
+      } else if (kind === 'trex' && this.activePatternIndex === 0) {
+        // T-REX GIMMICK: Chomping Jaw-Clamp Ceiling/Floor Teeth + Hold-Still Amber Dino-Sight Scan!
+        const clampH = Math.round(Math.min(10, this.dodgeElapsed * 7.5));
+        if (clampH > 0) {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(bx + 2, by + 2, bw - 4, clampH);
+          ctx.fillRect(bx + 2, by + bh - 2 - clampH, bw - 4, clampH);
+          ctx.fillStyle = '#F8FAFC';
+          for (let tx = bx + 4; tx < bx + bw - 6; tx += 8) {
+            ctx.fillRect(tx, by + clampH, 5, 4);
+            ctx.fillRect(tx + 2, by + bh - 4 - clampH, 5, 4);
+          }
+        }
+        if (this.dodgeElapsed >= 0.25) {
+          const sx = Math.round(this.dinoScanX);
+          const active = this.dodgeElapsed >= 0.45;
+          ctx.fillStyle = active ? 'rgba(245, 158, 11, 0.28)' : 'rgba(245, 158, 11, 0.12)';
+          ctx.fillRect(sx - 4, by + 2 + clampH, 8, bh - 4 - clampH * 2);
+          if (active) {
+            ctx.fillStyle = '#F59E0B';
+            ctx.fillRect(sx - 1, by + 2 + clampH, 2, bh - 4 - clampH * 2);
+          }
+          // Glowing Amber Slit-Pupil Dino Eye at top of scanline!
+          ctx.fillStyle = '#FACC15';
+          ctx.fillRect(sx - 4, by + 3 + clampH, 8, 5);
+          ctx.fillStyle = '#7C2D12';
+          ctx.fillRect(sx - 1, by + 3 + clampH, 2, 5);
+        }
+      } else if (kind === 'trex' && this.activePatternIndex === 1) {
+        // T-REX GIMMICK: Prehistoric Stone Floor Slab under Heavy Gravity!
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(bx + 2, by + bh - 5, bw - 4, 3);
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(bx + 2, by + bh - 6, bw - 4, 1);
       } else if (kind === 'trex' && this.activePatternIndex === 2) {
-        // Primal Roar Wind Streaks blowing leftward across the box!
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+        // Primal Roar Wind Streaks + Left-Wall Bone Spikes!
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
         for (let wy = by + 12; wy < by + bh - 8; wy += 16) {
-          const wx = bx + bw - ((Math.floor(nowSec * 90) + wy * 7) % bw);
+          const wx = bx + bw - ((Math.floor(nowSec * 95) + wy * 7) % bw);
           ctx.fillRect(wx, wy, 12, 1);
         }
+        for (let sy = by + 6; sy < by + bh - 8; sy += 9) {
+          ctx.fillStyle = '#E2E8F0';
+          ctx.fillRect(bx + 2, sy, 4, 5);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(bx + 6, sy + 1, 2, 3);
+        }
+      } else if (kind === 'spider' && this.activePatternIndex === 1) {
+        // ROBO-SPIDER GIMMICK: Central Cyber-Silk Node + Elastic Pink Silk Tether to Chick!
+        const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
+        const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
+        const snapped = this.spiderSlowTimer > 0;
+        if (!snapped) {
+          ctx.strokeStyle = Math.floor(nowSec * 16) % 2 === 0 ? '#EC4899' : '#F472B6';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(this.chickX, this.chickY);
+          ctx.stroke();
+        }
+        ctx.fillStyle = snapped ? '#22D3EE' : '#EC4899';
+        ctx.fillRect(cx - 4, cy - 4, 8, 8);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(cx - 2, cy - 2, 4, 4);
       } else if (kind === 'spider' && this.activePatternIndex === 2) {
         // Synthwave Equalizer Bars pulsing along top & bottom of Battle Box!
         const colW = (DODGE_BOX_W - 4) / 6;
@@ -3300,6 +3672,8 @@ export class VaultPuzzleGame {
       ctx.restore();
     }
 
+    ctx.restore(); // End Battle Box visual offset (boxOx, boxOy)
+
     // Thrown Torches / Spears / Shock Bolts / Mash Peck Sparks flying into the Boss!
     for (const tt of this.thrownTorches) {
       const tx = Math.round(tt.x);
@@ -3320,11 +3694,13 @@ export class VaultPuzzleGame {
 
     for (const r of this.rings) {
       const rad = Math.round(r.maxR * (r.age / r.lifetime));
+      const rx = this.battlePhase === 'dodge' ? r.x + boxOx : r.x;
+      const ry = this.battlePhase === 'dodge' ? r.y + boxOy : r.y;
       ctx.strokeStyle = r.color;
       ctx.lineWidth = 1;
       ctx.strokeRect(
-        Math.round(r.x - rad),
-        Math.round(r.y - rad * 0.6),
+        Math.round(rx - rad),
+        Math.round(ry - rad * 0.6),
         rad * 2,
         Math.round(rad * 1.2)
       );
