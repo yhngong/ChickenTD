@@ -216,7 +216,6 @@ export class VaultPuzzleGame {
   public actIndex: 0 | 1 | 2 = 0;
   public energy = 10; // 0..100 Energy Gauge (+10% every turn!)
   public defendShieldActive = false;
-  public torchDazzleActive = false;
   public torchBoostNextFight = false;
   public activePatternIndex = 0; // Cycles 0 -> 1 -> 2 unique boss signatures!
   private turnCount = 0;
@@ -457,7 +456,6 @@ export class VaultPuzzleGame {
     this.playerInvuln = 0;
     this.energy = 10;
     this.defendShieldActive = false;
-    this.torchDazzleActive = false;
     this.torchBoostNextFight = false;
     this.heldTorches = 0;
     this.bossHitFlash = 0;
@@ -640,7 +638,6 @@ export class VaultPuzzleGame {
     this.battlePhase = 'menu';
     this.playerInvuln = 0;
     this.defendShieldActive = false;
-    this.torchDazzleActive = false;
     this.clearAllBoxHazards();
     this.chickMoveTarget = null;
     this.trexPhase = 'stalk';
@@ -850,12 +847,12 @@ export class VaultPuzzleGame {
     this.actIndex = actIdx;
 
     if (actIdx === 0) {
-      // ACT 1: [HEAL] -> Costs 30% Energy, restores +2 HP!
+      // ACT 1: [HEAL] -> Costs 30% Energy, restores +1 HP!
       if (this.energy < 30 || this.playerHp >= this.playerMaxHp) {
         return false;
       }
       this.energy = Math.max(0, this.energy - 30);
-      this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 2);
+      this.playerHp = Math.min(this.playerMaxHp, Math.round((this.playerHp + 1) * 2) / 2);
       this.rings.push({
         x: 54,
         y: 74,
@@ -870,12 +867,11 @@ export class VaultPuzzleGame {
     }
 
     if (actIdx === 1) {
-      // ACT 2: [TORCH] -> Costs 20% Energy: Dazzles boss (-32% attack speed this turn) & 1.5x next FIGHT!
+      // ACT 2: [TORCH] -> Costs 20% Energy: ONLY pre-slows Robo-Spider & enhances next FIGHT (1.5x)!
       if (this.energy < 20) {
         return false;
       }
       this.energy = Math.max(0, this.energy - 20);
-      this.torchDazzleActive = true;
       this.torchBoostNextFight = true;
       this.rings.push({
         x: 56,
@@ -890,7 +886,7 @@ export class VaultPuzzleGame {
       return true;
     }
 
-    // ACT 3: [DEFEND] -> Costs 0% Energy: Raises a Guard Shield that blocks the next hit completely!
+    // ACT 3: [DEFEND] -> Costs 0% Energy: Reduces incoming damage by 50% this turn!
     this.defendShieldActive = true;
     this.rings.push({
       x: 56,
@@ -1184,32 +1180,21 @@ export class VaultPuzzleGame {
 
   private damageChickInBox(): void {
     if (this.playerInvuln > 0 || this.playerDefeated || this.completed) return;
-    if (this.defendShieldActive) {
-      this.defendShieldActive = false;
-      this.playerInvuln = 1.25;
-      this.shakeTimer = 0.14;
-      this.rings.push({
-        x: this.chickX,
-        y: this.chickY,
-        color: '#38BDF8',
-        age: 0,
-        lifetime: 0.4,
-        maxR: 16,
-      });
-      if (this.onButtonPressedSound) this.onButtonPressedSound(2);
-      return;
-    }
-    this.playerHp = Math.max(0, this.playerHp - 1);
+    const dmg = this.defendShieldActive ? 0.5 : 1;
+    this.playerHp = Math.max(0, Math.round((this.playerHp - dmg) * 2) / 2);
     this.playerInvuln = 1.15;
-    this.shakeTimer = 0.22;
+    this.shakeTimer = this.defendShieldActive ? 0.14 : 0.22;
     this.rings.push({
       x: this.chickX,
       y: this.chickY,
-      color: '#EF4444',
+      color: this.defendShieldActive ? '#38BDF8' : '#EF4444',
       age: 0,
       lifetime: 0.35,
       maxR: 14,
     });
+    if (this.defendShieldActive && this.onButtonPressedSound) {
+      this.onButtonPressedSound(2);
+    }
     if (this.onStatusChange) this.onStatusChange();
     if (this.playerHp <= 0) {
       this.playerDefeated = true;
@@ -1420,26 +1405,24 @@ export class VaultPuzzleGame {
 
     const enraged = this.bossHp <= this.bossMaxHp * 0.5;
     const kind = this.getActiveBossKind();
-    // TORCH ACT dazzles the boss, slowing its attack patterns & bullets by 32% this turn!
-    const bossDt = dt * (this.torchDazzleActive ? 0.68 : 1.0);
 
     if (kind === 'seraphim') {
-      this.tickSeraphimBoxPatterns(bossDt, enraged);
+      this.tickSeraphimBoxPatterns(dt, enraged);
     } else if (kind === 'trex') {
-      this.tickTrexBoxPatterns(bossDt, enraged);
+      this.tickTrexBoxPatterns(dt, enraged);
     } else if (kind === 'spider') {
-      this.tickSpiderBoxPatterns(bossDt, enraged);
+      this.tickSpiderBoxPatterns(dt, enraged);
     }
 
     // Update Box Bullets (including sinusoidal Bone Boomerangs!) + Grazing!
     let wBul = 0;
     for (let i = 0; i < this.boxBullets.length; i++) {
       const b = this.boxBullets[i];
-      b.age += bossDt;
-      b.x += b.vx * bossDt;
-      b.y += b.vy * bossDt;
+      b.age += dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
       if (b.waveAmp && b.waveFreq) {
-        b.y += Math.cos(b.age * b.waveFreq) * b.waveAmp * bossDt;
+        b.y += Math.cos(b.age * b.waveFreq) * b.waveAmp * dt;
       }
       const d = Math.hypot(b.x - this.chickX, b.y - this.chickY);
       if (d <= b.r + 3.0) {
@@ -1463,13 +1446,11 @@ export class VaultPuzzleGame {
     this.boxBullets.length = wBul;
 
     // Update Sweeping / Rotating Lasers inside the Battle Box!
-    const laserSlow =
-      (kind === 'spider' && this.spiderSlowTimer > 0 ? 0.45 : 1.0) *
-      (this.torchDazzleActive ? 0.68 : 1.0);
+    const laserSlow = kind === 'spider' && this.spiderSlowTimer > 0 ? 0.45 : 1.0;
     let wLas = 0;
     for (let i = 0; i < this.bossLasers.length; i++) {
       const l = this.bossLasers[i];
-      l.age += bossDt;
+      l.age += dt;
       if (l.age >= l.telegraphDuration) {
         l.angle += l.sweepVel * laserSlow * dt;
         const ex = l.x1 + Math.cos(l.angle) * l.length;
@@ -3050,10 +3031,12 @@ export class VaultPuzzleGame {
         this.actIndex === 0
           ? this.playerHp >= this.playerMaxHp
             ? '* HEAL: HP is already full!'
-            : '* HEAL: Restore +2 HP (30% Energy)'
+            : '* HEAL: Restore +1 HP (30% Energy)'
           : this.actIndex === 1
-          ? '* TORCH: Slow boss + 1.5x next FIGHT!'
-          : '* DEFEND: Guard Shield blocks 1 hit!';
+          ? kind === 'spider'
+            ? '* TORCH: Pre-slow spider + 1.5x FIGHT!'
+            : '* TORCH: Enhance next FIGHT (1.5x)!'
+          : '* DEFEND: Take 50% less DMG this turn!';
       this.drawBattleText(ctx, actDesc, bx + 8, by + 36, 7.5, '#67E8F9', 'left', 2.2);
     } else if (this.battlePhase === 'mash') {
       // RAPID-CLICK / KEY-MASH PECK FRENZY BOX!
@@ -3356,9 +3339,12 @@ export class VaultPuzzleGame {
     ctx.fillRect(0, 140, PUZZLE_CANVAS_W, 2);
 
     this.drawTinyYellowChick(ctx, 11, 155, false, nowSec, false);
+    const hpLabel = Number.isInteger(this.playerHp)
+      ? `${this.playerHp}`
+      : this.playerHp.toFixed(1);
     this.drawBattleText(
       ctx,
-      `HP ${this.playerHp}/${this.playerMaxHp}`,
+      `HP ${hpLabel}/${this.playerMaxHp}`,
       21,
       152,
       8.2,
