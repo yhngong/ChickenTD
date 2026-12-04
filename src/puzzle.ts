@@ -434,7 +434,7 @@ export class VaultPuzzleGame {
     return lines[pIdx];
   }
 
-  private initBossBattle(openingPopup: string, popupColor: string): void {
+  private initBossBattle(): void {
     this.keypadOpen = false;
     this.completed = false;
     this.playerDefeated = false;
@@ -490,32 +490,23 @@ export class VaultPuzzleGame {
     this.trexPhase = 'stalk';
 
     this.flavorText = this.getMenuFlavorLine();
-    this.popups = [
-      {
-        text: openingPopup,
-        x: 130,
-        y: 44,
-        color: popupColor,
-        age: 0,
-        lifetime: 1.2,
-      },
-    ];
+    this.popups = [];
     if (this.onStatusChange) this.onStatusChange();
   }
 
   public enterBossRoom(): void {
     this.room = 'boss';
-    this.initBossBattle('SERAPHIM!', '#FEF08A');
+    this.initBossBattle();
   }
 
   public enterTrexBossRoom(): void {
     this.room = 'trex_boss';
-    this.initBossBattle('T-REX!', '#4ADE80');
+    this.initBossBattle();
   }
 
   public enterSpiderBossRoom(): void {
     this.room = 'spider_boss';
-    this.initBossBattle('ROBO-SPIDER!', '#F472B6');
+    this.initBossBattle();
   }
 
   public getMashDamage(): number {
@@ -556,11 +547,7 @@ export class VaultPuzzleGame {
     const isMax = this.mashClicks >= 16 || boosted;
     this.slashTimer = 0.42;
     this.battlePhase = 'slash';
-    this.applyBossDamage(
-      dmg,
-      boosted ? `TORCH -${dmg}!` : isMax ? `FRENZY -${dmg}!` : `-${dmg}`,
-      isMax ? '#FACC15' : '#FFFFFF'
-    );
+    this.applyBossDamage(dmg, isMax ? '#FACC15' : '#FFFFFF');
   }
 
   public beginDodgeTurn(preSlowSpider = false, forcedPatternIndex?: number): void {
@@ -660,14 +647,6 @@ export class VaultPuzzleGame {
     this.turnCount++;
     // Strictly +10% Energy at the start of every new turn!
     this.energy = Math.min(100, this.energy + 10);
-    this.popups.push({
-      text: '+10% ENERGY',
-      x: 34,
-      y: 22,
-      color: '#67E8F9',
-      age: 0,
-      lifetime: 0.75,
-    });
     this.flavorText = this.getMenuFlavorLine();
     if (this.onStatusChange) this.onStatusChange();
   }
@@ -786,7 +765,7 @@ export class VaultPuzzleGame {
     return Math.hypot(this.playerX - 130, this.playerY - 82) <= 28;
   }
 
-  private applyBossDamage(amount: number, label: string, color: string): boolean {
+  private applyBossDamage(amount: number, color: string): boolean {
     this.bossHp = Math.max(0, this.bossHp - amount);
     this.bossHitFlash = 1.0;
     this.shakeTimer = 0.2;
@@ -797,14 +776,6 @@ export class VaultPuzzleGame {
       age: 0,
       lifetime: 0.4,
       maxR: 22,
-    });
-    this.popups.push({
-      text: label,
-      x: this.bossX - 6,
-      y: this.bossY - 18,
-      color,
-      age: 0,
-      lifetime: 0.8,
     });
     if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
     if (this.onStatusChange) this.onStatusChange();
@@ -821,22 +792,8 @@ export class VaultPuzzleGame {
     return false;
   }
 
-  private fireChickPelletInBox(showEmptyHint = false): boolean {
-    if (this.heldTorches <= 0) {
-      if (showEmptyHint && this.chickShootCooldown <= 0) {
-        this.chickShootCooldown = 0.55;
-        this.popups.push({
-          text: 'GRAB A TORCH!',
-          x: this.chickX,
-          y: this.chickY - 10,
-          color: '#FDE047',
-          age: 0,
-          lifetime: 0.55,
-        });
-      }
-      return false;
-    }
-    if (this.chickShootCooldown > 0) return false;
+  private fireChickPelletInBox(): boolean {
+    if (this.heldTorches <= 0 || this.chickShootCooldown > 0) return false;
     this.heldTorches--;
     this.chickShootCooldown = 0.18;
     const dx = this.boxSpiderX - this.chickX;
@@ -894,26 +851,7 @@ export class VaultPuzzleGame {
 
     if (actIdx === 0) {
       // ACT 1: [HEAL] -> Costs 30% Energy, restores +2 HP!
-      if (this.energy < 30) {
-        this.popups.push({
-          text: 'NEED 30% ENERGY!',
-          x: 56,
-          y: 88,
-          color: '#FCA5A5',
-          age: 0,
-          lifetime: 0.75,
-        });
-        return false;
-      }
-      if (this.playerHp >= this.playerMaxHp) {
-        this.popups.push({
-          text: 'HP FULL!',
-          x: 56,
-          y: 88,
-          color: '#86EFAC',
-          age: 0,
-          lifetime: 0.75,
-        });
+      if (this.energy < 30 || this.playerHp >= this.playerMaxHp) {
         return false;
       }
       this.energy = Math.max(0, this.energy - 30);
@@ -926,14 +864,6 @@ export class VaultPuzzleGame {
         lifetime: 0.45,
         maxR: 18,
       });
-      this.popups.push({
-        text: '+2 HP!',
-        x: 54,
-        y: 54,
-        color: '#4ADE80',
-        age: 0,
-        lifetime: 0.85,
-      });
       if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
       this.beginDodgeTurn(false);
       return true;
@@ -942,14 +872,6 @@ export class VaultPuzzleGame {
     if (actIdx === 1) {
       // ACT 2: [TORCH] -> Costs 20% Energy: Dazzles boss (-32% attack speed this turn) & 1.5x next FIGHT!
       if (this.energy < 20) {
-        this.popups.push({
-          text: 'NEED 20% ENERGY!',
-          x: 130,
-          y: 88,
-          color: '#FCA5A5',
-          age: 0,
-          lifetime: 0.75,
-        });
         return false;
       }
       this.energy = Math.max(0, this.energy - 20);
@@ -962,14 +884,6 @@ export class VaultPuzzleGame {
         age: 0,
         lifetime: 0.5,
         maxR: 22,
-      });
-      this.popups.push({
-        text: 'TORCH LIT! (SLOW + 1.5X)',
-        x: 130,
-        y: 52,
-        color: '#FEF08A',
-        age: 0,
-        lifetime: 0.9,
       });
       if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
       this.beginDodgeTurn(this.room === 'spider_boss');
@@ -985,14 +899,6 @@ export class VaultPuzzleGame {
       age: 0,
       lifetime: 0.45,
       maxR: 20,
-    });
-    this.popups.push({
-      text: 'GUARD SHIELD UP!',
-      x: 130,
-      y: 52,
-      color: '#67E8F9',
-      age: 0,
-      lifetime: 0.85,
     });
     if (this.onButtonPressedSound) this.onButtonPressedSound(2);
     this.beginDodgeTurn(false);
@@ -1064,7 +970,7 @@ export class VaultPuzzleGame {
       }
       // In 'dodge' phase inside the Battle Box: must collect a Torch to shoot & slow the mini-spider!
       if (this.room === 'spider_boss') {
-        return this.fireChickPelletInBox(true);
+        return this.fireChickPelletInBox();
       }
       return false;
     }
@@ -1276,7 +1182,7 @@ export class VaultPuzzleGame {
     return { x, y };
   }
 
-  private damageChickInBox(customText = '-1 HP'): void {
+  private damageChickInBox(): void {
     if (this.playerInvuln > 0 || this.playerDefeated || this.completed) return;
     if (this.defendShieldActive) {
       this.defendShieldActive = false;
@@ -1289,14 +1195,6 @@ export class VaultPuzzleGame {
         age: 0,
         lifetime: 0.4,
         maxR: 16,
-      });
-      this.popups.push({
-        text: 'BLOCKED!',
-        x: this.chickX,
-        y: this.chickY - 10,
-        color: '#67E8F9',
-        age: 0,
-        lifetime: 0.75,
       });
       if (this.onButtonPressedSound) this.onButtonPressedSound(2);
       return;
@@ -1311,14 +1209,6 @@ export class VaultPuzzleGame {
       age: 0,
       lifetime: 0.35,
       maxR: 14,
-    });
-    this.popups.push({
-      text: customText,
-      x: this.chickX,
-      y: this.chickY - 10,
-      color: '#F87171',
-      age: 0,
-      lifetime: 0.7,
     });
     if (this.onStatusChange) this.onStatusChange();
     if (this.playerHp <= 0) {
@@ -1383,13 +1273,8 @@ export class VaultPuzzleGame {
         if (tt.slowBoss) {
           this.spiderSlowTimer = 3.5;
         }
-        const label = tt.slowBoss
-          ? 'SLOWED!'
-          : tt.damage >= 25
-          ? `-${Math.round(tt.damage)}!`
-          : '-HIT!';
         const col = tt.slowBoss ? '#67E8F9' : '#FEF08A';
-        if (this.applyBossDamage(tt.damage, label, col)) {
+        if (this.applyBossDamage(tt.damage, col)) {
           return true;
         }
       } else {
@@ -1503,7 +1388,7 @@ export class VaultPuzzleGame {
         this.heldKeys.has('f') ||
         this.heldKeys.has(' '))
     ) {
-      this.fireChickPelletInBox(false);
+      this.fireChickPelletInBox();
     }
 
     // Torches ONLY exist inside the Spider Battle Box: collect them as ammo to shoot & slow the mini-spider!
@@ -1526,14 +1411,6 @@ export class VaultPuzzleGame {
             age: 0,
             lifetime: 0.3,
             maxR: 12,
-          });
-          this.popups.push({
-            text: '+TORCH! [Z]',
-            x: gt.x,
-            y: gt.y - 8,
-            color: '#FEF08A',
-            age: 0,
-            lifetime: 0.65,
           });
           if (this.onButtonPressedSound) this.onButtonPressedSound(1);
           if (this.onStatusChange) this.onStatusChange();
@@ -1877,7 +1754,7 @@ export class VaultPuzzleGame {
         }
         if (q.age >= q.telegraphDuration && q.age < q.telegraphDuration + q.activeDuration) {
           if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 13) {
-            this.damageChickInBox('QUAKE!');
+            this.damageChickInBox();
           } else if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 22) {
             this.awardGraze(dt);
           }
@@ -1958,7 +1835,7 @@ export class VaultPuzzleGame {
         const dx = Math.abs(this.chickX - jx);
         const dy = Math.abs(this.chickY - jy);
         if (dx <= 10 && dy <= 8) {
-          this.damageChickInBox('CHOMP!');
+          this.damageChickInBox();
         } else if (dx <= 20 && dy <= 17) {
           this.awardGraze(dt, jc.grazed ? 0 : 6);
           jc.grazed = true;
@@ -2010,14 +1887,6 @@ export class VaultPuzzleGame {
           age: 0,
           lifetime: 0.35,
           maxR: 14,
-        });
-        this.popups.push({
-          text: 'SLOWED!',
-          x: this.boxSpiderX,
-          y: this.boxSpiderY - 10,
-          color: '#67E8F9',
-          age: 0,
-          lifetime: 0.65,
         });
         continue;
       }
@@ -2127,7 +1996,7 @@ export class VaultPuzzleGame {
         if (cw.age >= cw.telegraphDuration && cw.age < cw.telegraphDuration + cw.activeDuration) {
           const d = Math.hypot(this.chickX - cw.x, this.chickY - cw.y);
           if (d <= cw.r) {
-            this.damageChickInBox('ZAP!');
+            this.damageChickInBox();
           } else if (d <= cw.r + 9) {
             this.awardGraze(dt);
           }
@@ -2147,7 +2016,7 @@ export class VaultPuzzleGame {
           this.chickY <= DODGE_BOX_Y + 2 + topH + 2 ||
           this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 2 - botH - 2
         ) {
-          this.damageChickInBox('BASS!');
+          this.damageChickInBox();
         }
       }
 
@@ -2458,31 +2327,17 @@ export class VaultPuzzleGame {
   ): void {
     if (jc.age < jc.telegraphDuration) {
       const blink = Math.floor(nowSec * 18) % 2 === 0;
-      ctx.fillStyle = blink ? 'rgba(239, 68, 68, 0.26)' : 'rgba(250, 204, 21, 0.16)';
+      ctx.fillStyle = blink ? 'rgba(239, 68, 68, 0.28)' : 'rgba(250, 204, 21, 0.16)';
+      ctx.strokeStyle = blink ? '#EF4444' : '#FACC15';
+      ctx.lineWidth = 1;
       if (jc.axis === 'h') {
-        ctx.fillRect(DODGE_BOX_X + 2, Math.round(jc.lanePos) - 10, DODGE_BOX_W - 4, 20);
-        this.drawBattleText(
-          ctx,
-          '! CHOMP !',
-          DODGE_BOX_X + DODGE_BOX_W * 0.5,
-          Math.round(jc.lanePos) + 3,
-          8.5,
-          blink ? '#FCA5A5' : '#FEF08A',
-          'center',
-          2.4
-        );
+        const y0 = Math.round(jc.lanePos) - 10;
+        ctx.fillRect(DODGE_BOX_X + 2, y0, DODGE_BOX_W - 4, 20);
+        ctx.strokeRect(DODGE_BOX_X + 2.5, y0 + 0.5, DODGE_BOX_W - 5, 19);
       } else {
-        ctx.fillRect(Math.round(jc.lanePos) - 10, DODGE_BOX_Y + 2, 20, DODGE_BOX_H - 4);
-        this.drawBattleText(
-          ctx,
-          '!',
-          Math.round(jc.lanePos),
-          DODGE_BOX_Y + DODGE_BOX_H * 0.5 + 3,
-          9.5,
-          blink ? '#FCA5A5' : '#FEF08A',
-          'center',
-          2.5
-        );
+        const x0 = Math.round(jc.lanePos) - 10;
+        ctx.fillRect(x0, DODGE_BOX_Y + 2, 20, DODGE_BOX_H - 4);
+        ctx.strokeRect(x0 + 0.5, DODGE_BOX_Y + 2.5, 19, DODGE_BOX_H - 5);
       }
       return;
     }
@@ -3074,7 +2929,6 @@ export class VaultPuzzleGame {
       ctx.drawImage(attacking ? heroSpr.attack : heroSpr.idle, hx - 13, hy - 22);
       if (this.torchBoostNextFight) {
         this.drawPixelTorchSprite(ctx, hx + 11, hy - 7, nowSec, 7);
-        this.drawBattleText(ctx, '1.5X', hx, hy - 23, 6.8, '#FEF08A', 'center', 2.0);
       }
     }
 
@@ -3244,23 +3098,6 @@ export class VaultPuzzleGame {
       ctx.fillStyle = '#4ADE80';
       ctx.fillRect(barX, by + 35, Math.round(barW * timeRatio), 4);
     } else if (this.battlePhase === 'dodge') {
-      if (kind === 'spider') {
-        ctx.fillStyle = 'rgba(9, 13, 22, 0.9)';
-        ctx.fillRect(bx + 14, by - 14, bw - 28, 12);
-        ctx.strokeStyle = this.heldTorches > 0 ? '#FACC15' : '#475569';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(bx + 14.5, by - 13.5, bw - 29, 11);
-        this.drawBattleText(
-          ctx,
-          this.heldTorches > 0 ? `TORCHES: ${this.heldTorches} [Z/CLICK]` : 'GRAB TORCH TO SHOOT',
-          bx + bw * 0.5,
-          by - 5,
-          6.8,
-          this.heldTorches > 0 ? '#FEF08A' : '#94A3B8',
-          'center',
-          2.0
-        );
-      }
       ctx.save();
       ctx.beginPath();
       ctx.rect(bx + 2, by + 2, bw - 4, bh - 4);
@@ -3564,19 +3401,6 @@ export class VaultPuzzleGame {
         sel ? '#FEF08A' : b.col,
         'center',
         2.4
-      );
-    }
-
-    for (const pop of this.popups) {
-      this.drawBattleText(
-        ctx,
-        pop.text,
-        Math.round(pop.x),
-        Math.round(pop.y),
-        8.8,
-        pop.color,
-        'center',
-        2.6
       );
     }
   }
