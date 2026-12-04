@@ -557,7 +557,8 @@ button {
 
 .click-float-num {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
   font-family: var(--font-px-head);
   font-size: 10px;
   text-shadow: 2px 2px 0 #000000;
@@ -568,11 +569,11 @@ button {
 @keyframes pxFloatUp {
   0% {
     opacity: 1;
-    margin-top: 0;
+    transform: translate3d(-50%, -50%, 0);
   }
   100% {
     opacity: 0;
-    margin-top: -34px;
+    transform: translate3d(-50%, calc(-50% - 34px), 0);
   }
 }
 
@@ -1340,11 +1341,9 @@ button {
 @keyframes pxGemPulse {
   0% {
     border-color: #f472b6;
-    box-shadow: 0 4px 0 var(--pixel-shadow);
   }
   50% {
     border-color: #facc15;
-    box-shadow: 0 0 0 2px #fde047, 0 4px 0 var(--pixel-shadow);
   }
 }
 

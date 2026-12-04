@@ -165,18 +165,36 @@ function toPx(logicalVal: number): number {
   return Math.round(logicalVal * S);
 }
 
-/**
- * Midpoint integer pixel circle (dashed optional) — zero anti-aliased vector arcs!
- */
-function drawPixelCircle(
+const CIRCLE_STAMP_CACHE = new Map<string, HTMLCanvasElement>();
+const MAX_CIRCLE_STAMP_CACHE = 512;
+const DISK_STAMP_CACHE = new Map<string, HTMLCanvasElement>();
+const MAX_DISK_STAMP_CACHE = 512;
+const MIRRORED_SPRITE_CACHE = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+
+function getMirroredSprite(src: HTMLCanvasElement): HTMLCanvasElement {
+  let cached = MIRRORED_SPRITE_CACHE.get(src);
+  if (!cached) {
+    cached = document.createElement('canvas');
+    cached.width = src.width;
+    cached.height = src.height;
+    const mCtx = cached.getContext('2d')!;
+    mCtx.imageSmoothingEnabled = false;
+    mCtx.translate(src.width, 0);
+    mCtx.scale(-1, 1);
+    mCtx.drawImage(src, 0, 0);
+    MIRRORED_SPRITE_CACHE.set(src, cached);
+  }
+  return cached;
+}
+
+function rasterizePixelCircleDirect(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  r: number,
+  rad: number,
   color: string,
-  dashed = false
+  dashed: boolean
 ): void {
-  const rad = Math.max(1, Math.round(r));
   ctx.fillStyle = color;
   let x = rad;
   let y = 0;
@@ -205,6 +223,58 @@ function drawPixelCircle(
   }
 }
 
+/**
+ * Midpoint integer pixel circle (dashed optional) — cached onto offscreen stamps for O(1) GPU blits!
+ */
+function drawPixelCircle(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string,
+  dashed = false
+): void {
+  const rad = Math.max(1, Math.round(r));
+  if (typeof document === 'undefined' || rad > 180) {
+    rasterizePixelCircleDirect(ctx, cx, cy, rad, color, dashed);
+    return;
+  }
+
+  const key = `${rad}|${color}|${dashed ? 1 : 0}`;
+  let stamp = CIRCLE_STAMP_CACHE.get(key);
+  if (!stamp) {
+    if (CIRCLE_STAMP_CACHE.size >= MAX_CIRCLE_STAMP_CACHE) {
+      const oldestKey = CIRCLE_STAMP_CACHE.keys().next().value;
+      if (oldestKey !== undefined) CIRCLE_STAMP_CACHE.delete(oldestKey);
+    }
+    const dim = rad * 2 + 1;
+    stamp = document.createElement('canvas');
+    stamp.width = dim;
+    stamp.height = dim;
+    const sCtx = stamp.getContext('2d')!;
+    sCtx.imageSmoothingEnabled = false;
+    rasterizePixelCircleDirect(sCtx, rad, rad, rad, color, dashed);
+    CIRCLE_STAMP_CACHE.set(key, stamp);
+  }
+  ctx.drawImage(stamp, cx - rad, cy - rad);
+}
+
+function rasterizeFilledPixelDiskDirect(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  irx: number,
+  iry: number,
+  color: string
+): void {
+  ctx.fillStyle = color;
+  for (let dy = -iry; dy <= iry; dy++) {
+    const normY = dy / iry;
+    const span = Math.floor(irx * Math.sqrt(Math.max(0, 1 - normY * normY)));
+    ctx.fillRect(cx - span, cy + dy, span * 2 + 1, 1);
+  }
+}
+
 function drawFilledPixelDisk(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -213,16 +283,34 @@ function drawFilledPixelDisk(
   ry: number,
   color: string
 ): void {
-  ctx.fillStyle = color;
   const irx = Math.max(1, Math.round(rx));
   const iry = Math.max(1, Math.round(ry));
-  for (let dy = -iry; dy <= iry; dy++) {
-    const normY = dy / iry;
-    const span = Math.floor(irx * Math.sqrt(Math.max(0, 1 - normY * normY)));
-    ctx.fillRect(cx - span, cy + dy, span * 2 + 1, 1);
+  if (typeof document === 'undefined' || irx > 180 || iry > 180) {
+    rasterizeFilledPixelDiskDirect(ctx, cx, cy, irx, iry, color);
+    return;
   }
+
+  const key = `${irx}|${iry}|${color}`;
+  let stamp = DISK_STAMP_CACHE.get(key);
+  if (!stamp) {
+    if (DISK_STAMP_CACHE.size >= MAX_DISK_STAMP_CACHE) {
+      const oldestKey = DISK_STAMP_CACHE.keys().next().value;
+      if (oldestKey !== undefined) DISK_STAMP_CACHE.delete(oldestKey);
+    }
+    stamp = document.createElement('canvas');
+    stamp.width = irx * 2 + 1;
+    stamp.height = iry * 2 + 1;
+    const sCtx = stamp.getContext('2d')!;
+    sCtx.imageSmoothingEnabled = false;
+    rasterizeFilledPixelDiskDirect(sCtx, irx, iry, irx, iry, color);
+    DISK_STAMP_CACHE.set(key, stamp);
+  }
+  ctx.drawImage(stamp, cx - irx, cy - iry);
 }
 
+/**
+ * Crisp integer pixel line with fast axis-aligned fills & contiguous span batching!
+ */
 function drawPixelLine(
   ctx: CanvasRenderingContext2D,
   x0: number,
@@ -233,15 +321,77 @@ function drawPixelLine(
   color: string
 ): void {
   ctx.fillStyle = color;
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const steps = Math.max(1, Math.max(Math.abs(dx), Math.abs(dy)));
+  const ix0 = Math.round(x0);
+  const iy0 = Math.round(y0);
+  const ix1 = Math.round(x1);
+  const iy1 = Math.round(y1);
   const sz = Math.max(1, Math.round(thickness));
-  const half = Math.floor(sz / 2);
-  for (let i = 0; i <= steps; i++) {
-    const px = Math.round(x0 + (dx * i) / steps);
-    const py = Math.round(y0 + (dy * i) / steps);
-    ctx.fillRect(px - half, py - half, sz, sz);
+  const half = sz >> 1;
+
+  if (iy0 === iy1) {
+    const minX = ix0 < ix1 ? ix0 : ix1;
+    ctx.fillRect(minX - half, iy0 - half, Math.abs(ix1 - ix0) + sz, sz);
+    return;
+  }
+  if (ix0 === ix1) {
+    const minY = iy0 < iy1 ? iy0 : iy1;
+    ctx.fillRect(ix0 - half, minY - half, sz, Math.abs(iy1 - iy0) + sz);
+    return;
+  }
+
+  const dx = ix1 - ix0;
+  const dy = iy1 - iy0;
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+
+  // Thick beams (e.g. Deathray layers >= 5px) can step by half-thickness with zero gaps!
+  if (sz >= 5) {
+    const steps = Math.max(1, Math.max(adx, ady));
+    const stride = Math.max(2, sz >> 1);
+    for (let i = 0; i < steps; i += stride) {
+      const px = Math.round(ix0 + (dx * i) / steps);
+      const py = Math.round(iy0 + (dy * i) / steps);
+      ctx.fillRect(px - half, py - half, sz, sz);
+    }
+    ctx.fillRect(ix1 - half, iy1 - half, sz, sz);
+    return;
+  }
+
+  // Span-batched crisp pixel line: merges consecutive horizontal or vertical runs into 1 fillRect!
+  if (adx >= ady) {
+    const stepX = dx > 0 ? 1 : -1;
+    let spanStartX = ix0;
+    let curY = iy0;
+    for (let i = 1; i <= adx; i++) {
+      const nx = ix0 + i * stepX;
+      const ny = Math.round(iy0 + (dy * i) / adx);
+      if (ny !== curY) {
+        const prevX = nx - stepX;
+        const minX = spanStartX < prevX ? spanStartX : prevX;
+        ctx.fillRect(minX - half, curY - half, Math.abs(prevX - spanStartX) + sz, sz);
+        spanStartX = nx;
+        curY = ny;
+      }
+    }
+    const minX = spanStartX < ix1 ? spanStartX : ix1;
+    ctx.fillRect(minX - half, curY - half, Math.abs(ix1 - spanStartX) + sz, sz);
+  } else {
+    const stepY = dy > 0 ? 1 : -1;
+    let spanStartY = iy0;
+    let curX = ix0;
+    for (let i = 1; i <= ady; i++) {
+      const ny = iy0 + i * stepY;
+      const nx = Math.round(ix0 + (dx * i) / ady);
+      if (nx !== curX) {
+        const prevY = ny - stepY;
+        const minY = spanStartY < prevY ? spanStartY : prevY;
+        ctx.fillRect(curX - half, minY - half, sz, Math.abs(prevY - spanStartY) + sz);
+        spanStartY = ny;
+        curX = nx;
+      }
+    }
+    const minY = spanStartY < iy1 ? spanStartY : iy1;
+    ctx.fillRect(curX - half, minY - half, sz, Math.abs(iy1 - spanStartY) + sz);
   }
 }
 
@@ -465,6 +615,8 @@ export class MeadowRenderer {
   private bugCellFrame = new Int32Array(230 * 150);
   private bugCellCount = new Uint8Array(230 * 150);
   private renderFrameCounter = 1;
+  private lastGhostKey = '';
+  private lastGhostPlaceable = false;
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = PIXEL_CANVAS_W;
@@ -540,13 +692,17 @@ export class MeadowRenderer {
     if (ghost.typeId && ghost.insideCanvas) {
       const def = CHICKEN_DEFS[ghost.typeId];
       const cost = engine.getTowerBaseCost(ghost.typeId);
-      const valid =
-        engine.isChickenUnlocked(ghost.typeId) &&
-        canPlaceChickenAt(ghost.mouseX, ghost.mouseY, engine.towers, undefined, ghost.typeId) &&
-        engine.corn >= cost;
-      const range = engine.getPreviewRange(ghost.typeId);
       const gx = toPx(ghost.mouseX);
       const gy = toPx(ghost.mouseY);
+      const gKey = `${ghost.typeId}|${Math.round(ghost.mouseX)}|${Math.round(ghost.mouseY)}|${engine.towers.length}|${engine.mapId}`;
+      if (gKey !== this.lastGhostKey) {
+        this.lastGhostKey = gKey;
+        this.lastGhostPlaceable =
+          engine.isChickenUnlocked(ghost.typeId) &&
+          canPlaceChickenAt(ghost.mouseX, ghost.mouseY, engine.towers, undefined, ghost.typeId);
+      }
+      const valid = this.lastGhostPlaceable && engine.corn >= cost;
+      const range = engine.getPreviewRange(ghost.typeId);
       const gr = toPx(range);
       const footPx = Math.max(8, toPx(getChickenFootprintRadius(ghost.typeId)));
 
@@ -575,17 +731,17 @@ export class MeadowRenderer {
 
       const spr = PIXEL_ATLAS.getChickenSprite(ghost.typeId);
       if (spr) {
-        ctx.save();
-        ctx.globalAlpha = 0.85;
         if (ghost.typeId === 'stand_hen' && PIXEL_ATLAS.standSprites) {
           ctx.globalAlpha = 0.62;
           ctx.drawImage(PIXEL_ATLAS.standSprites.normalIdle, gx - 18, gy - 17);
           ctx.globalAlpha = 0.88;
+        } else {
+          ctx.globalAlpha = 0.85;
         }
-        const halfW = Math.floor(spr.idle.width / 2);
-        const halfH = Math.floor(spr.idle.height / 2);
+        const halfW = spr.idle.width >> 1;
+        const halfH = spr.idle.height >> 1;
         ctx.drawImage(spr.idle, gx - halfW, gy - halfH - 1);
-        ctx.restore();
+        ctx.globalAlpha = 1;
       }
     }
 
@@ -595,6 +751,7 @@ export class MeadowRenderer {
     }
 
     // 4.7. Honored Chicken Passive Infinity Spatial Barrier (Innate 80% Slow Field from Tier 1!)
+    const isDoomsdayCluck = PROGRESSION.getMutation('complete_cluck') === 'doomsday';
     for (let i = 0; i < engine.towers.length; i++) {
       const tw = engine.towers[i];
       if (tw.typeId === 'limitless_chicken') {
@@ -613,10 +770,7 @@ export class MeadowRenderer {
         );
         const rippleR = Math.max(12, Math.round(ir * (1 - ((nowSec * 0.45 + tw.id * 0.3) % 0.65))));
         drawPixelCircle(ctx, ix, iy, rippleR, 'rgba(186, 230, 253, 0.45)', true);
-      } else if (
-        tw.typeId === 'complete_cluck' &&
-        PROGRESSION.getMutation('complete_cluck') === 'doomsday'
-      ) {
+      } else if (tw.typeId === 'complete_cluck' && isDoomsdayCluck) {
         const eff = engine.getEffectiveChickenStats(tw);
         const ix = toPx(tw.x);
         const iy = toPx(tw.y);
@@ -718,9 +872,13 @@ export class MeadowRenderer {
       drawPixelCircle(ctx, toPx(r.x), toPx(r.y), curRad, r.color, t > 0.55);
     }
 
+    let lastParticleCol = '';
     for (let i = 0; i < engine.particles.length; i++) {
       const pt = engine.particles[i];
-      ctx.fillStyle = pt.color;
+      if (pt.color !== lastParticleCol) {
+        lastParticleCol = pt.color;
+        ctx.fillStyle = lastParticleCol;
+      }
       ctx.fillRect(toPx(pt.x), toPx(pt.y), pt.size, pt.size);
     }
 
@@ -804,7 +962,7 @@ export class MeadowRenderer {
     const py = toPx(tower.y);
     const def = CHICKEN_DEFS[tower.typeId];
     const eff = engine.getEffectiveChickenStats(tower);
-    const mutTier = PROGRESSION.getMutation(tower.typeId);
+    const mutTier = eff.mutationTier;
     const mutColor = mutTier ? MUTATION_DEFS[mutTier].color : null;
     const footPx = Math.max(8, toPx(getChickenFootprintRadius(tower.typeId)) - 1);
 
@@ -861,22 +1019,14 @@ export class MeadowRenderer {
       drawPixelCircle(ctx, px, py + 2, auraR, tierCol, true);
     }
 
-    const frame = tower.recoil > 0.35 ? spr.attack : spr.idle;
-    const halfW = Math.floor(frame.width / 2);
-    const halfH = Math.floor(frame.height / 2);
+    const rawFrame = tower.recoil > 0.35 ? spr.attack : spr.idle;
+    const halfW = rawFrame.width >> 1;
+    const halfH = rawFrame.height >> 1;
     const faceLeft = Math.cos(tower.angle) < -0.15;
     const cuteIdleBob =
       tower.recoil <= 0.05 && Math.sin(nowSec * 3.6 + tower.id * 1.9) > 0.62 ? -1 : 0;
-
-    if (faceLeft) {
-      ctx.save();
-      ctx.translate(px, py + cuteIdleBob);
-      ctx.scale(-1, 1);
-      ctx.drawImage(frame, -halfW, -halfH - 1);
-      ctx.restore();
-    } else {
-      ctx.drawImage(frame, px - halfW, py + cuteIdleBob - halfH - 1);
-    }
+    const drawFrame = faceLeft ? getMirroredSprite(rawFrame) : rawFrame;
+    ctx.drawImage(drawFrame, px - halfW, py + cuteIdleBob - halfH - 1);
 
     // Passive Orbiting Guardian Satellites ('phoenix', 'quasar', 'gaia_creator', 'omega_god')!
     if (
@@ -1005,15 +1155,11 @@ export class MeadowRenderer {
 
     const faceLeft = Math.cos(stand.angle) < -0.15;
     const hoverBob = stand.state === 'hover' ? Math.round(Math.sin(nowSec * 5 + owner.id)) : 0;
+    const standImg = faceLeft ? getMirroredSprite(sprite) : sprite;
 
-    ctx.save();
     ctx.globalAlpha = stand.state === 'hover' ? 0.86 : 0.96;
-    ctx.translate(sx, sy + hoverBob);
-    if (faceLeft) {
-      ctx.scale(-1, 1);
-    }
-    ctx.drawImage(sprite, -11, -11);
-    ctx.restore();
+    ctx.drawImage(standImg, sx - 11, sy + hoverBob - 11);
+    ctx.globalAlpha = 1;
 
     // 4. Extra Dynamic Directional Astral Fist Streaks right into the enemy when punching!
     if (stand.punchAnim > 0.2) {
@@ -1047,8 +1193,6 @@ export class MeadowRenderer {
     const rx = Math.max(6, toPx(z.radius));
     const ry = Math.max(4, Math.round(rx * 0.65));
     const fadeRatio = z.age > z.maxLifetime * 0.72 ? (z.maxLifetime - z.age) / (z.maxLifetime * 0.28) : 1;
-
-    ctx.save();
     ctx.globalAlpha = Math.max(0.2, Math.min(0.88, fadeRatio * 0.85));
 
     switch (z.zoneStyle) {
@@ -1151,7 +1295,7 @@ export class MeadowRenderer {
         break;
       }
     }
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   private drawPixelShrineMonumentOverlay(
@@ -1168,10 +1312,9 @@ export class MeadowRenderer {
         ? Math.max(0.15, (z.maxLifetime - z.age) / (z.maxLifetime * 0.25))
         : 1.0;
 
-    ctx.save();
     ctx.globalAlpha = Math.min(0.96, fade);
     if (shrineSpr) {
-      const halfW = Math.floor(shrineSpr.width / 2);
+      const halfW = shrineSpr.width >> 1;
       ctx.drawImage(shrineSpr, zx - halfW, zy - shrineSpr.height + 8);
     }
 
@@ -1190,7 +1333,7 @@ export class MeadowRenderer {
       drawPixelLine(ctx, icx - dx, icy - dy, icx + dx, icy + dy, 2, s % 2 === 0 ? '#E11D48' : '#090D16');
       drawPixelLine(ctx, icx - dx, icy - dy, icx + dx, icy + dy, 1, '#FFFFFF');
     }
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   private drawPixelDeathray(
@@ -1209,7 +1352,6 @@ export class MeadowRenderer {
         : 1.0;
     const pulse = (Math.floor(nowSec * 24) % 2) === 0 ? 1 : 0;
 
-    ctx.save();
     ctx.globalAlpha = Math.min(0.98, fade);
 
     // 1. Wide Nearby-Enemy Phantasmal Splash Zone around the concentrated target!
@@ -1288,7 +1430,7 @@ export class MeadowRenderer {
     drawPixelLine(ctx, fx - 16, fy, fx + 16, fy, 1, '#FFFFFF');
     drawPixelLine(ctx, fx, fy - 14, fx, fy + 14, 1, '#FFFFFF');
 
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   private drawPixelBeam(
@@ -1372,24 +1514,18 @@ export class MeadowRenderer {
     const py = toPx(ey);
 
     const fIdx = (Math.floor(e.walkPhase) & 1) as 0 | 1;
-    const img = e.hitFlash > 0.45 ? sprSet.flashFrames[fIdx] : sprSet.frames[fIdx];
+    const rawImg = e.hitFlash > 0.45 ? sprSet.flashFrames[fIdx] : sprSet.frames[fIdx];
     const faceLeft = Math.cos(eAng) < -0.15;
+    const img = faceLeft ? getMirroredSprite(rawImg) : rawImg;
     const halfW = img.width >> 1;
     const halfH = img.height >> 1;
 
-    if (!faceLeft && !def.isCamo) {
+    if (def.isCamo) {
+      ctx.globalAlpha = 0.78;
       ctx.drawImage(img, px - halfW, py - halfH);
+      ctx.globalAlpha = 1;
     } else {
-      ctx.save();
-      ctx.translate(px, py);
-      if (def.isCamo) {
-        ctx.globalAlpha = 0.78;
-      }
-      if (faceLeft) {
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(img, -halfW, -halfH);
-      ctx.restore();
+      ctx.drawImage(img, px - halfW, py - halfH);
     }
 
     // Pixel Status Pips (Time-Stop Freeze / Armor Shatter / Slow / Burn)

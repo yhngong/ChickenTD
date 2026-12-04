@@ -103,6 +103,28 @@ const MAX_ACTIVE_ZONES = 28;
 const MAX_ACTIVE_RINGS = 24;
 const MAX_ACTIVE_PARTICLES = 110;
 const MAX_ACTIVE_POPUPS = 24;
+const MAX_ACTIVE_REGULAR_BUGS = 280;
+const MAX_ACTIVE_FOX_CAP = 420;
+const MAX_ENEMY_RADIUS_PAD = 46;
+
+const ENEMY_DESCENDANT_POPS: Record<EnemyTypeId, number> = (() => {
+  const memo = {} as Record<EnemyTypeId, number>;
+  const compute = (id: EnemyTypeId): number => {
+    if (memo[id] !== undefined) return memo[id];
+    const def = ENEMY_DEFS[id];
+    let total = 1;
+    for (let i = 0; i < def.childrenOnPop.length; i++) {
+      const cg = def.childrenOnPop[i];
+      total += cg.count * compute(cg.type);
+    }
+    memo[id] = total;
+    return total;
+  };
+  for (const id of Object.keys(ENEMY_DEFS) as EnemyTypeId[]) {
+    compute(id);
+  }
+  return memo;
+})();
 
 const BASIC_PECK_SET = new Set<ChickenTypeId>([
   'bantam',
@@ -224,8 +246,10 @@ export class ChickenTdEngine {
   private pendingSpawnIdx = 0;
   private nextEntityId = 1;
 
-  // O(1) lookup & stat caches + zero-allocation 16x11 spatial grid for projectiles/splashes
+  // O(1) lookup & stat caches + zero-allocation 16x11 spatial grid for towers/hazards/projectiles/splashes
   private towerById = new Map<number, PlacedChicken>();
+  private enemyById = new Map<number, ActiveEnemy>();
+  private liveEnemyCount = 0;
   private statsCache = new Map<number, EffectiveChickenStats>();
   private statsCacheBoostActive = false;
   private spatialBuckets: number[][] = Array.from(
@@ -234,11 +258,19 @@ export class ChickenTdEngine {
   );
   private inProjectilePhase = false;
   private queryStampCounter = 1;
-  private enemyStampById = new Map<number, number>();
+  private enemyStampBuf = new Int32Array(1024);
   private infinityFieldsBuf: { x: number; y: number; r: number }[] = [];
+  private doomsdayFieldsBuf: {
+    x: number;
+    y: number;
+    r: number;
+    dps: number;
+    tower: PlacedChicken;
+  }[] = [];
 
   public onUiChange: (() => void) | null = null;
   public onCornChange: (() => void) | null = null;
+  public onHudStatsChange: (() => void) | null = null;
   public onAutoPeck: ((res: ClickResult) => void) | null = null;
 
   public invalidateStatsCache(): void {
@@ -249,10 +281,39 @@ export class ChickenTdEngine {
     return this.towerById.get(id);
   }
 
+  private ensureStampCapacity(minLen: number): void {
+    if (this.enemyStampBuf.length >= minLen) return;
+    let nextLen = this.enemyStampBuf.length || 1024;
+    while (nextLen < minLen) nextLen <<= 1;
+    const grown = new Int32Array(nextLen);
+    grown.set(this.enemyStampBuf);
+    this.enemyStampBuf = grown;
+  }
+
+  private nextQueryStamp(): number {
+    this.ensureStampCapacity(this.enemies.length + 64);
+    let stamp = ++this.queryStampCounter;
+    if (stamp >= 0x7ffffff0) {
+      this.enemyStampBuf.fill(0);
+      this.queryStampCounter = 1;
+      stamp = 1;
+    }
+    return stamp;
+  }
+
   private getSpatialCell(x: number, y: number): number {
     const col = Math.max(0, Math.min(SPATIAL_COLS - 1, (x | 0) >> SPATIAL_CELL_SHIFT));
     const row = Math.max(0, Math.min(SPATIAL_ROWS - 1, (y | 0) >> SPATIAL_CELL_SHIFT));
     return row * SPATIAL_COLS + col;
+  }
+
+  private moveEnemyInSpatialGrid(e: ActiveEnemy, oldCell: number): void {
+    if (this.inProjectilePhase && e.gridIdx !== undefined && e.x !== undefined && e.y !== undefined) {
+      const newCell = this.getSpatialCell(e.x, e.y);
+      if (newCell !== oldCell) {
+        this.spatialBuckets[newCell].push(e.gridIdx);
+      }
+    }
   }
 
   private rebuildSpatialGrid(): void {
@@ -261,15 +322,19 @@ export class ChickenTdEngine {
       buckets[i].length = 0;
     }
     const arr = this.enemies;
+    this.ensureStampCapacity(arr.length + 64);
+    let live = 0;
     for (let i = 0; i < arr.length; i++) {
       const e = arr[i];
       if (e.alive === false) continue;
+      live++;
       e.gridIdx = i;
       if (e.x === undefined || e.y === undefined) {
         syncEnemyPathPosition(e);
       }
       buckets[this.getSpatialCell(e.x!, e.y!)].push(i);
     }
+    this.liveEnemyCount = live;
   }
 
   private compactAliveEnemies(): void {
@@ -278,12 +343,14 @@ export class ChickenTdEngine {
     for (let i = 0; i < arr.length; i++) {
       const e = arr[i];
       if (e.alive !== false) {
+        e.gridIdx = write;
         arr[write++] = e;
       } else {
-        this.enemyStampById.delete(e.id);
+        this.enemyById.delete(e.id);
       }
     }
     arr.length = write;
+    this.liveEnemyCount = write;
   }
 
   public getDifficulty(): DifficultyDef {
@@ -404,7 +471,8 @@ export class ChickenTdEngine {
     const cleared =
       this.enemies.length + Math.max(0, this.pendingSpawns.length - this.pendingSpawnIdx);
     this.enemies = [];
-    this.enemyStampById.clear();
+    this.enemyById.clear();
+    this.liveEnemyCount = 0;
     this.pendingSpawns = [];
     this.pendingSpawnIdx = 0;
     this.waveActive = false;
@@ -627,7 +695,8 @@ export class ChickenTdEngine {
       }
 
       this.enemies = [];
-      this.enemyStampById.clear();
+      this.enemyById.clear();
+      this.liveEnemyCount = 0;
       if (Array.isArray(saved.enemies)) {
         for (const e of saved.enemies) {
           if (!e || !(e.typeId in ENEMY_DEFS)) continue;
@@ -648,12 +717,15 @@ export class ChickenTdEngine {
             hitFlash: 0,
             walkPhase: Number(e.walkPhase ?? 0),
             alive: true,
+            gridIdx: this.enemies.length,
           };
           syncEnemyPathPosition(cleanEnemy);
           maxId = Math.max(maxId, cleanEnemy.id);
           this.enemies.push(cleanEnemy);
+          this.enemyById.set(cleanEnemy.id, cleanEnemy);
         }
       }
+      this.liveEnemyCount = this.enemies.length;
 
       this.pendingSpawns = [];
       this.pendingSpawnIdx = 0;
@@ -750,7 +822,8 @@ export class ChickenTdEngine {
     this.invalidateStatsCache();
     this.stands = [];
     this.enemies = [];
-    this.enemyStampById.clear();
+    this.enemyById.clear();
+    this.liveEnemyCount = 0;
     this.projectiles = [];
     this.beams = [];
     this.deathrays = [];
@@ -765,6 +838,11 @@ export class ChickenTdEngine {
 
   private notifyUi(): void {
     if (this.onUiChange) this.onUiChange();
+  }
+
+  private notifyHudOnly(): void {
+    if (this.onHudStatsChange) this.onHudStatsChange();
+    else if (this.onUiChange) this.onUiChange();
   }
 
   private notifyCornOnly(): void {
@@ -1666,6 +1744,7 @@ export class ChickenTdEngine {
     if (!tower) return null;
     const order: TargetMode[] = ['first', 'strong', 'last', 'close'];
     tower.targetMode = order[(order.indexOf(tower.targetMode) + 1) % order.length];
+    tower.cooldown = Math.min(tower.cooldown, 0.01);
     this.notifyUi();
     return tower.targetMode;
   }
@@ -1746,7 +1825,10 @@ export class ChickenTdEngine {
     };
     syncEnemyPathPosition(created);
     this.enemies.push(created);
+    this.enemyById.set(created.id, created);
+    this.liveEnemyCount++;
     if (this.inProjectilePhase) {
+      this.ensureStampCapacity(idx + 16);
       this.spatialBuckets[this.getSpatialCell(created.x!, created.y!)].push(idx);
     }
   }
@@ -1868,15 +1950,22 @@ export class ChickenTdEngine {
       }
     }
 
-    // 1. Spawn queued wave enemies (O(1) cursor instead of Array.shift())
+    // 1. Spawn queued wave enemies (O(1) cursor + smooth active-road density guard)
     if (this.waveActive) {
       this.waveElapsedSec += dt;
       while (
         this.pendingSpawnIdx < this.pendingSpawns.length &&
         this.pendingSpawns[this.pendingSpawnIdx].spawnAtWaveTime <= this.waveElapsedSec
       ) {
-        const next = this.pendingSpawns[this.pendingSpawnIdx++];
-        this.spawnEnemy(next.enemyType, 0);
+        const peek = this.pendingSpawns[this.pendingSpawnIdx];
+        if (
+          !ENEMY_DEFS[peek.enemyType].isFoxBoss &&
+          this.liveEnemyCount >= MAX_ACTIVE_REGULAR_BUGS + 60
+        ) {
+          break;
+        }
+        this.pendingSpawnIdx++;
+        this.spawnEnemy(peek.enemyType, 0);
       }
     }
 
@@ -1888,7 +1977,8 @@ export class ChickenTdEngine {
 
     const infFields = this.infinityFieldsBuf;
     infFields.length = 0;
-    const doomsdayFields: { x: number; y: number; r: number; dps: number; tower: PlacedChicken }[] = [];
+    const doomsdayFields = this.doomsdayFieldsBuf;
+    doomsdayFields.length = 0;
     const isDoomsdayCluck = PROGRESSION.getMutation('complete_cluck') === 'doomsday';
     if (moveCount > 0) {
       for (let t = 0; t < this.towers.length; t++) {
@@ -2008,6 +2098,7 @@ export class ChickenTdEngine {
 
       if (e.distance >= totalPathLen) {
         e.alive = false;
+        this.liveEnemyCount = Math.max(0, this.liveEnemyCount - 1);
         leakedOrBurned = true;
         const nestPt = getPointAlongPath(totalPathLen);
         if (this.isSandboxMode()) {
@@ -2033,7 +2124,7 @@ export class ChickenTdEngine {
             return;
           } else {
             this.audio.playEggLeak();
-            this.notifyUi();
+            this.notifyHudOnly();
           }
         }
       } else {
@@ -2044,6 +2135,10 @@ export class ChickenTdEngine {
     if (leakedOrBurned) {
       this.compactAliveEnemies();
     }
+
+    // Build 16x11 Spatial Grid ONCE here so Towers, Hazards, Deathrays, & Projectiles all run in O(local cells)!
+    this.rebuildSpatialGrid();
+    this.inProjectilePhase = true;
 
     // 3. Tower targeting & projectile / pulse / Stand firing
     let towerDirectKillPossible = false;
@@ -2102,24 +2197,42 @@ export class ChickenTdEngine {
             maxLifetime: 0.05,
             color: def.accentColor,
           };
+          const buckets = this.spatialBuckets;
           for (let k = 0; k < orbCount; k++) {
             const oAng = tower.orbitAngle + (Math.PI * 2 * k) / orbCount;
             const ox = tower.x + Math.cos(oAng) * orbR;
             const oy = tower.y + Math.sin(oAng) * orbR;
-            const snapLen = this.enemies.length;
+            const reach = orbHitR + MAX_ENEMY_RADIUS_PAD;
+            const cMin = Math.max(0, ((ox - reach) | 0) >> SPATIAL_CELL_SHIFT);
+            const cMax = Math.min(SPATIAL_COLS - 1, ((ox + reach) | 0) >> SPATIAL_CELL_SHIFT);
+            const rMin = Math.max(0, ((oy - reach) | 0) >> SPATIAL_CELL_SHIFT);
+            const rMax = Math.min(SPATIAL_ROWS - 1, ((oy + reach) | 0) >> SPATIAL_CELL_SHIFT);
+            const stamp = this.nextQueryStamp();
+            const stampBuf = this.enemyStampBuf;
+            const maxExistingId = this.nextEntityId - 1;
             let hitAny = false;
-            for (let i = 0; i < snapLen; i++) {
-              const e = this.enemies[i];
-              if (!e || e.alive === false) continue;
-              const eDef = ENEMY_DEFS[e.typeId];
-              if (eDef.isCamo && !oStats.effectiveCamo) continue;
-              const dx = e.x! - ox;
-              const dy = e.y! - oy;
-              const maxD = orbHitR + eDef.radius;
-              if (dx * dx + dy * dy <= maxD * maxD) {
-                this.damageEnemy(e, orbCarrier.damage, orbCarrier);
-                hitAny = true;
-                towerDirectKillPossible = true;
+            for (let r = rMin; r <= rMax; r++) {
+              const rowBase = r * SPATIAL_COLS;
+              for (let c = cMin; c <= cMax; c++) {
+                const bucket = buckets[rowBase + c];
+                const bLen = bucket.length;
+                for (let b = 0; b < bLen; b++) {
+                  const eIdx = bucket[b];
+                  if (stampBuf[eIdx] === stamp) continue;
+                  stampBuf[eIdx] = stamp;
+                  const e = this.enemies[eIdx];
+                  if (!e || e.alive === false || e.id > maxExistingId) continue;
+                  const eDef = ENEMY_DEFS[e.typeId];
+                  if (eDef.isCamo && !oStats.effectiveCamo) continue;
+                  const dx = e.x! - ox;
+                  const dy = e.y! - oy;
+                  const maxD = orbHitR + eDef.radius;
+                  if (dx * dx + dy * dy <= maxD * maxD) {
+                    this.damageEnemy(e, orbCarrier.damage, orbCarrier);
+                    hitAny = true;
+                    towerDirectKillPossible = true;
+                  }
+                }
               }
             }
             if (hitAny) {
@@ -2194,11 +2307,15 @@ export class ChickenTdEngine {
         }
       }
 
-      if (tower.cooldown > 0 || this.enemies.length === 0) continue;
+      if (tower.cooldown > 0 || this.liveEnemyCount === 0) continue;
 
       const stats = this.getEffectiveChickenStats(tower);
       const target = this.pickTargetForTower(tower, stats);
-      if (!target) continue;
+      if (!target) {
+        // Throttle empty range scans so out-of-range towers don't re-poll every single frame!
+        tower.cooldown = 0.06;
+        continue;
+      }
 
       const tx = target.x!;
       const ty = target.y!;
@@ -2281,19 +2398,36 @@ export class ChickenTdEngine {
           color: def.accentColor,
         };
         let hits = 0;
-        const snapLen = this.enemies.length;
-        for (let i = 0; i < snapLen; i++) {
-          if (hits >= stats.effectivePierce) break;
-          const e = this.enemies[i];
-          if (e.alive === false) continue;
-          const eDef = ENEMY_DEFS[e.typeId];
-          if (eDef.isCamo && !stats.effectiveCamo) continue;
-          const dx = e.x! - tower.x;
-          const dy = e.y! - tower.y;
-          const maxR = stats.effectiveRange + eDef.radius;
-          if (dx * dx + dy * dy <= maxR * maxR) {
-            this.damageEnemy(e, stats.effectiveDamage, pulseCarrier);
-            hits++;
+        const reach = stats.effectiveRange + MAX_ENEMY_RADIUS_PAD;
+        const cMin = Math.max(0, ((tower.x - reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const cMax = Math.min(SPATIAL_COLS - 1, ((tower.x + reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMin = Math.max(0, ((tower.y - reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMax = Math.min(SPATIAL_ROWS - 1, ((tower.y + reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const stamp = this.nextQueryStamp();
+        const stampBuf = this.enemyStampBuf;
+        const maxExistingId = this.nextEntityId - 1;
+        const buckets = this.spatialBuckets;
+        for (let r = rMin; r <= rMax && hits < stats.effectivePierce; r++) {
+          const rowBase = r * SPATIAL_COLS;
+          for (let c = cMin; c <= cMax && hits < stats.effectivePierce; c++) {
+            const bucket = buckets[rowBase + c];
+            const bLen = bucket.length;
+            for (let b = 0; b < bLen && hits < stats.effectivePierce; b++) {
+              const eIdx = bucket[b];
+              if (stampBuf[eIdx] === stamp) continue;
+              stampBuf[eIdx] = stamp;
+              const e = this.enemies[eIdx];
+              if (!e || e.alive === false || e.id > maxExistingId) continue;
+              const eDef = ENEMY_DEFS[e.typeId];
+              if (eDef.isCamo && !stats.effectiveCamo) continue;
+              const dx = e.x! - tower.x;
+              const dy = e.y! - tower.y;
+              const maxR = stats.effectiveRange + eDef.radius;
+              if (dx * dx + dy * dy <= maxR * maxR) {
+                this.damageEnemy(e, stats.effectiveDamage, pulseCarrier);
+                hits++;
+              }
+            }
           }
         }
         towerDirectKillPossible = true;
@@ -2754,10 +2888,6 @@ export class ChickenTdEngine {
       }
     }
 
-    if (towerDirectKillPossible) {
-      this.compactAliveEnemies();
-    }
-
     // 3.5. Tick Persistent Ground Hazard Zones & Concentrated Phantasmal Deathrays!
     if (this.hazardZones.length > 0) {
       this.tickHazardZones(dt);
@@ -2766,10 +2896,8 @@ export class ChickenTdEngine {
       this.tickDeathrays(dt);
     }
 
-    // 4. Advance projectiles & resolve collisions via 16x11 Spatial Grid
+    // 4. Advance projectiles & resolve collisions via active 16x11 Spatial Grid
     if (this.projectiles.length > 0) {
-      this.rebuildSpatialGrid();
-      this.inProjectilePhase = true;
       const buckets = this.spatialBuckets;
       let writeProj = 0;
       const spawnedSubProjs: ActiveProjectile[] = [];
@@ -2782,15 +2910,12 @@ export class ChickenTdEngine {
         // Lobbed mortars & Sky-drop pillars detonate directly at (targetX, targetY) upon arrival!
         if (mode === 'lob_arc' || mode === 'sky_drop') {
           if (p.trackEnemyId !== undefined) {
-            for (let k = 0; k < this.enemies.length; k++) {
-              const te = this.enemies[k];
-              if (te && te.alive !== false && te.id === p.trackEnemyId && te.x !== undefined && te.y !== undefined) {
-                p.targetX = te.x;
-                p.targetY = te.y;
-                p.originX = te.x;
-                p.originY = te.y - 210;
-                break;
-              }
+            const te = this.enemyById.get(p.trackEnemyId);
+            if (te && te.alive !== false && te.x !== undefined && te.y !== undefined) {
+              p.targetX = te.x;
+              p.targetY = te.y;
+              p.originX = te.x;
+              p.originY = te.y - 210;
             }
           }
           if (p.age >= p.maxLifetime) {
@@ -2945,7 +3070,9 @@ export class ChickenTdEngine {
           }
         }
 
-        if (this.enemies.length > 0) {
+        if (this.liveEnemyCount > 0) {
+          const pMaxExistingId = this.nextEntityId - 1;
+          let splashedThisStep = false;
           const cCol = Math.max(0, Math.min(SPATIAL_COLS - 1, (p.x | 0) >> SPATIAL_CELL_SHIFT));
           const cRow = Math.max(0, Math.min(SPATIAL_ROWS - 1, (p.y | 0) >> SPATIAL_CELL_SHIFT));
           const cellSpan = p.style === 'hollow_purple' ? 2 : 1;
@@ -2971,11 +3098,11 @@ export class ChickenTdEngine {
             const rowBase = r * SPATIAL_COLS;
             for (let c = cMin; c <= cMax && p.pierceLeft > 0; c++) {
               const bucket = buckets[rowBase + c];
-              // Snapshot bucket length so newly split child bugs don't get double-pierced in same cell scan
+              // Snapshot bucket length & cap to pMaxExistingId so split child bugs aren't double-pierced same step
               const bLen = bucket.length;
               for (let b = 0; b < bLen; b++) {
                 const e = this.enemies[bucket[b]];
-                if (!e || e.alive === false) continue;
+                if (!e || e.alive === false || e.id > pMaxExistingId) continue;
                 if (p.hitEnemyIds !== null && p.hitEnemyIds.has(e.id)) continue;
                 const eDef = ENEMY_DEFS[e.typeId];
                 if (eDef.isCamo && !p.canHitCamo) continue;
@@ -2991,7 +3118,13 @@ export class ChickenTdEngine {
                     if (p.hitEnemyIds === null) p.hitEnemyIds = new Set<number>();
                   }
 
-                  if (p.splashRadius > 0 && mode !== 'ellipse_return' && p.gimmick !== 'ricochet') {
+                  if (
+                    p.splashRadius > 0 &&
+                    mode !== 'ellipse_return' &&
+                    p.gimmick !== 'ricochet' &&
+                    !splashedThisStep
+                  ) {
+                    splashedThisStep = true;
                     this.applySplashHit(p, ex, ey);
                     if (p.hitEnemyIds !== null) p.hitEnemyIds.add(e.id);
                     p.pierceLeft--;
@@ -3010,15 +3143,28 @@ export class ChickenTdEngine {
                     p.hitEnemyIds.add(e.id);
                     let bestNext: ActiveEnemy | null = null;
                     let bestD = 185 * 185;
-                    for (let k = 0; k < this.enemies.length; k++) {
-                      const cand = this.enemies[k];
-                      if (!cand || cand.alive === false || p.hitEnemyIds.has(cand.id)) continue;
-                      const cDef = ENEMY_DEFS[cand.typeId];
-                      if (cDef.isCamo && !p.canHitCamo) continue;
-                      const d2 = (cand.x! - ex) ** 2 + (cand.y! - ey) ** 2;
-                      if (d2 < bestD) {
-                        bestD = d2;
-                        bestNext = cand;
+                    const ricMinC = Math.max(0, ((ex - 190) | 0) >> SPATIAL_CELL_SHIFT);
+                    const ricMaxC = Math.min(SPATIAL_COLS - 1, ((ex + 190) | 0) >> SPATIAL_CELL_SHIFT);
+                    const ricMinR = Math.max(0, ((ey - 190) | 0) >> SPATIAL_CELL_SHIFT);
+                    const ricMaxR = Math.min(SPATIAL_ROWS - 1, ((ey + 190) | 0) >> SPATIAL_CELL_SHIFT);
+                    for (let rr = ricMinR; rr <= ricMaxR; rr++) {
+                      const rrBase = rr * SPATIAL_COLS;
+                      for (let rc = ricMinC; rc <= ricMaxC; rc++) {
+                        const rBucket = buckets[rrBase + rc];
+                        const rbLen = rBucket.length;
+                        for (let rb = 0; rb < rbLen; rb++) {
+                          const cand = this.enemies[rBucket[rb]];
+                          if (!cand || cand.alive === false || p.hitEnemyIds.has(cand.id)) continue;
+                          const cDef = ENEMY_DEFS[cand.typeId];
+                          if (cDef.isCamo && !p.canHitCamo) continue;
+                          const dx2 = cand.x! - ex;
+                          const dy2 = cand.y! - ey;
+                          const d2 = dx2 * dx2 + dy2 * dy2;
+                          if (d2 < bestD) {
+                            bestD = d2;
+                            bestNext = cand;
+                          }
+                        }
                       }
                     }
                     if (bestNext) {
@@ -3055,7 +3201,10 @@ export class ChickenTdEngine {
         if (this.projectiles.length >= MAX_ACTIVE_PROJECTILES) break;
         this.projectiles.push(spawnedSubProjs[s]);
       }
-      this.inProjectilePhase = false;
+    }
+
+    this.inProjectilePhase = false;
+    if (this.enemies.length !== this.liveEnemyCount || towerDirectKillPossible) {
       this.compactAliveEnemies();
     }
 
@@ -3260,19 +3409,36 @@ export class ChickenTdEngine {
     let hits = 1;
 
     if (stats.splashRadius > 0 && hits < stats.effectivePierce) {
-      const snapLen = this.enemies.length;
-      for (let i = 0; i < snapLen; i++) {
-        if (hits >= stats.effectivePierce) break;
-        const e = this.enemies[i];
-        if (e.alive === false || e.id === targetIdBeforeHit) continue;
-        const eDef = ENEMY_DEFS[e.typeId];
-        if (eDef.isCamo && !stats.effectiveCamo) continue;
-        const cdx = e.x! - tx;
-        const cdy = e.y! - ty;
-        const maxR = stats.splashRadius + eDef.radius;
-        if (cdx * cdx + cdy * cdy <= maxR * maxR) {
-          this.damageEnemy(e, stats.effectiveDamage, punchCarrier);
-          hits++;
+      const reach = stats.splashRadius + MAX_ENEMY_RADIUS_PAD;
+      const cMin = Math.max(0, ((tx - reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const cMax = Math.min(SPATIAL_COLS - 1, ((tx + reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const rMin = Math.max(0, ((ty - reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const rMax = Math.min(SPATIAL_ROWS - 1, ((ty + reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const stamp = this.nextQueryStamp();
+      const stampBuf = this.enemyStampBuf;
+      const maxExistingId = this.nextEntityId - 1;
+      const buckets = this.spatialBuckets;
+      for (let r = rMin; r <= rMax && hits < stats.effectivePierce; r++) {
+        const rowBase = r * SPATIAL_COLS;
+        for (let c = cMin; c <= cMax && hits < stats.effectivePierce; c++) {
+          const bucket = buckets[rowBase + c];
+          const bLen = bucket.length;
+          for (let b = 0; b < bLen && hits < stats.effectivePierce; b++) {
+            const eIdx = bucket[b];
+            if (stampBuf[eIdx] === stamp) continue;
+            stampBuf[eIdx] = stamp;
+            const e = this.enemies[eIdx];
+            if (!e || e.alive === false || e.id === targetIdBeforeHit || e.id > maxExistingId) continue;
+            const eDef = ENEMY_DEFS[e.typeId];
+            if (eDef.isCamo && !stats.effectiveCamo) continue;
+            const cdx = e.x! - tx;
+            const cdy = e.y! - ty;
+            const maxR = stats.splashRadius + eDef.radius;
+            if (cdx * cdx + cdy * cdy <= maxR * maxR) {
+              this.damageEnemy(e, stats.effectiveDamage, punchCarrier);
+              hits++;
+            }
+          }
         }
       }
     }
@@ -3333,21 +3499,37 @@ export class ChickenTdEngine {
     };
 
     const usedStarters = new Set<number>();
-    const snapLen = this.enemies.length;
+    const jumpRadius = isTesla ? 128 : 108;
+    const buckets = this.spatialBuckets;
+    const starterReach = stats.effectiveRange + MAX_ENEMY_RADIUS_PAD;
+    const stMinC = Math.max(0, ((tower.x - starterReach) | 0) >> SPATIAL_CELL_SHIFT);
+    const stMaxC = Math.min(SPATIAL_COLS - 1, ((tower.x + starterReach) | 0) >> SPATIAL_CELL_SHIFT);
+    const stMinR = Math.max(0, ((tower.y - starterReach) | 0) >> SPATIAL_CELL_SHIFT);
+    const stMaxR = Math.min(SPATIAL_ROWS - 1, ((tower.y + starterReach) | 0) >> SPATIAL_CELL_SHIFT);
 
     for (let a = 0; a < arcCount; a++) {
       let current: ActiveEnemy | null = a === 0 ? primaryTarget : null;
       if (!current || current.alive === false) {
         let bestD = Infinity;
-        for (let i = 0; i < snapLen; i++) {
-          const cand = this.enemies[i];
-          if (!cand || cand.alive === false || usedStarters.has(cand.id)) continue;
-          const eDef = ENEMY_DEFS[cand.typeId];
-          if (eDef.isCamo && !stats.effectiveCamo) continue;
-          const dSq = (cand.x! - tower.x) ** 2 + (cand.y! - tower.y) ** 2;
-          if (dSq <= (stats.effectiveRange + eDef.radius) ** 2 && dSq < bestD) {
-            bestD = dSq;
-            current = cand;
+        for (let r = stMinR; r <= stMaxR; r++) {
+          const rowBase = r * SPATIAL_COLS;
+          for (let c = stMinC; c <= stMaxC; c++) {
+            const bucket = buckets[rowBase + c];
+            const bLen = bucket.length;
+            for (let b = 0; b < bLen; b++) {
+              const cand = this.enemies[bucket[b]];
+              if (!cand || cand.alive === false || usedStarters.has(cand.id)) continue;
+              const eDef = ENEMY_DEFS[cand.typeId];
+              if (eDef.isCamo && !stats.effectiveCamo) continue;
+              const dx = cand.x! - tower.x;
+              const dy = cand.y! - tower.y;
+              const dSq = dx * dx + dy * dy;
+              const maxR = stats.effectiveRange + eDef.radius;
+              if (dSq <= maxR * maxR && dSq < bestD) {
+                bestD = dSq;
+                current = cand;
+              }
+            }
           }
         }
         if (!current && primaryTarget.alive !== false) {
@@ -3371,18 +3553,31 @@ export class ChickenTdEngine {
           this.spawnRing(cx, cy, stats.splashRadius, outerCol);
         }
 
-        // Pick closest unvisited enemy within chain jump radius!
+        // Pick closest unvisited enemy within chain jump radius via 16x11 Spatial Grid!
         let nextHop: ActiveEnemy | null = null;
         let bestHopSq = jumpRadiusSq;
-        for (let i = 0; i < snapLen; i++) {
-          const cand = this.enemies[i];
-          if (!cand || cand.alive === false || visited.has(cand.id)) continue;
-          const eDef = ENEMY_DEFS[cand.typeId];
-          if (eDef.isCamo && !stats.effectiveCamo) continue;
-          const dSq = (cand.x! - cx) ** 2 + (cand.y! - cy) ** 2;
-          if (dSq <= bestHopSq) {
-            bestHopSq = dSq;
-            nextHop = cand;
+        const hMinC = Math.max(0, ((cx - jumpRadius) | 0) >> SPATIAL_CELL_SHIFT);
+        const hMaxC = Math.min(SPATIAL_COLS - 1, ((cx + jumpRadius) | 0) >> SPATIAL_CELL_SHIFT);
+        const hMinR = Math.max(0, ((cy - jumpRadius) | 0) >> SPATIAL_CELL_SHIFT);
+        const hMaxR = Math.min(SPATIAL_ROWS - 1, ((cy + jumpRadius) | 0) >> SPATIAL_CELL_SHIFT);
+        for (let r = hMinR; r <= hMaxR; r++) {
+          const rowBase = r * SPATIAL_COLS;
+          for (let c = hMinC; c <= hMaxC; c++) {
+            const bucket = buckets[rowBase + c];
+            const bLen = bucket.length;
+            for (let b = 0; b < bLen; b++) {
+              const cand = this.enemies[bucket[b]];
+              if (!cand || cand.alive === false || visited.has(cand.id)) continue;
+              const eDef = ENEMY_DEFS[cand.typeId];
+              if (eDef.isCamo && !stats.effectiveCamo) continue;
+              const dx = cand.x! - cx;
+              const dy = cand.y! - cy;
+              const dSq = dx * dx + dy * dy;
+              if (dSq <= bestHopSq) {
+                bestHopSq = dSq;
+                nextHop = cand;
+              }
+            }
           }
         }
         current = nextHop;
@@ -3476,7 +3671,8 @@ export class ChickenTdEngine {
       gimmick: pStyle === 'matrix_beam' ? 'execute_mark' : undefined,
     };
 
-    const snapLen = this.enemies.length;
+    const buckets = this.spatialBuckets;
+    const pad = corridorHalf + MAX_ENEMY_RADIUS_PAD;
     for (let b = 0; b < beamCount; b++) {
       const ang = baseAngle + (beamCount === 1 ? 0 : (b - (beamCount - 1) / 2) * 0.09);
       const cosA = Math.cos(ang);
@@ -3501,21 +3697,39 @@ export class ChickenTdEngine {
         });
       }
 
-      let hits = 0;
-      for (let i = 0; i < snapLen && hits < stats.effectivePierce; i++) {
-        const e = this.enemies[i];
-        if (!e || e.alive === false) continue;
-        const eDef = ENEMY_DEFS[e.typeId];
-        if (eDef.isCamo && !stats.effectiveCamo) continue;
+      const bMinC = Math.max(0, ((Math.min(tower.x, ex) - pad) | 0) >> SPATIAL_CELL_SHIFT);
+      const bMaxC = Math.min(SPATIAL_COLS - 1, ((Math.max(tower.x, ex) + pad) | 0) >> SPATIAL_CELL_SHIFT);
+      const bMinR = Math.max(0, ((Math.min(tower.y, ey) - pad) | 0) >> SPATIAL_CELL_SHIFT);
+      const bMaxR = Math.min(SPATIAL_ROWS - 1, ((Math.max(tower.y, ey) + pad) | 0) >> SPATIAL_CELL_SHIFT);
+      const stamp = this.nextQueryStamp();
+      const stampBuf = this.enemyStampBuf;
+      const maxExistingId = this.nextEntityId - 1;
 
-        const rx = e.x! - tower.x;
-        const ry = e.y! - tower.y;
-        const along = rx * cosA + ry * sinA;
-        if (along < -eDef.radius || along > beamLen + eDef.radius) continue;
-        const perp = Math.abs(-rx * sinA + ry * cosA);
-        if (perp <= corridorHalf + eDef.radius) {
-          this.damageEnemy(e, beamDmg, carrier);
-          hits++;
+      let hits = 0;
+      for (let r = bMinR; r <= bMaxR && hits < stats.effectivePierce; r++) {
+        const rowBase = r * SPATIAL_COLS;
+        for (let c = bMinC; c <= bMaxC && hits < stats.effectivePierce; c++) {
+          const bucket = buckets[rowBase + c];
+          const bLen = bucket.length;
+          for (let k = 0; k < bLen && hits < stats.effectivePierce; k++) {
+            const eIdx = bucket[k];
+            if (stampBuf[eIdx] === stamp) continue;
+            stampBuf[eIdx] = stamp;
+            const e = this.enemies[eIdx];
+            if (!e || e.alive === false || e.id > maxExistingId) continue;
+            const eDef = ENEMY_DEFS[e.typeId];
+            if (eDef.isCamo && !stats.effectiveCamo) continue;
+
+            const rx = e.x! - tower.x;
+            const ry = e.y! - tower.y;
+            const along = rx * cosA + ry * sinA;
+            if (along < -eDef.radius || along > beamLen + eDef.radius) continue;
+            const perp = Math.abs(-rx * sinA + ry * cosA);
+            if (perp <= corridorHalf + eDef.radius) {
+              this.damageEnemy(e, beamDmg, carrier);
+              hits++;
+            }
+          }
         }
       }
     }
@@ -3584,17 +3798,35 @@ export class ChickenTdEngine {
     target.vulnTimer = Math.max(target.vulnTimer, 4.5);
     this.damageEnemy(target, initialCarrier.damage, initialCarrier);
 
-    const snapLen = this.enemies.length;
-    for (let i = 0; i < snapLen; i++) {
-      const e = this.enemies[i];
-      if (!e || e.alive === false || e.id === primaryId) continue;
-      const eDef = ENEMY_DEFS[e.typeId];
-      const dx = (e.x ?? 0) - fx;
-      const dy = (e.y ?? 0) - fy;
-      const maxR = splashRadius + eDef.radius;
-      if (dx * dx + dy * dy <= maxR * maxR) {
-        e.vulnTimer = Math.max(e.vulnTimer, 3.5);
-        this.damageEnemy(e, initialCarrier.damage * 0.65, initialCarrier);
+    const reach = splashRadius + MAX_ENEMY_RADIUS_PAD;
+    const cMin = Math.max(0, ((fx - reach) | 0) >> SPATIAL_CELL_SHIFT);
+    const cMax = Math.min(SPATIAL_COLS - 1, ((fx + reach) | 0) >> SPATIAL_CELL_SHIFT);
+    const rMin = Math.max(0, ((fy - reach) | 0) >> SPATIAL_CELL_SHIFT);
+    const rMax = Math.min(SPATIAL_ROWS - 1, ((fy + reach) | 0) >> SPATIAL_CELL_SHIFT);
+    const stamp = this.nextQueryStamp();
+    const stampBuf = this.enemyStampBuf;
+    const maxExistingId = this.nextEntityId - 1;
+    const buckets = this.spatialBuckets;
+    for (let r = rMin; r <= rMax; r++) {
+      const rowBase = r * SPATIAL_COLS;
+      for (let c = cMin; c <= cMax; c++) {
+        const bucket = buckets[rowBase + c];
+        const bLen = bucket.length;
+        for (let b = 0; b < bLen; b++) {
+          const eIdx = bucket[b];
+          if (stampBuf[eIdx] === stamp) continue;
+          stampBuf[eIdx] = stamp;
+          const e = this.enemies[eIdx];
+          if (!e || e.alive === false || e.id === primaryId || e.id > maxExistingId) continue;
+          const eDef = ENEMY_DEFS[e.typeId];
+          const dx = (e.x ?? 0) - fx;
+          const dy = (e.y ?? 0) - fy;
+          const maxR = splashRadius + eDef.radius;
+          if (dx * dx + dy * dy <= maxR * maxR) {
+            e.vulnTimer = Math.max(e.vulnTimer, 3.5);
+            this.damageEnemy(e, initialCarrier.damage * 0.65, initialCarrier);
+          }
+        }
       }
     }
 
@@ -3621,7 +3853,7 @@ export class ChickenTdEngine {
 
   private tickDeathrays(dt: number): void {
     let writeD = 0;
-    let didDamage = false;
+    const buckets = this.spatialBuckets;
 
     for (let dIdx = 0; dIdx < this.deathrays.length; dIdx++) {
       const dr = this.deathrays[dIdx];
@@ -3634,16 +3866,11 @@ export class ChickenTdEngine {
         dr.originY = owner.y - 26;
       }
 
-      // Track the single concentrated target while alive (or lock onto next target if slain mid-beam)!
-      let liveTarget: ActiveEnemy | null = null;
-      for (let i = 0; i < this.enemies.length; i++) {
-        const cand = this.enemies[i];
-        if (cand && cand.alive !== false && cand.id === dr.targetEnemyId) {
-          liveTarget = cand;
-          break;
-        }
-      }
-      if (!liveTarget && owner && this.enemies.length > 0) {
+      // Track the single concentrated target in O(1) via enemyById!
+      const candTarget = this.enemyById.get(dr.targetEnemyId);
+      let liveTarget: ActiveEnemy | null =
+        candTarget && candTarget.alive !== false ? candTarget : null;
+      if (!liveTarget && owner && this.liveEnemyCount > 0) {
         const oStats = this.getEffectiveChickenStats(owner);
         liveTarget =
           this.pickTargetForTower(owner, oStats) ?? this.pickAnyMapTargetForTower(owner, oStats);
@@ -3660,7 +3887,7 @@ export class ChickenTdEngine {
       }
 
       dr.tickCooldown -= dt;
-      if (dr.tickCooldown <= 0 && this.enemies.length > 0) {
+      if (dr.tickCooldown <= 0 && this.liveEnemyCount > 0) {
         dr.tickCooldown = 0.16;
         const rayCol = dr.isAether ? '#E879F9' : '#2DD4BF';
         const tickCarrier: ActiveProjectile = {
@@ -3693,20 +3920,38 @@ export class ChickenTdEngine {
         if (liveTarget) {
           liveTarget.vulnTimer = Math.max(liveTarget.vulnTimer, 3.5);
           this.damageEnemy(liveTarget, dr.tickDamage, tickCarrier);
-          didDamage = true;
         }
 
-        const snapLen = this.enemies.length;
-        for (let i = 0; i < snapLen; i++) {
-          const e = this.enemies[i];
-          if (!e || e.alive === false || e.id === dr.targetEnemyId) continue;
-          const eDef = ENEMY_DEFS[e.typeId];
-          const dx = (e.x ?? 0) - dr.focalX;
-          const dy = (e.y ?? 0) - dr.focalY;
-          const maxR = dr.splashRadius + eDef.radius;
-          if (dx * dx + dy * dy <= maxR * maxR) {
-            this.damageEnemy(e, dr.tickDamage * 0.65, tickCarrier);
-            didDamage = true;
+        const reach = dr.splashRadius + MAX_ENEMY_RADIUS_PAD;
+        const cMin = Math.max(0, ((dr.focalX - reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const cMax = Math.min(SPATIAL_COLS - 1, ((dr.focalX + reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMin = Math.max(0, ((dr.focalY - reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMax = Math.min(SPATIAL_ROWS - 1, ((dr.focalY + reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const stamp = this.nextQueryStamp();
+        const stampBuf = this.enemyStampBuf;
+        const maxExistingId = this.nextEntityId - 1;
+
+        for (let r = rMin; r <= rMax; r++) {
+          const rowBase = r * SPATIAL_COLS;
+          for (let c = cMin; c <= cMax; c++) {
+            const bucket = buckets[rowBase + c];
+            const bLen = bucket.length;
+            for (let b = 0; b < bLen; b++) {
+              const eIdx = bucket[b];
+              if (stampBuf[eIdx] === stamp) continue;
+              stampBuf[eIdx] = stamp;
+              const e = this.enemies[eIdx];
+              if (!e || e.alive === false || e.id === dr.targetEnemyId || e.id > maxExistingId) {
+                continue;
+              }
+              const eDef = ENEMY_DEFS[e.typeId];
+              const dx = (e.x ?? 0) - dr.focalX;
+              const dy = (e.y ?? 0) - dr.focalY;
+              const maxR = dr.splashRadius + eDef.radius;
+              if (dx * dx + dy * dy <= maxR * maxR) {
+                this.damageEnemy(e, dr.tickDamage * 0.65, tickCarrier);
+              }
+            }
           }
         }
 
@@ -3717,9 +3962,6 @@ export class ChickenTdEngine {
     }
 
     this.deathrays.length = writeD;
-    if (didDamage) {
-      this.compactAliveEnemies();
-    }
   }
 
   /**
@@ -3924,14 +4166,14 @@ export class ChickenTdEngine {
 
   private tickHazardZones(dt: number): void {
     let writeZ = 0;
-    let didDamage = false;
+    const buckets = this.spatialBuckets;
     for (let zIdx = 0; zIdx < this.hazardZones.length; zIdx++) {
       const z = this.hazardZones[zIdx];
       z.age += dt;
       if (z.age >= z.maxLifetime) continue;
 
       z.tickCooldown -= dt;
-      if (z.tickCooldown <= 0 && this.enemies.length > 0) {
+      if (z.tickCooldown <= 0 && this.liveEnemyCount > 0) {
         const isShrine = z.zoneStyle === 'shrine_domain';
         z.tickCooldown = isShrine ? 0.22 : 0.28;
         const zoneCarrier: ActiveProjectile = {
@@ -3961,49 +4203,66 @@ export class ChickenTdEngine {
           color: z.color,
           gimmick: isShrine ? 'dismantle_cleave' : undefined,
         };
-        const snapLen = this.enemies.length;
         const maxHits = isShrine ? 60 : 28;
         let hits = 0;
-        for (let i = 0; i < snapLen && hits < maxHits; i++) {
-          const e = this.enemies[i];
-          if (!e || e.alive === false) continue;
-          const eDef = ENEMY_DEFS[e.typeId];
-          if (eDef.isCamo && !z.canHitCamo) continue;
-          const dx = e.x! - z.x;
-          const dy = e.y! - z.y;
-          const maxR = z.radius + eDef.radius;
-          if (dx * dx + dy * dy <= maxR * maxR) {
-            // GIMMICK: Singularity Black Hole sucks enemies inward toward the vortex center!
-            if (z.zoneStyle === 'singularity' && e.hp > 0 && e.kbCooldown <= 0) {
-              const fwdX = Math.cos(e.angle ?? 0);
-              const fwdY = Math.sin(e.angle ?? 0);
-              const signedAhead = dx * fwdX + dy * fwdY;
-              const bossKbScale =
-                eDef.isFoxBoss && this.waveNumber > 25
-                  ? Math.max(0.25, 1 - (this.waveNumber - 25) * 0.028)
-                  : 1.0;
-              const pullAmt = (eDef.isFoxBoss ? 14 : 26) * bossKbScale;
-              if (signedAhead > 4) {
-                e.distance = Math.max(0, e.distance - pullAmt);
-                e.kbCooldown = eDef.isFoxBoss ? 0.65 : 0.3;
-                syncEnemyPathPosition(e);
-              } else if (signedAhead < -8) {
-                e.distance += pullAmt * 0.45;
-                syncEnemyPathPosition(e);
+        const reach = z.radius + MAX_ENEMY_RADIUS_PAD;
+        const cMin = Math.max(0, ((z.x - reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const cMax = Math.min(SPATIAL_COLS - 1, ((z.x + reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMin = Math.max(0, ((z.y - reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMax = Math.min(SPATIAL_ROWS - 1, ((z.y + reach) | 0) >> SPATIAL_CELL_SHIFT);
+        const stamp = this.nextQueryStamp();
+        const stampBuf = this.enemyStampBuf;
+        const maxExistingId = this.nextEntityId - 1;
+
+        for (let r = rMin; r <= rMax && hits < maxHits; r++) {
+          const rowBase = r * SPATIAL_COLS;
+          for (let c = cMin; c <= cMax && hits < maxHits; c++) {
+            const bucket = buckets[rowBase + c];
+            const bLen = bucket.length;
+            for (let b = 0; b < bLen && hits < maxHits; b++) {
+              const eIdx = bucket[b];
+              if (stampBuf[eIdx] === stamp) continue;
+              stampBuf[eIdx] = stamp;
+              const e = this.enemies[eIdx];
+              if (!e || e.alive === false || e.id > maxExistingId) continue;
+              const eDef = ENEMY_DEFS[e.typeId];
+              if (eDef.isCamo && !z.canHitCamo) continue;
+              const dx = e.x! - z.x;
+              const dy = e.y! - z.y;
+              const maxR = z.radius + eDef.radius;
+              if (dx * dx + dy * dy <= maxR * maxR) {
+                // GIMMICK: Singularity Black Hole sucks enemies inward toward the vortex center!
+                if (z.zoneStyle === 'singularity' && e.hp > 0 && e.kbCooldown <= 0) {
+                  const oldCell = this.getSpatialCell(e.x!, e.y!);
+                  const fwdX = Math.cos(e.angle ?? 0);
+                  const fwdY = Math.sin(e.angle ?? 0);
+                  const signedAhead = dx * fwdX + dy * fwdY;
+                  const bossKbScale =
+                    eDef.isFoxBoss && this.waveNumber > 25
+                      ? Math.max(0.25, 1 - (this.waveNumber - 25) * 0.028)
+                      : 1.0;
+                  const pullAmt = (eDef.isFoxBoss ? 14 : 26) * bossKbScale;
+                  if (signedAhead > 4) {
+                    e.distance = Math.max(0, e.distance - pullAmt);
+                    e.kbCooldown = eDef.isFoxBoss ? 0.65 : 0.3;
+                    syncEnemyPathPosition(e);
+                    this.moveEnemyInSpatialGrid(e, oldCell);
+                  } else if (signedAhead < -8) {
+                    e.distance += pullAmt * 0.45;
+                    syncEnemyPathPosition(e);
+                    this.moveEnemyInSpatialGrid(e, oldCell);
+                  }
+                }
+                this.damageEnemy(e, z.tickDamage, zoneCarrier);
+                hits++;
               }
             }
-            this.damageEnemy(e, z.tickDamage, zoneCarrier);
-            didDamage = true;
-            hits++;
           }
         }
       }
       this.hazardZones[writeZ++] = z;
     }
     this.hazardZones.length = writeZ;
-    if (didDamage) {
-      this.compactAliveEnemies();
-    }
   }
 
   private pickTargetForTower(
@@ -4016,6 +4275,51 @@ export class ChickenTdEngine {
     const ty = tower.y;
     const baseRange = stats.effectiveRange;
     const mode = tower.targetMode;
+
+    if (this.inProjectilePhase) {
+      const reach = baseRange + 24; // def.radius * 0.5 <= 22
+      const cMin = Math.max(0, ((tx - reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const cMax = Math.min(SPATIAL_COLS - 1, ((tx + reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const rMin = Math.max(0, ((ty - reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const rMax = Math.min(SPATIAL_ROWS - 1, ((ty + reach) | 0) >> SPATIAL_CELL_SHIFT);
+      const stamp = this.nextQueryStamp();
+      const stampBuf = this.enemyStampBuf;
+      const buckets = this.spatialBuckets;
+
+      for (let r = rMin; r <= rMax; r++) {
+        const rowBase = r * SPATIAL_COLS;
+        for (let c = cMin; c <= cMax; c++) {
+          const bucket = buckets[rowBase + c];
+          const bLen = bucket.length;
+          for (let b = 0; b < bLen; b++) {
+            const eIdx = bucket[b];
+            if (stampBuf[eIdx] === stamp) continue;
+            stampBuf[eIdx] = stamp;
+            const e = this.enemies[eIdx];
+            if (!e || e.alive === false) continue;
+            const def = ENEMY_DEFS[e.typeId];
+            if (def.isCamo && !stats.effectiveCamo) continue;
+            const dx = e.x! - tx;
+            const dy = e.y! - ty;
+            const maxRange = baseRange + def.radius * 0.5;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > maxRange * maxRange) continue;
+
+            let score = 0;
+            if (mode === 'first') score = e.distance;
+            else if (mode === 'last') score = -e.distance;
+            else if (mode === 'close') score = -distSq;
+            else score = def.maxHp * 1000 + e.distance;
+
+            if (score > bestScore) {
+              bestScore = score;
+              best = e;
+            }
+          }
+        }
+      }
+      return best;
+    }
 
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i];
@@ -4046,79 +4350,81 @@ export class ChickenTdEngine {
     return best;
   }
 
-    private applySplashHit(proj: ActiveProjectile, cx: number, cy: number): void {
-    const ringCol =
-      proj.gimmick === 'black_flash_punch'
-        ? '#E11D48'
-        : proj.style === 'limitless_punch' || proj.style === 'snow' || proj.style === 'viking_axe'
-        ? '#38BDF8'
-        : proj.style === 'acid' ||
-          proj.style === 'matrix_beam' ||
-          proj.style === 'soul_wisp' ||
-          proj.style === 'miasma_vial' ||
-          proj.style === 'cactus_needle'
-        ? '#34D399'
-        : proj.style === 'honey' || proj.style === 'pebble_shot'
-        ? '#FBBF24'
-        : proj.style === 'plasma' ||
-          proj.style === 'tesla_arc' ||
-          proj.style === 'surge_pillar' ||
-          proj.style === 'wyrm_orb' ||
-          proj.style === 'overclock_bolt' ||
-          proj.style === 'abyss_whirl' ||
-          proj.style === 'atomic_breath'
-        ? '#22D3EE'
-        : proj.style === 'idol_note'
-        ? '#F472B6'
-        : proj.style === 'espresso_splash' ||
-          proj.style === 'beacon_flare' ||
-          proj.style === 'broth_splash' ||
-          proj.style === 'revolver_slug' ||
-          proj.style === 'kanabo_crush'
-        ? '#F59E0B'
-        : proj.style === 'chrono_orb' || proj.style === 'phantasmal_deathray'
-        ? '#2DD4BF'
-        : proj.style === 'infinity_blade'
-        ? proj.color
-        : proj.style === 'dismantle_slash' || proj.style === 'malevolent_shrine'
-        ? '#E11D48'
-        : proj.style === 'ion_lance' ||
-          proj.style === 'antimatter' ||
-          proj.style === 'iron_fist' ||
-          proj.style === 'moon_slash' ||
-          proj.style === 'shadow_talon'
-        ? '#FB7185'
-        : proj.style === 'hollow_purple' ||
-          proj.style === 'stand_fist' ||
-          proj.style === 'lightning' ||
-          proj.style === 'black_hole' ||
-          proj.style === 'star_comet' ||
-          proj.style === 'rift_slash'
-        ? '#C084FC'
-        : proj.style === 'genesis_beam' ||
-          proj.style === 'valkyrie_spear' ||
-          proj.style === 'judgment_ray' ||
-          proj.style === 'nature_prism' ||
-          proj.style === 'god_wrath' ||
-          proj.style === 'holy_hammer' ||
-          proj.style === 'ankh_beam' ||
-          proj.style === 'seraph_lance' ||
-          proj.style === 'corona_flare'
-        ? '#FEF08A'
-        : proj.burnDps > 0
-        ? '#F97316'
-        : '#FDE047';
-    this.spawnRing(cx, cy, proj.splashRadius, ringCol);
-    this.spawnPixelBurst(cx, cy, 4, ringCol);
+  private static readonly SPLASH_RING_COLORS: Record<string, string> = {
+    limitless_punch: '#38BDF8',
+    snow: '#38BDF8',
+    viking_axe: '#38BDF8',
+    acid: '#34D399',
+    matrix_beam: '#34D399',
+    soul_wisp: '#34D399',
+    miasma_vial: '#34D399',
+    cactus_needle: '#34D399',
+    honey: '#FBBF24',
+    pebble_shot: '#FBBF24',
+    plasma: '#22D3EE',
+    tesla_arc: '#22D3EE',
+    surge_pillar: '#22D3EE',
+    wyrm_orb: '#22D3EE',
+    overclock_bolt: '#22D3EE',
+    abyss_whirl: '#22D3EE',
+    atomic_breath: '#22D3EE',
+    idol_note: '#F472B6',
+    espresso_splash: '#F59E0B',
+    beacon_flare: '#F59E0B',
+    broth_splash: '#F59E0B',
+    revolver_slug: '#F59E0B',
+    kanabo_crush: '#F59E0B',
+    chrono_orb: '#2DD4BF',
+    phantasmal_deathray: '#2DD4BF',
+    dismantle_slash: '#E11D48',
+    malevolent_shrine: '#E11D48',
+    ion_lance: '#FB7185',
+    antimatter: '#FB7185',
+    iron_fist: '#FB7185',
+    moon_slash: '#FB7185',
+    shadow_talon: '#FB7185',
+    hollow_purple: '#C084FC',
+    stand_fist: '#C084FC',
+    lightning: '#C084FC',
+    black_hole: '#C084FC',
+    star_comet: '#C084FC',
+    rift_slash: '#C084FC',
+    genesis_beam: '#FEF08A',
+    valkyrie_spear: '#FEF08A',
+    judgment_ray: '#FEF08A',
+    nature_prism: '#FEF08A',
+    god_wrath: '#FEF08A',
+    holy_hammer: '#FEF08A',
+    ankh_beam: '#FEF08A',
+    seraph_lance: '#FEF08A',
+    corona_flare: '#FEF08A',
+  };
+
+  private applySplashHit(proj: ActiveProjectile, cx: number, cy: number): void {
+    if (
+      this.rings.length < MAX_ACTIVE_RINGS ||
+      this.particles.length < MAX_ACTIVE_PARTICLES
+    ) {
+      const ringCol =
+        proj.gimmick === 'black_flash_punch'
+          ? '#E11D48'
+          : proj.style === 'infinity_blade'
+          ? proj.color
+          : ChickenTdEngine.SPLASH_RING_COLORS[proj.style] ??
+            (proj.burnDps > 0 ? '#F97316' : '#FDE047');
+      this.spawnRing(cx, cy, proj.splashRadius, ringCol);
+      this.spawnPixelBurst(cx, cy, 4, ringCol);
+    }
 
     if (this.inProjectilePhase) {
-      // Fast O(local cells) splash lookup via 16x11 spatial grid!
-      const reach = proj.splashRadius + 46;
+      // Fast O(local cells) splash lookup via 16x11 spatial grid + flat Int32Array stamp!
+      const reach = proj.splashRadius + MAX_ENEMY_RADIUS_PAD;
       const cMin = Math.max(0, ((cx - reach) | 0) >> SPATIAL_CELL_SHIFT);
       const cMax = Math.min(SPATIAL_COLS - 1, ((cx + reach) | 0) >> SPATIAL_CELL_SHIFT);
       const rMin = Math.max(0, ((cy - reach) | 0) >> SPATIAL_CELL_SHIFT);
       const rMax = Math.min(SPATIAL_ROWS - 1, ((cy + reach) | 0) >> SPATIAL_CELL_SHIFT);
-      const stamp = ++this.queryStampCounter;
+      const stamp = this.nextQueryStamp();
+      const stampBuf = this.enemyStampBuf;
       const maxExistingId = this.nextEntityId - 1;
       const buckets = this.spatialBuckets;
 
@@ -4128,10 +4434,11 @@ export class ChickenTdEngine {
           const bucket = buckets[rowBase + c];
           const bLen = bucket.length;
           for (let b = 0; b < bLen; b++) {
-            const e = this.enemies[bucket[b]];
+            const eIdx = bucket[b];
+            if (stampBuf[eIdx] === stamp) continue;
+            stampBuf[eIdx] = stamp;
+            const e = this.enemies[eIdx];
             if (!e || e.alive === false || e.id > maxExistingId) continue;
-            if (this.enemyStampById.get(e.id) === stamp) continue;
-            this.enemyStampById.set(e.id, stamp);
 
             const def = ENEMY_DEFS[e.typeId];
             if (def.isCamo && !proj.canHitCamo) continue;
@@ -4258,6 +4565,7 @@ export class ChickenTdEngine {
           this.spawnRing(e.x!, e.y!, 42, '#7DD3FC');
         }
       } else if (proj.gimmick === 'time_rewind' && e.kbCooldown <= 0) {
+        const oldCell = this.inProjectilePhase ? this.getSpatialCell(e.x!, e.y!) : -1;
         const bossKbScale =
           def.isFoxBoss && this.waveNumber > 25
             ? Math.max(0.25, 1 - (this.waveNumber - 25) * 0.028)
@@ -4266,6 +4574,7 @@ export class ChickenTdEngine {
         e.distance = Math.max(0, e.distance - rewind);
         e.kbCooldown = def.isFoxBoss ? 0.85 : 0.45;
         syncEnemyPathPosition(e);
+        this.moveEnemyInSpatialGrid(e, oldCell);
         this.spawnRing(e.x!, e.y!, 30, '#2DD4BF');
       } else if (proj.gimmick === 'plague_spore') {
         e.plagueTimer = 4.5;
@@ -4316,6 +4625,7 @@ export class ChickenTdEngine {
   private defeatEnemy(popped: ActiveEnemy): void {
     if (popped.alive === false) return;
     popped.alive = false;
+    this.liveEnemyCount = Math.max(0, this.liveEnemyCount - 1);
 
     const def = ENEMY_DEFS[popped.typeId];
     if (popped.x === undefined || popped.y === undefined) {
@@ -4326,28 +4636,6 @@ export class ChickenTdEngine {
 
     this.totalBugsPopped++;
     this.audio.playBugPop(def.isFoxBoss);
-
-    // Auto-award & save +1 Gem Egg immediately every 1,000 enemies popped (NEVER in Sandbox Mode)!
-    if (!this.isSandboxMode()) {
-      const currentPool =
-        PROGRESSION.getBugKillRemainder() + (this.totalBugsPopped - this.bugsBankedThisRun);
-      if (currentPool >= BUGS_PER_EGG) {
-        const bankRes = this.bankPendingRunBugs();
-        if (bankRes.eggsEarned > 0) {
-          const nestPt = getPointAlongPath(getTotalPathLength());
-          this.spawnMapPopup(
-            `+${bankRes.eggsEarned} GEM EGG${bankRes.eggsEarned > 1 ? 'S' : ''}!`,
-            nestPt.x,
-            Math.max(28, nestPt.y - 36),
-            '#F472B6',
-            1.15,
-            1.5
-          );
-          this.spawnRing(nestPt.x, nestPt.y, 52, '#F472B6');
-          this.audio.playUpgrade();
-        }
-      }
-    }
 
     if (def.isFoxBoss) {
       const popCol =
@@ -4368,27 +4656,71 @@ export class ChickenTdEngine {
       const pOwner = popped.plagueOwnerId ?? -1;
       this.spawnRing(px, py, 68, '#4ADE80');
       this.spawnPixelBurst(px, py, 6, '#84CC16');
-      const snapLen = this.enemies.length;
       let spreadHits = 0;
-      for (let i = 0; i < snapLen && spreadHits < 12; i++) {
-        const other = this.enemies[i];
-        if (!other || other.alive === false) continue;
-        const dx = (other.x ?? 0) - px;
-        const dy = (other.y ?? 0) - py;
-        if (dx * dx + dy * dy <= 76 * 76) {
-          other.vulnTimer = Math.max(other.vulnTimer, 3.0);
-          other.burnDps = Math.max(other.burnDps, pDmg * 0.35);
-          other.burnTimer = Math.max(other.burnTimer, 2.5);
-          const dealt = Math.min(Math.max(0, other.hp), pDmg);
-          if (pOwner > 0) {
-            const tw = this.towerById.get(pOwner);
-            if (tw) tw.totalPopDamage += dealt;
+
+      if (this.inProjectilePhase) {
+        const cMin = Math.max(0, ((px - 80) | 0) >> SPATIAL_CELL_SHIFT);
+        const cMax = Math.min(SPATIAL_COLS - 1, ((px + 80) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMin = Math.max(0, ((py - 80) | 0) >> SPATIAL_CELL_SHIFT);
+        const rMax = Math.min(SPATIAL_ROWS - 1, ((py + 80) | 0) >> SPATIAL_CELL_SHIFT);
+        const stamp = this.nextQueryStamp();
+        const stampBuf = this.enemyStampBuf;
+        const maxExistingId = this.nextEntityId - 1;
+        const buckets = this.spatialBuckets;
+        for (let r = rMin; r <= rMax && spreadHits < 12; r++) {
+          const rowBase = r * SPATIAL_COLS;
+          for (let c = cMin; c <= cMax && spreadHits < 12; c++) {
+            const bucket = buckets[rowBase + c];
+            const bLen = bucket.length;
+            for (let b = 0; b < bLen && spreadHits < 12; b++) {
+              const eIdx = bucket[b];
+              if (stampBuf[eIdx] === stamp) continue;
+              stampBuf[eIdx] = stamp;
+              const other = this.enemies[eIdx];
+              if (!other || other.alive === false || other.id > maxExistingId) continue;
+              const dx = (other.x ?? 0) - px;
+              const dy = (other.y ?? 0) - py;
+              if (dx * dx + dy * dy <= 76 * 76) {
+                other.vulnTimer = Math.max(other.vulnTimer, 3.0);
+                other.burnDps = Math.max(other.burnDps, pDmg * 0.35);
+                other.burnTimer = Math.max(other.burnTimer, 2.5);
+                const dealt = Math.min(Math.max(0, other.hp), pDmg);
+                if (pOwner > 0) {
+                  const tw = this.towerById.get(pOwner);
+                  if (tw) tw.totalPopDamage += dealt;
+                }
+                other.hp -= pDmg;
+                spreadHits++;
+                if (other.hp <= 0) {
+                  other.plagueTimer = 0;
+                  this.defeatEnemy(other);
+                }
+              }
+            }
           }
-          other.hp -= pDmg;
-          spreadHits++;
-          if (other.hp <= 0) {
-            other.plagueTimer = 0;
-            this.defeatEnemy(other);
+        }
+      } else {
+        const snapLen = this.enemies.length;
+        for (let i = 0; i < snapLen && spreadHits < 12; i++) {
+          const other = this.enemies[i];
+          if (!other || other.alive === false) continue;
+          const dx = (other.x ?? 0) - px;
+          const dy = (other.y ?? 0) - py;
+          if (dx * dx + dy * dy <= 76 * 76) {
+            other.vulnTimer = Math.max(other.vulnTimer, 3.0);
+            other.burnDps = Math.max(other.burnDps, pDmg * 0.35);
+            other.burnTimer = Math.max(other.burnTimer, 2.5);
+            const dealt = Math.min(Math.max(0, other.hp), pDmg);
+            if (pOwner > 0) {
+              const tw = this.towerById.get(pOwner);
+              if (tw) tw.totalPopDamage += dealt;
+            }
+            other.hp -= pDmg;
+            spreadHits++;
+            if (other.hp <= 0) {
+              other.plagueTimer = 0;
+              this.defeatEnemy(other);
+            }
           }
         }
       }
@@ -4436,11 +4768,39 @@ export class ChickenTdEngine {
 
     let childIdx = 0;
     for (const childGroup of def.childrenOnPop) {
+      const childDef = ENEMY_DEFS[childGroup.type];
+      const activeCap = childDef.isFoxBoss ? MAX_ACTIVE_FOX_CAP : MAX_ACTIVE_REGULAR_BUGS;
       for (let c = 0; c < childGroup.count; c++) {
-        if (this.isSandboxMode() && this.enemies.length >= 900) break;
+        if (this.liveEnemyCount >= activeCap) {
+          // Road is already saturated: compress excess split-chaff & credit full recursive pop count!
+          this.totalBugsPopped += ENEMY_DESCENDANT_POPS[childGroup.type];
+          continue;
+        }
         const offsetDist = popped.distance - childIdx * 9;
         this.spawnEnemy(childGroup.type, offsetDist);
         childIdx++;
+      }
+    }
+
+    // Auto-award & save +1 Gem Egg immediately every 1,000 enemies popped (NEVER in Sandbox Mode)!
+    if (!this.isSandboxMode()) {
+      const currentPool =
+        PROGRESSION.getBugKillRemainder() + (this.totalBugsPopped - this.bugsBankedThisRun);
+      if (currentPool >= BUGS_PER_EGG) {
+        const bankRes = this.bankPendingRunBugs();
+        if (bankRes.eggsEarned > 0) {
+          const nestPt = getPointAlongPath(getTotalPathLength());
+          this.spawnMapPopup(
+            `+${bankRes.eggsEarned} GEM EGG${bankRes.eggsEarned > 1 ? 'S' : ''}!`,
+            nestPt.x,
+            Math.max(28, nestPt.y - 36),
+            '#F472B6',
+            1.15,
+            1.5
+          );
+          this.spawnRing(nestPt.x, nestPt.y, 52, '#F472B6');
+          this.audio.playUpgrade();
+        }
       }
     }
   }

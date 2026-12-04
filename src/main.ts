@@ -1197,15 +1197,53 @@ function setPlacementType(typeId: ChickenTypeId | null): void {
 const cornIconUrl = PIXEL_ATLAS.getIconUrl('corn');
 const lockIconUrl = PIXEL_ATLAS.getIconUrl('lock');
 
-// Cached live shop button arrays to avoid 60 FPS querySelectorAll scans!
+// Cached live shop button arrays & structural signatures to avoid DOM rebuilds / 60 FPS scans!
 let cachedTroopBtns: HTMLButtonElement[] = [];
 let cachedCornUpgBtns: HTMLButtonElement[] = [];
+let lastTroopGridSig = '';
 let lastAffordCorn = -1;
+let lastHudCornRendered = -2;
 let lastAffordTowerId: number | null = null;
+
+interface CachedUpgradeRow {
+  titleEl: HTMLElement;
+  effectEl: HTMLElement;
+  btnEl: HTMLButtonElement;
+  lastLvl: number;
+  lastCost: number;
+}
+let cachedClickerRows: CachedUpgradeRow[] = [];
+let cachedTdRows: CachedUpgradeRow[] = [];
 
 function renderTroopCards(): void {
   const visibleIds = PROGRESSION.getVisibleChickenIds();
   setText(lblTabTroops, `TROOPS ${PROGRESSION.getUnlockedCount()}/${visibleIds.length}`);
+
+  // Build structural signature so we ONLY rebuild troopGrid DOM when unlocks/mutations/difficulty change!
+  let sig = `${engine.difficultyId}|`;
+  for (let i = 0; i < visibleIds.length; i++) {
+    const id = visibleIds[i];
+    const unl = engine.isChickenUnlocked(id);
+    if (!unl && (id === 'complete_cluck' || id === 'synth_chicken')) continue;
+    sig += `${id}:${unl ? 1 : 0}:${PROGRESSION.getMutation(id) ?? ''}:${PROGRESSION.getPlusLevel(id)};`;
+  }
+
+  if (sig === lastTroopGridSig && cachedTroopBtns.length > 0) {
+    const cornNow = engine.corn;
+    const selType = ghost.typeId;
+    for (let i = 0; i < cachedTroopBtns.length; i++) {
+      const btn = cachedTroopBtns[i];
+      if (btn.dataset.unlocked !== '1') continue;
+      const tid = btn.dataset.troopId as ChickenTypeId | undefined;
+      const cost = Number(btn.dataset.cost ?? '0');
+      btn.classList.toggle('selected', tid === selType);
+      btn.classList.toggle('unaffordable', cornNow < cost);
+    }
+    lastAffordCorn = cornNow;
+    return;
+  }
+
+  lastTroopGridSig = sig;
   troopGrid.innerHTML = '';
   cachedTroopBtns = [];
   lastAffordCorn = -1;
@@ -1224,6 +1262,7 @@ function renderTroopCards(): void {
 
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.dataset.troopId = id;
     btn.dataset.cost = String(cost);
     btn.dataset.unlocked = unlocked ? '1' : '0';
 
@@ -1284,90 +1323,116 @@ function renderTroopCards(): void {
 }
 
 function renderUpgradeLists(): void {
-  cachedCornUpgBtns = [];
   lastAffordCorn = -1;
 
-  clickerUpgList.innerHTML = '';
-  const clickerFrag = document.createDocumentFragment();
-  for (const def of CLICKER_UPGRADES) {
+  // Build DOM rows ONCE on first render; update text/costs in-place on subsequent calls!
+  if (cachedClickerRows.length !== CLICKER_UPGRADES.length || cachedTdRows.length !== TD_UPGRADES.length) {
+    cachedCornUpgBtns = [];
+    cachedClickerRows = [];
+    cachedTdRows = [];
+
+    clickerUpgList.innerHTML = '';
+    const clickerFrag = document.createDocumentFragment();
+    for (const def of CLICKER_UPGRADES) {
+      const iconUrl = PIXEL_ATLAS.getIconUrl(def.iconId);
+      const row = document.createElement('div');
+      row.className = 'upg-row';
+      row.innerHTML = `
+        <div class="upg-icon-box">
+          <img class="px-icon px-icon-md" src="${iconUrl}" alt="" />
+        </div>
+        <div class="upg-info">
+          <div class="upg-title"></div>
+          <div class="upg-effect"></div>
+          <div class="upg-desc">${def.description}</div>
+        </div>
+        <button type="button" class="upg-buy-btn"></button>
+      `;
+      const titleEl = row.querySelector<HTMLElement>('.upg-title')!;
+      const effectEl = row.querySelector<HTMLElement>('.upg-effect')!;
+      const btn = row.querySelector('button')!;
+      btn.addEventListener('click', () => {
+        engine.buyClickerUpgrade(def.id);
+      });
+      cachedCornUpgBtns.push(btn);
+      cachedClickerRows.push({ titleEl, effectEl, btnEl: btn, lastLvl: -1, lastCost: -1 });
+      clickerFrag.appendChild(row);
+    }
+    clickerUpgList.appendChild(clickerFrag);
+
+    tdUpgList.innerHTML = '';
+    const tdFrag = document.createDocumentFragment();
+    for (const def of TD_UPGRADES) {
+      const iconUrl = PIXEL_ATLAS.getIconUrl(def.iconId);
+      const row = document.createElement('div');
+      row.className = 'upg-row';
+      row.innerHTML = `
+        <div class="upg-icon-box">
+          <img class="px-icon px-icon-md" src="${iconUrl}" alt="" />
+        </div>
+        <div class="upg-info">
+          <div class="upg-title"></div>
+          <div class="upg-effect"></div>
+          <div class="upg-desc">${def.description}</div>
+        </div>
+        <button type="button" class="upg-buy-btn"></button>
+      `;
+      const titleEl = row.querySelector<HTMLElement>('.upg-title')!;
+      const effectEl = row.querySelector<HTMLElement>('.upg-effect')!;
+      const btn = row.querySelector('button')!;
+      btn.addEventListener('click', () => {
+        engine.buyTdUpgrade(def.id);
+      });
+      cachedCornUpgBtns.push(btn);
+      cachedTdRows.push({ titleEl, effectEl, btnEl: btn, lastLvl: -1, lastCost: -1 });
+      tdFrag.appendChild(row);
+    }
+    tdUpgList.appendChild(tdFrag);
+  }
+
+  for (let i = 0; i < CLICKER_UPGRADES.length; i++) {
+    const def = CLICKER_UPGRADES[i];
+    const cache = cachedClickerRows[i];
     const lvl = engine.clickerLevels[def.id];
     const maxed = lvl >= def.maxLevel;
     const cost = maxed ? 0 : engine.getScaledUpgradeCost(def, lvl);
-    const canBuy = !maxed && engine.corn >= cost;
-    const iconUrl = PIXEL_ATLAS.getIconUrl(def.iconId);
-
-    const row = document.createElement('div');
-    row.className = 'upg-row';
-    row.innerHTML = `
-      <div class="upg-icon-box">
-        <img class="px-icon px-icon-md" src="${iconUrl}" alt="" />
-      </div>
-      <div class="upg-info">
-        <div class="upg-title">${def.name} (LV ${lvl}/${def.maxLevel})</div>
-        <div class="upg-effect">${def.getEffectLabel(lvl)}${
-      maxed ? ' [MAX]' : ` -> ${def.getEffectLabel(lvl + 1)}`
-    }</div>
-        <div class="upg-desc">${def.description}</div>
-      </div>
-      <button type="button" class="upg-buy-btn" data-cost="${cost}" data-maxed="${
-      maxed ? '1' : '0'
-    }" ${canBuy ? '' : 'disabled'}>
-        ${
-          maxed
-            ? 'MAX'
-            : `<img class="px-icon px-icon-sm" src="${cornIconUrl}" alt="" />${formatCompactCost(cost)}`
-        }
-      </button>
-    `;
-    const btn = row.querySelector('button')!;
-    btn.addEventListener('click', () => {
-      engine.buyClickerUpgrade(def.id);
-    });
-    cachedCornUpgBtns.push(btn);
-    clickerFrag.appendChild(row);
+    if (lvl !== cache.lastLvl || cost !== cache.lastCost) {
+      cache.lastLvl = lvl;
+      cache.lastCost = cost;
+      cache.titleEl.textContent = `${def.name} (LV ${lvl}/${def.maxLevel})`;
+      cache.effectEl.textContent = `${def.getEffectLabel(lvl)}${
+        maxed ? ' [MAX]' : ` -> ${def.getEffectLabel(lvl + 1)}`
+      }`;
+      cache.btnEl.dataset.cost = String(cost);
+      cache.btnEl.dataset.maxed = maxed ? '1' : '0';
+      cache.btnEl.innerHTML = maxed
+        ? 'MAX'
+        : `<img class="px-icon px-icon-sm" src="${cornIconUrl}" alt="" />${formatCompactCost(cost)}`;
+    }
+    cache.btnEl.disabled = maxed || engine.corn < cost;
   }
-  clickerUpgList.appendChild(clickerFrag);
 
-  tdUpgList.innerHTML = '';
-  const tdFrag = document.createDocumentFragment();
-  for (const def of TD_UPGRADES) {
+  for (let i = 0; i < TD_UPGRADES.length; i++) {
+    const def = TD_UPGRADES[i];
+    const cache = cachedTdRows[i];
     const lvl = engine.tdLevels[def.id];
     const maxed = lvl >= def.maxLevel;
     const cost = maxed ? 0 : engine.getScaledUpgradeCost(def, lvl);
-    const canBuy = !maxed && engine.corn >= cost;
-    const iconUrl = PIXEL_ATLAS.getIconUrl(def.iconId);
-
-    const row = document.createElement('div');
-    row.className = 'upg-row';
-    row.innerHTML = `
-      <div class="upg-icon-box">
-        <img class="px-icon px-icon-md" src="${iconUrl}" alt="" />
-      </div>
-      <div class="upg-info">
-        <div class="upg-title">${def.name} (LV ${lvl}/${def.maxLevel})</div>
-        <div class="upg-effect">${def.getEffectLabel(lvl)}${
-      maxed ? ' [MAX]' : ` -> ${def.getEffectLabel(lvl + 1)}`
-    }</div>
-        <div class="upg-desc">${def.description}</div>
-      </div>
-      <button type="button" class="upg-buy-btn" data-cost="${cost}" data-maxed="${
-      maxed ? '1' : '0'
-    }" ${canBuy ? '' : 'disabled'}>
-        ${
-          maxed
-            ? 'MAX'
-            : `<img class="px-icon px-icon-sm" src="${cornIconUrl}" alt="" />${formatCompactCost(cost)}`
-        }
-      </button>
-    `;
-    const btn = row.querySelector('button')!;
-    btn.addEventListener('click', () => {
-      engine.buyTdUpgrade(def.id);
-    });
-    cachedCornUpgBtns.push(btn);
-    tdFrag.appendChild(row);
+    if (lvl !== cache.lastLvl || cost !== cache.lastCost) {
+      cache.lastLvl = lvl;
+      cache.lastCost = cost;
+      cache.titleEl.textContent = `${def.name} (LV ${lvl}/${def.maxLevel})`;
+      cache.effectEl.textContent = `${def.getEffectLabel(lvl)}${
+        maxed ? ' [MAX]' : ` -> ${def.getEffectLabel(lvl + 1)}`
+      }`;
+      cache.btnEl.dataset.cost = String(cost);
+      cache.btnEl.dataset.maxed = maxed ? '1' : '0';
+      cache.btnEl.innerHTML = maxed
+        ? 'MAX'
+        : `<img class="px-icon px-icon-sm" src="${cornIconUrl}" alt="" />${formatCompactCost(cost)}`;
+    }
+    cache.btnEl.disabled = maxed || engine.corn < cost;
   }
-  tdUpgList.appendChild(tdFrag);
 }
 
 function formatInspectorStats(towerId: number): string {
@@ -1613,9 +1678,15 @@ function renderSandboxSummoner(): void {
   }
 }
 
+let lastBattleEggsKey = '';
+
 function updateHudBattleEggsLive(): void {
   const saved = PROGRESSION.getEggs();
-  if (engine.isSandboxMode()) {
+  const isSbx = engine.isSandboxMode();
+  if (isSbx) {
+    const key = `sbx|${saved}`;
+    if (key === lastBattleEggsKey) return;
+    lastBattleEggsKey = key;
     setText(lblHudBattleEggs, 'EGGS');
     setText(hudBattleEggs, `${saved.toLocaleString()} (OFF)`);
     hudSavedEggPill.title = 'Sandbox: 0 Gem Eggs.';
@@ -1623,12 +1694,14 @@ function updateHudBattleEggsLive(): void {
   }
   const unbanked = Math.max(0, engine.totalBugsPopped - engine.bugsBankedThisRun);
   const liveRemainder = (PROGRESSION.getBugKillRemainder() + unbanked) % BUGS_PER_EGG;
+  const earnedRun = engine.status !== 'gameover' ? engine.eggsEarnedThisRun : 0;
+  const key = `${saved}|${liveRemainder}|${earnedRun}`;
+  if (key === lastBattleEggsKey) return;
+  lastBattleEggsKey = key;
   setText(lblHudBattleEggs, `EGGS (${liveRemainder}/1K)`);
   setText(
     hudBattleEggs,
-    engine.eggsEarnedThisRun > 0 && engine.status !== 'gameover'
-      ? `${saved.toLocaleString()} (+${engine.eggsEarnedThisRun.toLocaleString()})`
-      : saved.toLocaleString()
+    earnedRun > 0 ? `${saved.toLocaleString()} (+${earnedRun.toLocaleString()})` : saved.toLocaleString()
   );
   hudSavedEggPill.title = `${liveRemainder.toLocaleString()} / 1,000 kills`;
 }
@@ -1743,10 +1816,17 @@ function refreshFullUi(): void {
 
 engine.onUiChange = refreshFullUi;
 engine.onCornChange = syncLiveShopAffordability;
+engine.onHudStatsChange = () => {
+  setText(hudEggs, engine.isSandboxMode() ? 'INF' : `${engine.eggs} / ${engine.maxEggs}`);
+};
 
 function syncLiveShopAffordability(): void {
   const cornNow = engine.corn;
-  setText(hudCorn, engine.isSandboxMode() ? 'INF' : cornNow.toLocaleString());
+  const hudVal = engine.isSandboxMode() ? -1 : cornNow;
+  if (hudVal !== lastHudCornRendered) {
+    lastHudCornRendered = hudVal;
+    setText(hudCorn, hudVal === -1 ? 'INF' : cornNow.toLocaleString());
+  }
 
   if (cornNow !== lastAffordCorn) {
     lastAffordCorn = cornNow;
@@ -1765,12 +1845,17 @@ function syncLiveShopAffordability(): void {
         btn.disabled = cornNow < cost;
       }
     }
-  }
-
-  if (selectedTowerId !== null && (cornNow !== lastAffordCorn || selectedTowerId !== lastAffordTowerId)) {
+    if (selectedTowerId !== null) {
+      lastAffordTowerId = selectedTowerId;
+      const tower = engine.getTowerById(selectedTowerId);
+      if (tower && tower.tier < MAX_CHICKEN_TIER_INDEX) {
+        const nextTierIdx = (tower.tier + 1) as ChickenUpgradeTierIndex;
+        const upgCost = engine.getTowerUpgradeCost(tower.typeId, nextTierIdx);
+        btnInspUpgrade.disabled = cornNow < upgCost;
+      }
+    }
+  } else if (selectedTowerId !== null && selectedTowerId !== lastAffordTowerId) {
     lastAffordTowerId = selectedTowerId;
-  }
-  if (selectedTowerId !== null) {
     const tower = engine.getTowerById(selectedTowerId);
     if (tower && tower.tier < MAX_CHICKEN_TIER_INDEX) {
       const nextTierIdx = (tower.tier + 1) as ChickenUpgradeTierIndex;
@@ -1787,12 +1872,21 @@ let lastMeterCpsWidth = '';
 let lastMeterFrenzyWidth = '';
 let lastCannonBarWidth = '';
 let lastCannonBarBg = '';
+let lastLivePopsRendered = -1;
+let lastCpsCappedState: boolean | null = null;
+let lastCannonReadyClass: boolean | null = null;
+let lastCannonBuffClass: boolean | null = null;
+let lastWaveBtnRem = -1;
+let lastWaveBtnNum = -1;
 
 function updateLiveClickerMeters(): void {
   const cps = engine.getCurrentCps();
   const isAtCap = cps >= MAX_CPS_CAP || engine.capHitFlash > 0.15;
   setText(cpsBadge, isAtCap ? `MAX ${MAX_CPS_CAP} CPS` : `${cps} / ${MAX_CPS_CAP} CPS`);
-  cpsBadge.classList.toggle('capped', isAtCap);
+  if (isAtCap !== lastCpsCappedState) {
+    lastCpsCappedState = isAtCap;
+    cpsBadge.classList.toggle('capped', isAtCap);
+  }
 
   setText(meterCpsText, `${cps} / ${MAX_CPS_CAP}`);
   const cpsW = `${Math.min(100, Math.round((cps / MAX_CPS_CAP) * 100))}%`;
@@ -1846,8 +1940,15 @@ function updateLiveClickerMeters(): void {
     lastCannonBarBg = nextBarBg;
     cannonBarFill.style.background = nextBarBg;
   }
-  btnCluckCannon.classList.toggle('ready', cannonReady);
-  btnCluckCannon.classList.toggle('buff-active', !cannonReady && buffActive);
+  if (cannonReady !== lastCannonReadyClass) {
+    lastCannonReadyClass = cannonReady;
+    btnCluckCannon.classList.toggle('ready', cannonReady);
+  }
+  const nextBuffClass = !cannonReady && buffActive;
+  if (nextBuffClass !== lastCannonBuffClass) {
+    lastCannonBuffClass = nextBuffClass;
+    btnCluckCannon.classList.toggle('buff-active', nextBuffClass);
+  }
 
   if (cannonReady) {
     setText(lblCannonState, `FIRE! [TAB]`);
@@ -1863,7 +1964,10 @@ function updateLiveClickerMeters(): void {
     setText(lblCannonState, `${eqCannon.shortLabel} ${cannonPct}%`);
   }
 
-  setText(hudPops, engine.totalBugsPopped.toLocaleString());
+  if (engine.totalBugsPopped !== lastLivePopsRendered) {
+    lastLivePopsRendered = engine.totalBugsPopped;
+    setText(hudPops, engine.totalBugsPopped.toLocaleString());
+  }
   updateHudBattleEggsLive();
   if (engine.isSandboxMode() && activeShopTab === 'summon') {
     const activeCount = engine.enemies.length;
@@ -1876,7 +1980,11 @@ function updateLiveClickerMeters(): void {
   if (engine.waveActive) {
     syncLiveShopAffordability();
     const rem = engine.getPendingWaveEnemyTotal();
-    setText(btnStartWave, `WAVE ${engine.waveNumber} (${rem} LEFT)`);
+    if (rem !== lastWaveBtnRem || engine.waveNumber !== lastWaveBtnNum) {
+      lastWaveBtnRem = rem;
+      lastWaveBtnNum = engine.waveNumber;
+      setText(btnStartWave, `WAVE ${engine.waveNumber} (${rem} LEFT)`);
+    }
     if (selectedTowerId !== null) {
       const now = performance.now();
       if (now - lastInspLiveSyncMs >= 160) {
@@ -1884,6 +1992,8 @@ function updateLiveClickerMeters(): void {
         setText(inspStats, formatInspectorStats(selectedTowerId));
       }
     }
+  } else {
+    lastWaveBtnRem = -1;
   }
 }
 
@@ -1898,11 +2008,11 @@ function triggerPixelHenPeckFrame(): void {
   }, 95);
 }
 
-function spawnClickFloat(text: string, color: string, clientX?: number, clientY?: number): void {
-  while (clickFloatLayer.childElementCount >= 10) {
-    clickFloatLayer.firstElementChild?.remove();
-  }
+const clickFloatPool: HTMLSpanElement[] = [];
+let clickFloatPoolCursor = 0;
+const MAX_CLICK_FLOATS = 10;
 
+function spawnClickFloat(text: string, color: string, clientX?: number, clientY?: number): void {
   let relX: number;
   let relY: number;
   if (clientX !== undefined && clientY !== undefined && clientX > 0 && clientY > 0) {
@@ -1916,14 +2026,28 @@ function spawnClickFloat(text: string, color: string, clientX?: number, clientY?
     relY = h / 2;
   }
 
-  const el = document.createElement('span');
-  el.className = 'click-float-num';
+  let el: HTMLSpanElement;
+  if (clickFloatPool.length < MAX_CLICK_FLOATS) {
+    el = document.createElement('span');
+    el.className = 'click-float-num';
+    el.addEventListener('animationend', () => {
+      el.style.display = 'none';
+    });
+    clickFloatPool.push(el);
+    clickFloatLayer.appendChild(el);
+  } else {
+    el = clickFloatPool[clickFloatPoolCursor];
+    clickFloatPoolCursor = (clickFloatPoolCursor + 1) % MAX_CLICK_FLOATS;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  }
+
   el.textContent = text;
   el.style.left = `${Math.round(relX)}px`;
   el.style.top = `${Math.round(relY)}px`;
   el.style.color = color;
-  clickFloatLayer.appendChild(el);
-  setTimeout(() => el.remove(), 630);
+  el.style.display = 'block';
 }
 
 let pendingAutoFloatCorn = 0;
@@ -3069,7 +3193,7 @@ function loop(nowMs: number): void {
       renderer.render(canvas, engine, selectedTowerId, ghost, nowMs / 1000);
 
       autoSaveAccumulatorSec += dt;
-      if (autoSaveAccumulatorSec >= 5.0) {
+      if (autoSaveAccumulatorSec >= 20.0) {
         autoSaveAccumulatorSec = 0;
         persistFullGameState();
       }

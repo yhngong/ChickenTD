@@ -4,6 +4,7 @@ export class ChickenAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private isMuted = false;
+  private activeVoices = 0;
   private lastPopPerfMs = 0;
   private lastBossPopPerfMs = 0;
   private lastCritPerfMs = 0;
@@ -49,11 +50,14 @@ export class ChickenAudioEngine {
     endFreq: number,
     durationSec: number,
     peakGain: number,
-    delaySec = 0
+    delaySec = 0,
+    lowPriority = false
   ): void {
     if (this.isMuted) return;
+    if (this.activeVoices >= (lowPriority ? 10 : 18)) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain || (ctx.state as string) !== 'running') return;
+    this.activeVoices++;
     const t0 = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -65,6 +69,7 @@ export class ChickenAudioEngine {
     osc.connect(gain);
     gain.connect(this.masterGain);
     osc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
       osc.disconnect();
       gain.disconnect();
     };
@@ -106,19 +111,19 @@ export class ChickenAudioEngine {
       this.tone('sawtooth', 190, 55, 0.28, 0.26, 0);
       this.tone('triangle', 420, 140, 0.22, 0.2, 0.03);
     } else {
-      if (now - this.lastPopPerfMs < 38) return;
+      if (now - this.lastPopPerfMs < 55) return;
       this.lastPopPerfMs = now;
       const pitch = 520 + Math.random() * 240;
-      this.tone('sine', pitch, pitch * 1.45, 0.045, 0.11, 0);
+      this.tone('sine', pitch, pitch * 1.45, 0.045, 0.11, 0, true);
     }
   }
 
   public playSavageCrit(): void {
     const now = performance.now();
-    if (now - this.lastCritPerfMs < 85) return;
+    if (now - this.lastCritPerfMs < 110) return;
     this.lastCritPerfMs = now;
-    this.tone('square', 740, 1320, 0.09, 0.16, 0);
-    this.tone('triangle', 1046, 1568, 0.11, 0.18, 0.035);
+    this.tone('square', 740, 1320, 0.09, 0.16, 0, true);
+    this.tone('triangle', 1046, 1568, 0.11, 0.18, 0.035, true);
   }
 
   public playMalevolentShrineCast(): void {
