@@ -2413,7 +2413,7 @@ function syncPuzzleHeaderUi(): void {
     puzzleStatusPill.textContent = 'HARDEST BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: WASD / ARROWS TO DODGE';
+      'YOUR TURN: FIGHT (CLICK FAST) OR ACT • BOSS TURN: WASD / ARROWS TO DODGE';
     return;
   }
   if (room === 'trex_boss') {
@@ -2421,7 +2421,7 @@ function syncPuzzleHeaderUi(): void {
     puzzleStatusPill.textContent = 'EASY BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: WASD / ARROWS TO DODGE';
+      'YOUR TURN: FIGHT (CLICK FAST) OR ACT • BOSS TURN: WASD / ARROWS TO DODGE';
     return;
   }
   if (room === 'spider_boss') {
@@ -2429,7 +2429,7 @@ function syncPuzzleHeaderUi(): void {
     puzzleStatusPill.textContent = 'MEDIUM BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: GRAB TORCHES TO SHOOT & SLOW SPIDER';
+      'YOUR TURN: FIGHT OR ACT • BOSS TURN: GRAB TORCHES TO SHOOT & SLOW SPIDER';
     return;
   }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';

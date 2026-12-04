@@ -29,7 +29,7 @@ const MASH_DURATION_SEC = 2.4;
 
 export type PuzzleRoomId = 'beach' | 'cave' | 'boss' | 'trex_boss' | 'spider_boss';
 export type BossFightKind = 'seraphim' | 'trex' | 'spider';
-export type BossBattlePhase = 'menu' | 'mash' | 'slash' | 'dodge';
+export type BossBattlePhase = 'menu' | 'act' | 'mash' | 'slash' | 'dodge';
 export type TrexBehaviorPhase = 'stalk' | 'roar' | 'charge' | 'recover';
 
 export interface HiddenButtonState {
@@ -212,8 +212,12 @@ export class VaultPuzzleGame {
 
   // ==================== SECRET BOSS BATTLE STATE ====================
   public battlePhase: BossBattlePhase = 'menu';
-  public menuIndex: 0 | 1 | 2 = 0;
-  public energy = 20; // 0..100 Energy Gauge
+  public menuIndex: 0 | 1 = 0;
+  public actIndex: 0 | 1 | 2 = 0;
+  public energy = 10; // 0..100 Energy Gauge (+10% every turn!)
+  public defendShieldActive = false;
+  public torchDazzleActive = false;
+  public torchBoostNextFight = false;
   public activePatternIndex = 0; // Cycles 0 -> 1 -> 2 unique boss signatures!
   private turnCount = 0;
   private flavorText = '';
@@ -451,7 +455,10 @@ export class VaultPuzzleGame {
     this.playerHp = maxChickHp;
     this.playerMaxHp = maxChickHp;
     this.playerInvuln = 0;
-    this.energy = kind === 'trex' ? 30 : 20;
+    this.energy = 10;
+    this.defendShieldActive = false;
+    this.torchDazzleActive = false;
+    this.torchBoostNextFight = false;
     this.heldTorches = 0;
     this.bossHitFlash = 0;
     this.bossTime = 0;
@@ -463,6 +470,7 @@ export class VaultPuzzleGame {
 
     this.battlePhase = 'menu';
     this.menuIndex = 0;
+    this.actIndex = 0;
     this.curBoxX = MENU_BOX_X;
     this.curBoxY = MENU_BOX_Y;
     this.curBoxW = MENU_BOX_W;
@@ -511,13 +519,13 @@ export class VaultPuzzleGame {
   }
 
   public getMashDamage(): number {
-    return Math.min(36, 7 + Math.round(this.mashClicks * 1.4));
+    const base = Math.min(36, 7 + Math.round(this.mashClicks * 1.4));
+    return this.torchBoostNextFight ? Math.round(base * 1.5) : base;
   }
 
   public registerMashClick(): boolean {
     if (this.battlePhase !== 'mash' || this.completed || this.playerDefeated) return false;
     this.mashClicks++;
-    this.energy = Math.min(100, this.energy + 1.5);
     this.heroMashAnim = 1.0;
 
     // Visual rapid-peck bolt streaking from Hero Chicken into Boss!
@@ -543,12 +551,14 @@ export class VaultPuzzleGame {
   public finishMashAttack(): void {
     if (this.battlePhase !== 'mash') return;
     const dmg = this.getMashDamage();
-    const isMax = this.mashClicks >= 16;
+    const boosted = this.torchBoostNextFight;
+    this.torchBoostNextFight = false;
+    const isMax = this.mashClicks >= 16 || boosted;
     this.slashTimer = 0.42;
     this.battlePhase = 'slash';
     this.applyBossDamage(
       dmg,
-      isMax ? `FRENZY -${dmg}!` : `-${dmg}`,
+      boosted ? `TORCH -${dmg}!` : isMax ? `FRENZY -${dmg}!` : `-${dmg}`,
       isMax ? '#FACC15' : '#FFFFFF'
     );
   }
@@ -641,11 +651,25 @@ export class VaultPuzzleGame {
 
   private endDodgeTurnToMenu(): void {
     this.battlePhase = 'menu';
+    this.playerInvuln = 0;
+    this.defendShieldActive = false;
+    this.torchDazzleActive = false;
     this.clearAllBoxHazards();
     this.chickMoveTarget = null;
     this.trexPhase = 'stalk';
     this.turnCount++;
+    // Strictly +10% Energy at the start of every new turn!
+    this.energy = Math.min(100, this.energy + 10);
+    this.popups.push({
+      text: '+10% ENERGY',
+      x: 34,
+      y: 22,
+      color: '#67E8F9',
+      age: 0,
+      lifetime: 0.75,
+    });
     this.flavorText = this.getMenuFlavorLine();
+    if (this.onStatusChange) this.onStatusChange();
   }
 
   public isBossMode(): boolean {
@@ -677,16 +701,29 @@ export class VaultPuzzleGame {
   public setKeyDown(key: string, isDown: boolean): void {
     const k = key.toLowerCase();
     if (isDown) {
-      if (this.isBossMode() && this.battlePhase === 'menu' && !this.completed && !this.playerDefeated) {
-        if (k === 'a' || k === 'arrowleft') {
-          this.menuIndex = ((this.menuIndex + 2) % 3) as 0 | 1 | 2;
-          if (this.onButtonPressedSound) this.onButtonPressedSound(1);
-          return;
-        }
-        if (k === 'd' || k === 'arrowright') {
-          this.menuIndex = ((this.menuIndex + 1) % 3) as 0 | 1 | 2;
-          if (this.onButtonPressedSound) this.onButtonPressedSound(1);
-          return;
+      if (this.isBossMode() && !this.completed && !this.playerDefeated) {
+        if (this.battlePhase === 'menu') {
+          if (k === 'a' || k === 'arrowleft' || k === 'd' || k === 'arrowright') {
+            this.menuIndex = this.menuIndex === 0 ? 1 : 0;
+            if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+            return;
+          }
+        } else if (this.battlePhase === 'act') {
+          if (k === 'a' || k === 'arrowleft') {
+            this.actIndex = ((this.actIndex + 2) % 3) as 0 | 1 | 2;
+            if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+            return;
+          }
+          if (k === 'd' || k === 'arrowright') {
+            this.actIndex = ((this.actIndex + 1) % 3) as 0 | 1 | 2;
+            if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+            return;
+          }
+          if (k === 'x' || k === 'escape' || k === 'backspace') {
+            this.battlePhase = 'menu';
+            if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+            return;
+          }
         }
       }
       this.heldKeys.add(k);
@@ -747,12 +784,6 @@ export class VaultPuzzleGame {
   public isNearKeypad(): boolean {
     if (this.room !== 'cave') return false;
     return Math.hypot(this.playerX - 130, this.playerY - 82) <= 28;
-  }
-
-  private getSpecialButtonLabel(): string {
-    if (this.room === 'trex_boss') return 'SPEAR';
-    if (this.room === 'spider_boss') return 'ZAP';
-    return 'TORCH';
   }
 
   private applyBossDamage(amount: number, label: string, color: string): boolean {
@@ -840,7 +871,7 @@ export class VaultPuzzleGame {
     return this.throwProjectileAtBoss();
   }
 
-  private executeMenuChoice(choice: 0 | 1 | 2): boolean {
+  private executeMenuChoice(choice: 0 | 1): boolean {
     this.menuIndex = choice;
     if (choice === 0) {
       // [FIGHT] -> Rapid-Click / Mash Peck Frenzy!
@@ -852,81 +883,118 @@ export class VaultPuzzleGame {
       return true;
     }
 
-    if (choice === 1) {
-      // [TORCH / SPEAR / ZAP] -> Costs 30 Energy!
+    // [ACT] -> Opens the Tactical ACT Menu (HEAL, TORCH, DEFEND)!
+    this.battlePhase = 'act';
+    if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+    return true;
+  }
+
+  public executeActChoice(actIdx: 0 | 1 | 2): boolean {
+    this.actIndex = actIdx;
+
+    if (actIdx === 0) {
+      // ACT 1: [HEAL] -> Costs 30% Energy, restores +2 HP!
       if (this.energy < 30) {
         this.popups.push({
-          text: 'NEED 30 ENERGY!',
-          x: 175,
-          y: 136,
+          text: 'NEED 30% ENERGY!',
+          x: 56,
+          y: 88,
           color: '#FCA5A5',
           age: 0,
-          lifetime: 0.7,
+          lifetime: 0.75,
+        });
+        return false;
+      }
+      if (this.playerHp >= this.playerMaxHp) {
+        this.popups.push({
+          text: 'HP FULL!',
+          x: 56,
+          y: 88,
+          color: '#86EFAC',
+          age: 0,
+          lifetime: 0.75,
         });
         return false;
       }
       this.energy = Math.max(0, this.energy - 30);
-      const isSpider = this.room === 'spider_boss';
-      this.slashTimer = 0.45;
-      this.battlePhase = 'slash';
-      this.thrownTorches.push({
-        x: 48,
-        y: 66,
-        targetX: this.bossX,
-        targetY: this.bossY,
-        damage: 32,
-        slowBoss: isSpider,
+      this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 2);
+      this.rings.push({
+        x: 54,
+        y: 74,
+        color: '#4ADE80',
         age: 0,
+        lifetime: 0.45,
+        maxR: 18,
       });
-      if (isSpider) {
-        this.spiderSlowTimer = 3.5;
-      }
-      if (this.onButtonPressedSound) this.onButtonPressedSound(2);
+      this.popups.push({
+        text: '+2 HP!',
+        x: 54,
+        y: 54,
+        color: '#4ADE80',
+        age: 0,
+        lifetime: 0.85,
+      });
+      if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
+      this.beginDodgeTurn(false);
       return true;
     }
 
-    // [HEAL] -> Costs 40 Energy, restores +2 HP!
-    if (this.energy < 40) {
-      this.popups.push({
-        text: 'NEED 40 ENERGY!',
-        x: 215,
-        y: 136,
-        color: '#FCA5A5',
+    if (actIdx === 1) {
+      // ACT 2: [TORCH] -> Costs 20% Energy: Dazzles boss (-32% attack speed this turn) & 1.5x next FIGHT!
+      if (this.energy < 20) {
+        this.popups.push({
+          text: 'NEED 20% ENERGY!',
+          x: 130,
+          y: 88,
+          color: '#FCA5A5',
+          age: 0,
+          lifetime: 0.75,
+        });
+        return false;
+      }
+      this.energy = Math.max(0, this.energy - 20);
+      this.torchDazzleActive = true;
+      this.torchBoostNextFight = true;
+      this.rings.push({
+        x: 56,
+        y: 72,
+        color: '#FACC15',
         age: 0,
-        lifetime: 0.7,
+        lifetime: 0.5,
+        maxR: 22,
       });
-      return false;
-    }
-    if (this.playerHp >= this.playerMaxHp) {
       this.popups.push({
-        text: 'HP FULL!',
-        x: 222,
-        y: 136,
-        color: '#86EFAC',
+        text: 'TORCH LIT! (SLOW + 1.5X)',
+        x: 130,
+        y: 52,
+        color: '#FEF08A',
         age: 0,
-        lifetime: 0.7,
+        lifetime: 0.9,
       });
-      return false;
+      if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
+      this.beginDodgeTurn(this.room === 'spider_boss');
+      return true;
     }
-    this.energy = Math.max(0, this.energy - 40);
-    this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 2);
+
+    // ACT 3: [DEFEND] -> Costs 0% Energy: Raises a Guard Shield that blocks the next hit completely!
+    this.defendShieldActive = true;
     this.rings.push({
-      x: 42,
-      y: 70,
-      color: '#4ADE80',
+      x: 56,
+      y: 74,
+      color: '#38BDF8',
       age: 0,
       lifetime: 0.45,
-      maxR: 18,
+      maxR: 20,
     });
     this.popups.push({
-      text: '+2 HP!',
-      x: 42,
+      text: 'GUARD SHIELD UP!',
+      x: 130,
       y: 52,
-      color: '#4ADE80',
+      color: '#67E8F9',
       age: 0,
       lifetime: 0.85,
     });
-    if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
+    if (this.onButtonPressedSound) this.onButtonPressedSound(2);
     this.beginDodgeTurn(false);
     return true;
   }
@@ -985,6 +1053,9 @@ export class VaultPuzzleGame {
       if (this.battlePhase === 'menu') {
         return this.executeMenuChoice(this.menuIndex);
       }
+      if (this.battlePhase === 'act') {
+        return this.executeActChoice(this.actIndex);
+      }
       if (this.battlePhase === 'mash') {
         return this.registerMashClick();
       }
@@ -1036,7 +1107,7 @@ export class VaultPuzzleGame {
     if (this.isBossMode()) {
       if (this.battlePhase === 'menu') {
         if (canvasY >= 140 && canvasX >= 94) {
-          const idx: 0 | 1 | 2 = canvasX < 149 ? 0 : canvasX < 202 ? 1 : 2;
+          const idx: 0 | 1 = canvasX < 176 ? 0 : 1;
           this.menuIndex = idx;
           if (isClickStart) {
             this.executeMenuChoice(idx);
@@ -1045,6 +1116,37 @@ export class VaultPuzzleGame {
         }
         if (isClickStart) {
           this.executeMenuChoice(this.menuIndex);
+        }
+        return;
+      }
+
+      if (this.battlePhase === 'act') {
+        if (canvasY >= 140 && canvasX >= 94) {
+          if (canvasX < 176) {
+            this.menuIndex = 0;
+            if (isClickStart) {
+              this.executeMenuChoice(0);
+            }
+          } else {
+            this.menuIndex = 1;
+            if (isClickStart) {
+              this.battlePhase = 'menu';
+              if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+            }
+          }
+          return;
+        }
+        if (canvasY >= MENU_BOX_Y && canvasY <= MENU_BOX_Y + MENU_BOX_H && canvasX >= MENU_BOX_X && canvasX <= MENU_BOX_X + MENU_BOX_W) {
+          const relX = canvasX - MENU_BOX_X;
+          const idx: 0 | 1 | 2 = relX < 80 ? 0 : relX < 158 ? 1 : 2;
+          this.actIndex = idx;
+          if (isClickStart) {
+            this.executeActChoice(idx);
+          }
+          return;
+        }
+        if (isClickStart) {
+          this.executeActChoice(this.actIndex);
         }
         return;
       }
@@ -1176,6 +1278,29 @@ export class VaultPuzzleGame {
 
   private damageChickInBox(customText = '-1 HP'): void {
     if (this.playerInvuln > 0 || this.playerDefeated || this.completed) return;
+    if (this.defendShieldActive) {
+      this.defendShieldActive = false;
+      this.playerInvuln = 1.25;
+      this.shakeTimer = 0.14;
+      this.rings.push({
+        x: this.chickX,
+        y: this.chickY,
+        color: '#38BDF8',
+        age: 0,
+        lifetime: 0.4,
+        maxR: 16,
+      });
+      this.popups.push({
+        text: 'BLOCKED!',
+        x: this.chickX,
+        y: this.chickY - 10,
+        color: '#67E8F9',
+        age: 0,
+        lifetime: 0.75,
+      });
+      if (this.onButtonPressedSound) this.onButtonPressedSound(2);
+      return;
+    }
     this.playerHp = Math.max(0, this.playerHp - 1);
     this.playerInvuln = 1.15;
     this.shakeTimer = 0.22;
@@ -1204,10 +1329,10 @@ export class VaultPuzzleGame {
     }
   }
 
-  private awardGraze(dt: number, instantBonus = 0): void {
+  private awardGraze(_dt: number, _instantBonus = 0): void {
     if (this.playerInvuln > 0) return;
+    // Visual close-call flash only — Energy is strictly +10% every turn!
     this.chickGrazeFlash = 0.14;
-    this.energy = Math.min(100, this.energy + instantBonus + dt * 16);
   }
 
   private spawnPickupInBattleBox(): void {
@@ -1304,7 +1429,7 @@ export class VaultPuzzleGame {
 
     if (this.tickThrownTorches(dt)) return;
 
-    if (this.battlePhase === 'menu') {
+    if (this.battlePhase === 'menu' || this.battlePhase === 'act') {
       return;
     }
 
@@ -1394,7 +1519,6 @@ export class VaultPuzzleGame {
         if (Math.hypot(this.chickX - gt.x, this.chickY - gt.y) <= 10) {
           this.groundTorches.splice(i, 1);
           this.heldTorches++;
-          this.energy = Math.min(100, this.energy + 10);
           this.rings.push({
             x: gt.x,
             y: gt.y,
@@ -1419,24 +1543,26 @@ export class VaultPuzzleGame {
 
     const enraged = this.bossHp <= this.bossMaxHp * 0.5;
     const kind = this.getActiveBossKind();
+    // TORCH ACT dazzles the boss, slowing its attack patterns & bullets by 32% this turn!
+    const bossDt = dt * (this.torchDazzleActive ? 0.68 : 1.0);
 
     if (kind === 'seraphim') {
-      this.tickSeraphimBoxPatterns(dt, enraged);
+      this.tickSeraphimBoxPatterns(bossDt, enraged);
     } else if (kind === 'trex') {
-      this.tickTrexBoxPatterns(dt, enraged);
+      this.tickTrexBoxPatterns(bossDt, enraged);
     } else if (kind === 'spider') {
-      this.tickSpiderBoxPatterns(dt, enraged);
+      this.tickSpiderBoxPatterns(bossDt, enraged);
     }
 
     // Update Box Bullets (including sinusoidal Bone Boomerangs!) + Grazing!
     let wBul = 0;
     for (let i = 0; i < this.boxBullets.length; i++) {
       const b = this.boxBullets[i];
-      b.age += dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      b.age += bossDt;
+      b.x += b.vx * bossDt;
+      b.y += b.vy * bossDt;
       if (b.waveAmp && b.waveFreq) {
-        b.y += Math.cos(b.age * b.waveFreq) * b.waveAmp * dt;
+        b.y += Math.cos(b.age * b.waveFreq) * b.waveAmp * bossDt;
       }
       const d = Math.hypot(b.x - this.chickX, b.y - this.chickY);
       if (d <= b.r + 3.0) {
@@ -1460,11 +1586,13 @@ export class VaultPuzzleGame {
     this.boxBullets.length = wBul;
 
     // Update Sweeping / Rotating Lasers inside the Battle Box!
-    const laserSlow = kind === 'spider' && this.spiderSlowTimer > 0 ? 0.45 : 1.0;
+    const laserSlow =
+      (kind === 'spider' && this.spiderSlowTimer > 0 ? 0.45 : 1.0) *
+      (this.torchDazzleActive ? 0.68 : 1.0);
     let wLas = 0;
     for (let i = 0; i < this.bossLasers.length; i++) {
       const l = this.bossLasers[i];
-      l.age += dt;
+      l.age += bossDt;
       if (l.age >= l.telegraphDuration) {
         l.angle += l.sweepVel * laserSlow * dt;
         const ex = l.x1 + Math.cos(l.angle) * l.length;
@@ -1875,7 +2003,6 @@ export class VaultPuzzleGame {
       cs.y += cs.vy * dt;
       if (Math.hypot(cs.x - this.boxSpiderX, cs.y - this.boxSpiderY) <= 12) {
         this.spiderSlowTimer = 3.8;
-        this.energy = Math.min(100, this.energy + 6);
         this.rings.push({
           x: this.boxSpiderX,
           y: this.boxSpiderY,
@@ -2918,7 +3045,7 @@ export class VaultPuzzleGame {
       25,
       22,
       8.2,
-      this.energy >= 30 ? '#FEF08A' : '#FFFFFF',
+      this.energy >= 30 ? '#FEF08A' : this.energy >= 20 ? '#67E8F9' : '#FFFFFF',
       'center',
       2.4
     );
@@ -2930,7 +3057,7 @@ export class VaultPuzzleGame {
     ctx.strokeRect(17.5, 26.5, 15, 57);
     const nrgH = Math.round(55 * (this.energy / 100));
     if (nrgH > 0) {
-      ctx.fillStyle = this.energy >= 100 ? '#FEF08A' : this.energy >= 30 ? '#22D3EE' : '#0284C7';
+      ctx.fillStyle = this.energy >= 100 ? '#FEF08A' : this.energy >= 20 ? '#22D3EE' : '#0284C7';
       ctx.fillRect(18, 27 + (55 - nrgH), 14, nrgH);
     }
 
@@ -2945,6 +3072,10 @@ export class VaultPuzzleGame {
       ctx.fillStyle = 'rgba(9, 13, 22, 0.35)';
       ctx.fillRect(hx - 9, hy + 2, 18, 3);
       ctx.drawImage(attacking ? heroSpr.attack : heroSpr.idle, hx - 13, hy - 22);
+      if (this.torchBoostNextFight) {
+        this.drawPixelTorchSprite(ctx, hx + 11, hy - 7, nowSec, 7);
+        this.drawBattleText(ctx, '1.5X', hx, hy - 23, 6.8, '#FEF08A', 'center', 2.0);
+      }
     }
 
     // 4. Top-Right Boss Name & HP Card + Right Boss Sprite!
@@ -3005,11 +3136,71 @@ export class VaultPuzzleGame {
       this.drawBattleText(ctx, this.flavorText, bx + 9, by + 17, 8.6, '#FFFFFF', 'left', 2.4);
       const subHint =
         kind === 'spider'
-          ? '* Grab TORCHES to shoot & SLOW it!'
-          : kind === 'trex'
-          ? '* Survive turn! [SPEAR]: 30 EN'
-          : '* Survive chaos! [TORCH]: 30 EN';
-      this.drawBattleText(ctx, subHint, bx + 9, by + 33, 8.2, '#67E8F9', 'left', 2.4);
+          ? '* Grab TORCHES in box! [ACT]: Skills'
+          : '* Choose FIGHT or ACT (Heal/Torch/Defend)';
+      this.drawBattleText(ctx, subHint, bx + 9, by + 33, 7.8, '#67E8F9', 'left', 2.4);
+    } else if (this.battlePhase === 'act') {
+      const actOpts: { label: string; cost: string; x: number; col: string; ready: boolean }[] = [
+        {
+          label: 'HEAL',
+          cost: '30% EN',
+          x: bx + 5,
+          col: '#4ADE80',
+          ready: this.energy >= 30 && this.playerHp < this.playerMaxHp,
+        },
+        {
+          label: 'TORCH',
+          cost: '20% EN',
+          x: bx + 82,
+          col: '#FACC15',
+          ready: this.energy >= 20,
+        },
+        {
+          label: 'DEFEND',
+          cost: '0% EN',
+          x: bx + 159,
+          col: '#38BDF8',
+          ready: true,
+        },
+      ];
+      for (let i = 0; i < actOpts.length; i++) {
+        const opt = actOpts[i];
+        const sel = this.actIndex === i;
+        ctx.fillStyle = sel ? '#312E81' : '#0F172A';
+        ctx.fillRect(opt.x, by + 4, 72, 21);
+        ctx.strokeStyle = sel ? '#FEF08A' : opt.ready ? opt.col : '#475569';
+        ctx.lineWidth = sel ? 1.5 : 1;
+        ctx.strokeRect(opt.x + 0.5, by + 4.5, 71, 20);
+        this.drawBattleText(
+          ctx,
+          opt.label,
+          opt.x + 36,
+          by + 13,
+          7.6,
+          opt.ready ? (sel ? '#FEF08A' : opt.col) : '#94A3B8',
+          'center',
+          2.2
+        );
+        this.drawBattleText(
+          ctx,
+          opt.cost,
+          opt.x + 36,
+          by + 22,
+          6.2,
+          opt.ready ? '#E2E8F0' : '#64748B',
+          'center',
+          1.8
+        );
+      }
+      const actDesc =
+        this.actIndex === 0
+          ? this.playerHp >= this.playerMaxHp
+            ? '* HEAL: HP is already full!'
+            : '* HEAL: Restore +2 HP (30% Energy)'
+          : this.actIndex === 1
+          ? '* TORCH: Slow boss + 1.5x next FIGHT!'
+          : '* DEFEND: Guard Shield blocks 1 hit!';
+      this.drawBattleText(ctx, actDesc, bx + 8, by + 36, 7.5, '#67E8F9', 'left', 2.2);
     } else if (this.battlePhase === 'mash') {
       // RAPID-CLICK / KEY-MASH PECK FRENZY BOX!
       const dmg = this.getMashDamage();
@@ -3262,6 +3453,11 @@ export class VaultPuzzleGame {
       }
 
       // THE TINY YELLOW CHICK INSIDE THE BATTLE BOX!
+      if (this.defendShieldActive) {
+        ctx.strokeStyle = Math.floor(nowSec * 12) % 2 === 0 ? '#67E8F9' : '#38BDF8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(Math.round(this.chickX) - 7.5, Math.round(this.chickY) - 7.5, 15, 15);
+      }
       this.drawTinyYellowChick(
         ctx,
         this.chickX,
@@ -3342,13 +3538,14 @@ export class VaultPuzzleGame {
     ctx.strokeRect(21.5, 156.5, 65, 6);
 
     const btns: { label: string; x: number; w: number; col: string }[] = [
-      { label: 'FIGHT', x: 94, w: 51, col: '#FB923C' },
-      { label: this.getSpecialButtonLabel(), x: 148, w: 52, col: '#38BDF8' },
-      { label: 'HEAL', x: 203, w: 53, col: '#4ADE80' },
+      { label: 'FIGHT', x: 96, w: 78, col: '#FB923C' },
+      { label: 'ACT', x: 178, w: 78, col: '#38BDF8' },
     ];
     for (let i = 0; i < btns.length; i++) {
       const b = btns[i];
-      const sel = this.battlePhase === 'menu' && this.menuIndex === i;
+      const sel =
+        (this.battlePhase === 'menu' && this.menuIndex === i) ||
+        (this.battlePhase === 'act' && i === 1);
       ctx.fillStyle = sel ? '#312E81' : '#0F172A';
       ctx.fillRect(b.x, 144, b.w, 22);
       ctx.strokeStyle = sel ? '#FACC15' : b.col;
@@ -3356,14 +3553,14 @@ export class VaultPuzzleGame {
       ctx.strokeRect(b.x + 0.5, 144.5, b.w - 1, 21);
 
       if (sel) {
-        this.drawTinyYellowChick(ctx, b.x + 7, 155, false, nowSec, false);
+        this.drawTinyYellowChick(ctx, b.x + 9, 155, false, nowSec, false);
       }
       this.drawBattleText(
         ctx,
         b.label,
         b.x + b.w * 0.5 + (sel ? 4 : 0),
         158,
-        8.2,
+        8.4,
         sel ? '#FEF08A' : b.col,
         'center',
         2.4
