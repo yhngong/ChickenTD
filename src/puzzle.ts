@@ -563,6 +563,7 @@ export class VaultPuzzleGame {
     this.patternStep = 0;
     this.chickMoveTarget = null;
     this.chickShootCooldown = 0;
+    this.heldTorches = 0;
     this.clearAllBoxHazards();
     this.groundTorches = [];
 
@@ -626,14 +627,14 @@ export class VaultPuzzleGame {
       this.chickY = DODGE_BOX_Y + DODGE_BOX_H - 22;
       this.boxSpiderX = DODGE_BOX_X + DODGE_BOX_W - 18;
       this.boxSpiderY = DODGE_BOX_Y + 18;
-      this.spiderBootTimer = 0.48;
+      this.spiderBootTimer = 0.55;
       this.spiderSlowTimer = preSlowSpider ? 3.5 : 0;
-      this.torchSpawnTimer = 1.25;
+      this.torchSpawnTimer = 1.2;
       this.patternTimerA = 0.65;
       this.patternTimerB = 1.25;
-      // Torches ONLY spawn in the Spider boss fight to slow the chasing spider down!
+      // Torches spawn in the Spider Battle Box: collect them to shoot & slow the mini-spider!
       this.groundTorches = [
-        { id: this.nextTorchId++, x: cx, y: cy - 12, age: 0 },
+        { id: this.nextTorchId++, x: cx - 8, y: cy + 6, age: 0 },
       ];
     }
   }
@@ -789,13 +790,28 @@ export class VaultPuzzleGame {
     return false;
   }
 
-  private fireChickPelletInBox(): boolean {
-    if (this.chickShootCooldown > 0) return true;
-    this.chickShootCooldown = 0.22;
+  private fireChickPelletInBox(showEmptyHint = false): boolean {
+    if (this.heldTorches <= 0) {
+      if (showEmptyHint && this.chickShootCooldown <= 0) {
+        this.chickShootCooldown = 0.55;
+        this.popups.push({
+          text: 'GRAB A TORCH!',
+          x: this.chickX,
+          y: this.chickY - 10,
+          color: '#FDE047',
+          age: 0,
+          lifetime: 0.55,
+        });
+      }
+      return false;
+    }
+    if (this.chickShootCooldown > 0) return false;
+    this.heldTorches--;
+    this.chickShootCooldown = 0.18;
     const dx = this.boxSpiderX - this.chickX;
     const dy = this.boxSpiderY - this.chickY;
     const d = Math.max(1, Math.hypot(dx, dy));
-    const spd = 205;
+    const spd = 245;
     this.chickShots.push({
       x: this.chickX,
       y: this.chickY - 2,
@@ -804,6 +820,7 @@ export class VaultPuzzleGame {
       age: 0,
     });
     if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+    if (this.onStatusChange) this.onStatusChange();
     return true;
   }
 
@@ -974,11 +991,11 @@ export class VaultPuzzleGame {
       if (this.battlePhase === 'slash') {
         return true;
       }
-      // In 'dodge' phase inside the Battle Box: cannot attack boss; Spider fight fires 0-DMG slow pellets!
+      // In 'dodge' phase inside the Battle Box: must collect a Torch to shoot & slow the mini-spider!
       if (this.room === 'spider_boss') {
-        return this.fireChickPelletInBox();
+        return this.fireChickPelletInBox(true);
       }
-      return true;
+      return false;
     }
 
     if (this.room === 'beach') {
@@ -1355,19 +1372,20 @@ export class VaultPuzzleGame {
 
     if (
       this.room === 'spider_boss' &&
+      this.heldTorches > 0 &&
       (this.heldKeys.has('z') ||
         this.heldKeys.has('e') ||
         this.heldKeys.has('f') ||
         this.heldKeys.has(' '))
     ) {
-      this.fireChickPelletInBox();
+      this.fireChickPelletInBox(false);
     }
 
-    // Torches ONLY exist inside the Spider Battle Box so you can slow the chasing spider (0 Boss DMG)!
+    // Torches ONLY exist inside the Spider Battle Box: collect them as ammo to shoot & slow the mini-spider!
     if (this.room === 'spider_boss') {
       this.torchSpawnTimer -= dt;
       if (this.groundTorches.length < 2 && this.torchSpawnTimer <= 0) {
-        this.torchSpawnTimer = 1.35;
+        this.torchSpawnTimer = 1.25;
         this.spawnPickupInBattleBox();
       }
       for (let i = this.groundTorches.length - 1; i >= 0; i--) {
@@ -1375,25 +1393,26 @@ export class VaultPuzzleGame {
         gt.age += dt;
         if (Math.hypot(this.chickX - gt.x, this.chickY - gt.y) <= 10) {
           this.groundTorches.splice(i, 1);
-          this.spiderSlowTimer = 3.8;
-          this.energy = Math.min(100, this.energy + 14);
+          this.heldTorches++;
+          this.energy = Math.min(100, this.energy + 10);
           this.rings.push({
-            x: this.boxSpiderX,
-            y: this.boxSpiderY,
-            color: '#22D3EE',
+            x: gt.x,
+            y: gt.y,
+            color: '#FACC15',
             age: 0,
-            lifetime: 0.35,
-            maxR: 14,
+            lifetime: 0.3,
+            maxR: 12,
           });
           this.popups.push({
-            text: 'SLOWED!',
+            text: '+TORCH! [Z]',
             x: gt.x,
             y: gt.y - 8,
-            color: '#67E8F9',
+            color: '#FEF08A',
             age: 0,
             lifetime: 0.65,
           });
           if (this.onButtonPressedSound) this.onButtonPressedSound(1);
+          if (this.onStatusChange) this.onStatusChange();
         }
       }
     }
@@ -1841,35 +1860,38 @@ export class VaultPuzzleGame {
   private tickSpiderBoxPatterns(dt: number, enraged: boolean): void {
     this.spiderBootTimer = Math.max(0, this.spiderBootTimer - dt);
 
-    // 1. Update Yellow Chick Pellets -> Hit Chasing Spider ONLY to SLOW it down (0 damage)!
+    // 1. Update Fired Torch Shots -> Home onto Chasing Mini-Spider to SLOW it down (0 damage)!
     let wShot = 0;
     for (let i = 0; i < this.chickShots.length; i++) {
       const cs = this.chickShots[i];
       cs.age += dt;
+      const hdx = this.boxSpiderX - cs.x;
+      const hdy = this.boxSpiderY - cs.y;
+      const hd = Math.max(1, Math.hypot(hdx, hdy));
+      const spd = 250;
+      cs.vx = (hdx / hd) * spd;
+      cs.vy = (hdy / hd) * spd;
       cs.x += cs.vx * dt;
       cs.y += cs.vy * dt;
-      if (Math.hypot(cs.x - this.boxSpiderX, cs.y - this.boxSpiderY) <= 10) {
-        const wasSlowed = this.spiderSlowTimer > 0.4;
-        this.spiderSlowTimer = 3.0;
-        this.energy = Math.min(100, this.energy + 5);
+      if (Math.hypot(cs.x - this.boxSpiderX, cs.y - this.boxSpiderY) <= 12) {
+        this.spiderSlowTimer = 3.8;
+        this.energy = Math.min(100, this.energy + 6);
         this.rings.push({
           x: this.boxSpiderX,
           y: this.boxSpiderY,
           color: '#22D3EE',
           age: 0,
-          lifetime: 0.3,
-          maxR: 12,
+          lifetime: 0.35,
+          maxR: 14,
         });
-        if (!wasSlowed) {
-          this.popups.push({
-            text: 'SLOWED!',
-            x: this.boxSpiderX,
-            y: this.boxSpiderY - 10,
-            color: '#67E8F9',
-            age: 0,
-            lifetime: 0.65,
-          });
-        }
+        this.popups.push({
+          text: 'SLOWED!',
+          x: this.boxSpiderX,
+          y: this.boxSpiderY - 10,
+          color: '#67E8F9',
+          age: 0,
+          lifetime: 0.65,
+        });
         continue;
       }
       if (
@@ -2983,7 +3005,7 @@ export class VaultPuzzleGame {
       this.drawBattleText(ctx, this.flavorText, bx + 9, by + 17, 8.6, '#FFFFFF', 'left', 2.4);
       const subHint =
         kind === 'spider'
-          ? '* Torches & [Z] slow Spider!'
+          ? '* Grab TORCHES to shoot & SLOW it!'
           : kind === 'trex'
           ? '* Survive turn! [SPEAR]: 30 EN'
           : '* Survive chaos! [TORCH]: 30 EN';
@@ -3031,6 +3053,23 @@ export class VaultPuzzleGame {
       ctx.fillStyle = '#4ADE80';
       ctx.fillRect(barX, by + 35, Math.round(barW * timeRatio), 4);
     } else if (this.battlePhase === 'dodge') {
+      if (kind === 'spider') {
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.9)';
+        ctx.fillRect(bx + 14, by - 14, bw - 28, 12);
+        ctx.strokeStyle = this.heldTorches > 0 ? '#FACC15' : '#475569';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 14.5, by - 13.5, bw - 29, 11);
+        this.drawBattleText(
+          ctx,
+          this.heldTorches > 0 ? `TORCHES: ${this.heldTorches} [Z/CLICK]` : 'GRAB TORCH TO SHOOT',
+          bx + bw * 0.5,
+          by - 5,
+          6.8,
+          this.heldTorches > 0 ? '#FEF08A' : '#94A3B8',
+          'center',
+          2.0
+        );
+      }
       ctx.save();
       ctx.beginPath();
       ctx.rect(bx + 2, by + 2, bw - 4, bh - 4);
@@ -3176,13 +3215,10 @@ export class VaultPuzzleGame {
         this.drawChargingTrexJawsInBox(ctx, jc, nowSec);
       }
 
-      // Chasing Mini Robo-Spider + Yellow Chick Pellets inside the Battle Box!
+      // Chasing Mini Robo-Spider + Fired Torch Shots inside the Battle Box!
       if (kind === 'spider') {
         for (const cs of this.chickShots) {
-          ctx.fillStyle = '#FEF08A';
-          ctx.fillRect(Math.round(cs.x) - 2, Math.round(cs.y) - 2, 4, 4);
-          ctx.fillStyle = '#22D3EE';
-          ctx.fillRect(Math.round(cs.x) - 1, Math.round(cs.y) - 1, 2, 2);
+          this.drawPixelTorchSprite(ctx, Math.round(cs.x), Math.round(cs.y) + 2, nowSec, 3);
         }
         this.drawMiniChasingSpiderInBox(ctx, nowSec);
       }
@@ -3234,6 +3270,16 @@ export class VaultPuzzleGame {
         nowSec,
         true
       );
+      if (kind === 'spider' && this.heldTorches > 0) {
+        const torchOffsetX = this.chickFacingLeft ? -6 : 6;
+        this.drawPixelTorchSprite(
+          ctx,
+          Math.round(this.chickX + torchOffsetX),
+          Math.round(this.chickY + 1),
+          nowSec,
+          5
+        );
+      }
 
       ctx.restore();
     }

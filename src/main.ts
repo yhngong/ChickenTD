@@ -2429,7 +2429,7 @@ function syncPuzzleHeaderUi(): void {
     puzzleStatusPill.textContent = 'MEDIUM BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: GRAB TORCHES OR [Z] TO SLOW SPIDER';
+      'YOUR TURN: CLICK FAST TO ATTACK • BOSS TURN: GRAB TORCHES TO SHOOT & SLOW SPIDER';
     return;
   }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
