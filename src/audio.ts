@@ -140,7 +140,7 @@ export class ChickenAudioEngine {
   }
 
   public playPhantasmalDeathray(): void {
-    // Moon Lord Phantasmal Deathray: eerie celestial charge whine -> sustained deep luminite beam roar!
+    // Celestial Deathray: eerie charge whine -> sustained deep beam roar!
     this.tone('sine', 784, 1568, 0.14, 0.2, 0);
     this.tone('sawtooth', 1174.66, 82.41, 1.25, 0.26, 0.08);
     this.tone('triangle', 587.33, 55.0, 1.45, 0.24, 0.1);

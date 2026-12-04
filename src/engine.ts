@@ -2176,7 +2176,7 @@ export class ChickenTdEngine {
         }
       }
 
-      // GIMMICK: The Complete Cluck fires Moon Lord's Phantasmal Deathray every 8.0 seconds,
+      // GIMMICK: The Complete Cluck fires a Celestial Deathray every 8.0 seconds,
       // concentrated onto a single enemy while splashing nearby enemies!
       if (tower.typeId === 'complete_cluck') {
         tower.deathrayCooldown = Math.max(0, (tower.deathrayCooldown ?? 0) - dt);
@@ -3527,7 +3527,7 @@ export class ChickenTdEngine {
   }
 
   /**
-   * Fires The Complete Cluck's 8-second Moon Lord Phantasmal Deathray!
+   * Fires The Complete Cluck's 8-second Celestial Deathray!
    * Concentrates directly on a single targeted enemy while splashing nearby enemies around that spot!
    */
   private firePhantasmalDeathray(

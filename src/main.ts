@@ -2284,27 +2284,27 @@ function formatKeypadBuffer(buf: string): string {
 function syncPuzzleHeaderUi(): void {
   const room = vaultPuzzle.getRoom();
   if (room === 'boss') {
-    puzzleHeading.textContent = 'SERAPHIM COVE';
-    puzzleStatusPill.textContent = 'SERAPHIM BOSS';
+    puzzleHeading.textContent = 'SERAPHIM';
+    puzzleStatusPill.textContent = 'BOSS BATTLE';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'WASD / ARROWS TO DODGE • WALK OVER TORCHES • Z / E / SPACE / CLICK BOSS TO THROW';
+      'CLICK / MASH FAST TO ATTACK • WASD / ARROWS MOVE TINY CHICK & GRAB TORCHES';
     return;
   }
   if (room === 'trex_boss') {
-    puzzleHeading.textContent = 'FOSSIL CANYON';
-    puzzleStatusPill.textContent = 'T-REX BOSS';
+    puzzleHeading.textContent = 'T-REX';
+    puzzleStatusPill.textContent = 'BOSS BATTLE';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'DODGE T-REX CHARGES • WALK OVER SPEARS • Z / E / SPACE / CLICK BOSS TO THROW';
+      'CLICK / MASH FAST TO ATTACK • WASD / ARROWS DODGE JAWS, QUAKES & ROAR GALES';
     return;
   }
   if (room === 'spider_boss') {
-    puzzleHeading.textContent = 'SYNTH RUINS';
-    puzzleStatusPill.textContent = 'ROBO-SPIDER';
+    puzzleHeading.textContent = 'ROBO-SPIDER';
+    puzzleStatusPill.textContent = 'BOSS BATTLE';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      'DODGE LASERS • BOLTS SLOW THE SPIDER • Z / E / SPACE / CLICK BOSS TO THROW';
+      'CLICK / MASH FAST TO ATTACK • [Z / SPACE / CLICK] IN BOX SHOOTS TO SLOW SPIDER';
     return;
   }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
@@ -2922,6 +2922,7 @@ window.addEventListener('keydown', (e) => {
     }
     if (lk === 'z' || lk === 'e' || lk === 'f' || e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
+      vaultPuzzle.setKeyDown(lk, true);
       if (!vaultPuzzle.tryInteract()) {
         engine.audio.playBlockedClick();
       }

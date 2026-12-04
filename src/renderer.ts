@@ -697,7 +697,7 @@ export class MeadowRenderer {
       }
     }
 
-    // 6.8. Instant Piercing Laser Beams, Chain-Lightning Arcs & Moon Lord Phantasmal Deathrays!
+    // 6.8. Instant Piercing Laser Beams, Chain-Lightning Arcs & Celestial Deathrays!
     for (let i = 0; i < engine.beams.length; i++) {
       this.drawPixelBeam(ctx, engine.beams[i], nowSec);
     }
@@ -1226,7 +1226,7 @@ export class MeadowRenderer {
     drawPixelCircle(ctx, fx, fy, Math.round(sr * 0.65), '#5EEAD4', true);
     drawPixelCircle(ctx, fx, fy, Math.round(sr * 0.35), '#CCFBF1', false);
 
-    // 2. Colossal 5-Layer Terraria Moon Lord Phantasmal Deathray Shaft (concentrated onto (fx, fy)!)
+    // 2. Colossal 5-Layer Celestial Deathray Shaft (concentrated onto (fx, fy)!)
     const wScale = 0.7 + 0.3 * fade;
     drawPixelLine(ctx, ox, oy, fx, fy, Math.max(9, Math.round((18 + pulse * 2) * wScale)), '#0F766E');
     drawPixelLine(ctx, ox, oy, fx, fy, Math.max(7, Math.round((14 + pulse * 2) * wScale)), '#14B8A6');
@@ -1234,7 +1234,7 @@ export class MeadowRenderer {
     drawPixelLine(ctx, ox, oy, fx, fy, Math.max(3, Math.round(7 * wScale)), '#99F6E4');
     drawPixelLine(ctx, ox, oy, fx, fy, Math.max(2, Math.round(4 * wScale)), '#FFFFFF');
 
-    // Surging luminite shockwave ribs racing down the giant Deathray shaft!
+    // Surging radiant shockwave ribs racing down the giant Deathray shaft!
     const bdx = fx - ox;
     const bdy = fy - oy;
     const bLen = Math.max(1, Math.hypot(bdx, bdy));
@@ -1258,7 +1258,7 @@ export class MeadowRenderer {
       ctx.fillRect(Math.round(rx) - 3, Math.round(ry) - 3, 6, 6);
     }
 
-    // 3. Large True Eye of Cthulhu (19x15 Phantasmal Third Eye) hovering at beam origin!
+    // 3. Large Celestial Third Eye (19x15) hovering at beam origin!
     ctx.fillStyle = OUTLINE;
     ctx.fillRect(ox - 9, oy - 6, 19, 13);
     ctx.fillRect(ox - 6, oy - 8, 13, 17);
@@ -2068,7 +2068,7 @@ export class MeadowRenderer {
         break;
       }
       case 'dismantle_slash': {
-        // Sukuna's Dismantle Shockwave: wide swept crimson-black-white crescent + parallel slash wake!
+        // Cursed Slash Shockwave: wide swept crimson-black-white crescent + parallel slash wake!
         const fx = Math.cos(p.rotation);
         const fy = Math.sin(p.rotation);
         const rx = -fy;
@@ -2124,7 +2124,7 @@ export class MeadowRenderer {
       case 'malevolent_shrine':
         break;
       case 'limitless_punch': {
-        // Gojo's Cursed-Blue Fist & 4th-Hit Crimson-Obsidian Black Flash!
+        // Blue Energy Fist & 4th-Hit Crimson-Obsidian Flash!
         const fx = Math.cos(p.rotation);
         const fy = Math.sin(p.rotation);
         const isBF = p.gimmick === 'black_flash_punch';
@@ -2144,7 +2144,7 @@ export class MeadowRenderer {
         break;
       }
       case 'hollow_purple': {
-        // Gojo's Imaginary-Mass Hollow Purple: giant ~30x30px sphere fusing Lapse Blue & Reversal Red!
+        // Giant ~30x30px Singularity Sphere fusing Blue & Red energy!
         const fx = Math.cos(p.rotation);
         const fy = Math.sin(p.rotation);
         const rx = -fy;
