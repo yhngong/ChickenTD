@@ -1,4 +1,4 @@
-import { PIXEL_ATLAS } from './sprites';
+import { compileGridSprite, makeFlashSprite, PIXEL_ATLAS } from './sprites';
 
 // Logical 16-bit scene grid (rendered onto a 4x high-DPI backing buffer for razor-sharp text & pixel art!)
 export const PUZZLE_CANVAS_W = 260;
@@ -14,6 +14,381 @@ const BEACH_W = 420;
 const BEACH_H = 240;
 
 const OUTLINE = '#181425';
+
+function mirrorPixelGrid(rows: readonly string[]): string[] {
+  let maxW = 0;
+  for (const r of rows) {
+    if (r.length > maxW) maxW = r.length;
+  }
+  return rows.map((r) => r.padEnd(maxW, '.').split('').reverse().join(''));
+}
+
+interface SeraphimBossSprites {
+  core: HTMLCanvasElement;
+  coreFlash: HTMLCanvasElement;
+  upperL: HTMLCanvasElement;
+  upperR: HTMLCanvasElement;
+  upperLFlash: HTMLCanvasElement;
+  upperRFlash: HTMLCanvasElement;
+  midL: HTMLCanvasElement;
+  midR: HTMLCanvasElement;
+  midLFlash: HTMLCanvasElement;
+  midRFlash: HTMLCanvasElement;
+  lowL: HTMLCanvasElement;
+  lowR: HTMLCanvasElement;
+  lowLFlash: HTMLCanvasElement;
+  lowRFlash: HTMLCanvasElement;
+}
+
+interface DragonPaletteSprites {
+  farWingUp: HTMLCanvasElement;
+  farWingDown: HTMLCanvasElement;
+  nearWingUp: HTMLCanvasElement;
+  nearWingDown: HTMLCanvasElement;
+  body: HTMLCanvasElement;
+  headUpper: HTMLCanvasElement;
+  jawLower: HTMLCanvasElement;
+}
+
+interface BlackFairyBossSprites {
+  normal: DragonPaletteSprites;
+  meltdown: DragonPaletteSprites;
+  flash: DragonPaletteSprites;
+}
+
+let cachedSeraphSprites: SeraphimBossSprites | null = null;
+let cachedDragonSprites: BlackFairyBossSprites | null = null;
+
+function getSeraphimBossSprites(): SeraphimBossSprites {
+  if (cachedSeraphSprites) return cachedSeraphSprites;
+  const pal: Record<string, string> = {
+    O: OUTLINE,
+    W: '#FFFBEB',
+    H: '#FFFFFF',
+    S: '#FDE68A',
+    Y: '#FACC15',
+    G: '#D97706',
+    P: '#FDA4AF',
+    R: '#FB7185',
+    C: '#DC2626',
+    K: '#090D16',
+  };
+
+  // Curved S-arch upper wing fanning into 4 pointed gold-tipped feathers (20x14)
+  const upperRRows = [
+    '..........OOOOOO....',
+    '.......OOOHHHHHHO...',
+    '.....OOHHHWWWWWWYYO.',
+    '....OHHWWWWWWWWYYGO.',
+    '...OHWWSSWWWWWYYOO..',
+    '..OHWSSSWWWWWWOO....',
+    '.OHWSSWWWWWWYYO.....',
+    'OHWSSWWWWWWYYGO.....',
+    'OWSSWWWWWOOHOO......',
+    'OWSWWWWWYYO.........',
+    'OWWWWWWYYGO.........',
+    'OOOWWWOOHOO.........',
+    '...OWWWYYO..........',
+    '...OOOOOOO..........',
+  ];
+
+  // Grand curved middle wing with watching crimson wing-eye & 5 pointed rose-gold feathers (26x15)
+  const midRRows = [
+    '............OOOOOOOO......',
+    '........OOOOHHHHHHHHOOO...',
+    '.....OOOHHHWWWWWWWWWPRRO..',
+    '...OOHHWWWWWWWWWWWWPPRRRO.',
+    '..OHHWWSSWWWWWWWWWWPRROOO.',
+    '.OHWWSSYCYSWWWWWWWPPRRO...',
+    'OHWWSSYCKCYSWWWWWWPRROO...',
+    'OWWSSSSYCYSWWWWWPPPRRO....',
+    'OWWSSSSWWWWWWWWPPRROOO....',
+    'OOWWWWWWWWWWWWPPRRO.......',
+    '..OOWWWWWWWWWPRROOO.......',
+    '....OOOWWWWWPPRRO.........',
+    '.......OOWWWPRROO.........',
+    '.........OOWRRO...........',
+    '..........OOOO............',
+  ];
+
+  // Curved downward-draping swallowtail lower wing with 4 gold-tipped points (19x14)
+  const lowRRows = [
+    '..OOOOO............',
+    '.OHHHWWOOO.........',
+    'OHWWWWWWWWOOO......',
+    'OWSSWWWWWWWWHOOO...',
+    'OWSSWWWWWWWWWWYYO..',
+    '.OWSSWWWWWWWWWYYGO.',
+    '..OOWWWWWWWWOOYYO..',
+    '....OOWWWWWWWYYGO..',
+    '......OOWWWWOOYO...',
+    '........OOWWWYYO...',
+    '.........OOWWYYGO..',
+    '..........OOWWYO...',
+    '...........OYYGO...',
+    '............OOO....',
+  ];
+
+  // Elliptical hollow halo + starlight crown + mandorla body + almond eye + curved stoles (22x33)
+  const coreRows = [
+    '..........OO..........',
+    '.........OYYO.........',
+    '........OYHHYO........',
+    '.........OYYO.........',
+    '.....OOOOOOOOOOOO.....',
+    '...OOYYYYHHHHYYYYOO...',
+    '..OYYGOOOOOOOOOOGYYO..',
+    '...OOYYYYYYYYYYYYOO...',
+    '.....OOOOOOOOOOOO.....',
+    '.........OOOO.........',
+    '.......OOWWWWOO.......',
+    '.....OOWWHHHHWWO......',
+    '....OWWGGGGGGGGWWO....',
+    '...OWWGWWWWWWWWGWWO...',
+    '..OWWGWOOOOOOOOOWGWO..',
+    '..OWWGOHWWCCWWHOGWWO..',
+    '.OWWGWOWCRYYRCWOWGWWO.',
+    '.OWWGWOWCYKKYCWOWGWWO.',
+    '.OWWGWOWCRYYRCWOWGWWO.',
+    '..OWWGOWWWCCWWWOGWWO..',
+    '..OWWGWOOOOOOOOOWGWO..',
+    '...OWWGWWWWWWWWGWWO...',
+    '....OWWGGGGGGGGWWO....',
+    '.....OOWWSSSSWWOO.....',
+    '.......OOWWWWOO.......',
+    '......OOYYOOYYOO......',
+    '.....OYYGO..OGYYO.....',
+    '....OYYGO....OGYYO....',
+    '....OYYO......OYYO....',
+    '...OYYGO......OGYYO...',
+    '...OYYO........OYYO...',
+    '..OYYO..........OYYO..',
+    '..OOO............OOO..',
+  ];
+
+  const core = compileGridSprite(coreRows, pal);
+  const upperR = compileGridSprite(upperRRows, pal);
+  const upperL = compileGridSprite(mirrorPixelGrid(upperRRows), pal);
+  const midR = compileGridSprite(midRRows, pal);
+  const midL = compileGridSprite(mirrorPixelGrid(midRRows), pal);
+  const lowR = compileGridSprite(lowRRows, pal);
+  const lowL = compileGridSprite(mirrorPixelGrid(lowRRows), pal);
+
+  cachedSeraphSprites = {
+    core,
+    coreFlash: makeFlashSprite(core),
+    upperL,
+    upperR,
+    upperLFlash: makeFlashSprite(upperL),
+    upperRFlash: makeFlashSprite(upperR),
+    midL,
+    midR,
+    midLFlash: makeFlashSprite(midL),
+    midRFlash: makeFlashSprite(midR),
+    lowL,
+    lowR,
+    lowLFlash: makeFlashSprite(lowL),
+    lowRFlash: makeFlashSprite(lowR),
+  };
+  return cachedSeraphSprites;
+}
+
+function getBlackFairyBossSprites(): BlackFairyBossSprites {
+  if (cachedDragonSprites) return cachedDragonSprites;
+
+  // Curved scalloped foreground bat-dragon wing: Upstroke (28x21) & Downstroke (28x21)
+  const nearWingUpRows = [
+    '...........OO...............',
+    '..........OHHO..............',
+    '........OOPPPOO.............',
+    '......OOPPDDDPPOOO..........',
+    '.....OPPDDDDDDDPPPPOOO......',
+    '....OPDDDDVDDDDDDDDPPPOO....',
+    '...OPDDDDDVDDDDDDDDDDDPPO...',
+    '..OPDDDDDDVDDDDDDVDDDDDPPO..',
+    '.OPDDDDDDDVDDDDDDVDDDDDDPO..',
+    '.OPDDVDDDDVDDDDDDVDDDDDOO...',
+    'OOPDDVDDDDVDDDDDDVDDDPO.....',
+    'OPDDDVDDDDVDDDDDOVDDPO......',
+    'OPDDDVDDDDVDDDO..OVPO.......',
+    'OPDDDVDDDDVDPO....OO........',
+    '.OOPDVDDDDVPO...............',
+    '...OOVDDDPO.................',
+    '.....OOPPO..................',
+    '.......OO...................',
+    '............................',
+    '............................',
+    '............................',
+  ];
+
+  const nearWingDownRows = [
+    '............................',
+    '............................',
+    '.........OOOO...............',
+    '........OHHPOOO.............',
+    '......OOPPDDDDPPOOO.........',
+    '....OOPPDDDDDDDDDPPPOO......',
+    '...OPPDDDDVDDDDDDDDDPPOO....',
+    '..OPPDDDDDVDDDDDDVDDDDPPO...',
+    '.OPDDDDDDDVDDDDDDVDDDDDPPO..',
+    'OOPDDVDDDDVDDDDDDVDDDDDDPPO.',
+    'OPDDDVDDDDVDDDDDDVDDDDDDPO..',
+    'OPDDDVDDDDVDDDDDDVDDDDPOO...',
+    '.OPDDVDDDDVDDDDDOVDDPO......',
+    '..OOPVDDDDVDDDO..OVPO.......',
+    '....OVDDDDVDPO....OO........',
+    '.....OOPDDVPO...............',
+    '.......OOPPO................',
+    '.........OO.................',
+    '............................',
+    '............................',
+    '............................',
+  ];
+
+  // Curved scalloped far wing sweeping left behind the neck (20x17)
+  const farWingUpRows = mirrorPixelGrid([
+    '........OO..........',
+    '.......OHHO.........',
+    '.....OOPPPPOO.......',
+    '...OOPDDDDDDPPOO....',
+    '..OPDDDDVDDDDDPPO...',
+    '.OPDDDDDVDDDDDDPPO..',
+    'OPDDVDDDVDDDDDDDPPO.',
+    'OPDDVDDDVDDDDDDPOO..',
+    'OPDDVDDDVDDDDPOO....',
+    '.OPDVDDDVDDOO.......',
+    '..OOVDDDVPO.........',
+    '....OOPPPO..........',
+    '......OO............',
+    '....................',
+  ]);
+
+  const farWingDownRows = mirrorPixelGrid([
+    '....................',
+    '....................',
+    '......OOOO..........',
+    '....OOHHDPPOO.......',
+    '..OOPDDDDDDDPPOO....',
+    '.OPDDDDVDDDDDDPPO...',
+    'OPDDVDDVDDDDDDDPPO..',
+    'OPDDVDDVDDDDDDDDPPO.',
+    'OPDDVDDVDDDDDDDPOO..',
+    '.OPDVDDVDDDDDPOO....',
+    '..OOVDDVDDOOO.......',
+    '....OOPVPO..........',
+    '......OOO...........',
+    '....................',
+  ]);
+
+  // S-curved dragon neck, dorsal spines, glowing belly scutes, heart core, clawed legs & S-curved spade tail (38x26)
+  const bodyRows = [
+    '.......OOOOOO.........................',
+    '......ODMMMMOPO.......................',
+    '.....ODVMMMMMMPO......................',
+    '....ODMMMMMMMMOO......................',
+    '....ODMMMMMMMOPO......................',
+    '...ODVMMMMMMMMMPO.....................',
+    '...ODMMMMMMMMMMOO.....................',
+    '..ODVMMDDDDDDDMMOPO...................',
+    '..ODMMDDDDPDDDDMMMPO.............OOO..',
+    '.ODVMMDDDPVPDDDDMMMOO...........OPVPO.',
+    '.ODMMDDDDPVVPDDDDMMMDOPO.......OPVVVPO',
+    '.ODVMMDDDPVPDDDDDMMMMMMPO.....OOPPPPPO',
+    '.ODMMDDDDDPDDDDDDMMMMMMOO....ODDDPPO..',
+    '..ODVMMDDDDDDDDDDMMMMMMMDO..ODDDOO....',
+    '..ODMMMDDDDDDDDDDDMMMMMMMDOODDDO......',
+    '...ODVMMMDDDDDDDDDDMMMMMMMMDDDO.......',
+    '....OOMMMMDDDDDDDDDMMMMMMMMDOO........',
+    '.....OODMMMMDDDDDDMMMMMMMMDO..........',
+    '....ODLMMMMMOOOOOOMMMMMMMLMDO.........',
+    '...ODLLMMMDO.....OODMMMMLLLMDO........',
+    '...ODLLMMDO.......OODMMMLLMMDO........',
+    '..OOODLMDO.........OODMMLLMDO.........',
+    '.OHHOOHHO.........OHHOOHHOO...........',
+    'OH.HO.H.O........OH.HO.H.O............',
+    'O..O..O..........O..O..O..............',
+    '......................................',
+  ];
+
+  // Horned dragon skull with S-curved swept crown horns & curved reptilian snout + hooked tip (26x14)
+  const headUpperRows = [
+    '..................OOOOOO..',
+    '...............OOOPPPPPO..',
+    '............OOODDDPPPPOO..',
+    '..........OODDDDDDOOOOO...',
+    '........OODDDDDDDPPPPPPO..',
+    '......OODDDDDMMMMMMMMDOO..',
+    '....OODDMMMMMMRRRRMMMDO...',
+    '...ODDMMMMMMMRYKYRMMMDOO..',
+    '..ODDMMMVMMMMMRRRRMMMMDO..',
+    '.ODMMMMMMMMMMMMMMMMMMMMDO.',
+    'ODMMMMMMMMMMMMMMMOOOOOMMDO',
+    'OHDMMOOOOOOOOOOOO....OMMDO',
+    '.OHO..OHO..OHO.......OMDO.',
+    '..O....O....O.........OO..',
+  ];
+
+  // Articulated curved lower dragon mandible with upturned fangs (18x6)
+  const jawLowerRows = [
+    '..O....O..........',
+    '.OHO..OHO.....OOO.',
+    'ODMMMMMMMOOOOOMMDO',
+    '.ODDMMMMMMMMMMMDO.',
+    '..OOODDDDDDDDDOO..',
+    '.....OOOOOOOOO....',
+  ];
+
+  const makeSet = (pal: Record<string, string>): DragonPaletteSprites => ({
+    farWingUp: compileGridSprite(farWingUpRows, pal),
+    farWingDown: compileGridSprite(farWingDownRows, pal),
+    nearWingUp: compileGridSprite(nearWingUpRows, pal),
+    nearWingDown: compileGridSprite(nearWingDownRows, pal),
+    body: compileGridSprite(bodyRows, pal),
+    headUpper: compileGridSprite(headUpperRows, pal),
+    jawLower: compileGridSprite(jawLowerRows, pal),
+  });
+
+  const normalPal: Record<string, string> = {
+    O: OUTLINE,
+    D: '#09090B',
+    M: '#18181B',
+    L: '#27272A',
+    P: '#9333EA',
+    V: '#E879F9',
+    R: '#F43F5E',
+    Y: '#FEF08A',
+    K: '#05030A',
+    H: '#F8FAFC',
+  };
+
+  const meltdownPal: Record<string, string> = {
+    O: OUTLINE,
+    D: '#09090B',
+    M: '#1F121D',
+    L: '#3F1D2E',
+    P: '#F43F5E',
+    V: '#FEF08A',
+    R: '#FFFFFF',
+    Y: '#FACC15',
+    K: '#05030A',
+    H: '#FFFFFF',
+  };
+
+  const normal = makeSet(normalPal);
+  const meltdown = makeSet(meltdownPal);
+  const flash: DragonPaletteSprites = {
+    farWingUp: makeFlashSprite(normal.farWingUp),
+    farWingDown: makeFlashSprite(normal.farWingDown),
+    nearWingUp: makeFlashSprite(normal.nearWingUp),
+    nearWingDown: makeFlashSprite(normal.nearWingDown),
+    body: makeFlashSprite(normal.body),
+    headUpper: makeFlashSprite(normal.headUpper),
+    jawLower: makeFlashSprite(normal.jawLower),
+  };
+
+  cachedDragonSprites = { normal, meltdown, flash };
+  return cachedDragonSprites;
+}
 
 // Battle Box Geometry (Dodge Box vs Wide Menu/Mash Box)
 const DODGE_BOX_X = 74;
@@ -2998,235 +3373,38 @@ export class VaultPuzzleGame {
   }
 
   private drawSeraphimPixelBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
-    const hoverY = this.bossY + Math.sin(nowSec * 3.2) * 2.2;
-    const cx = this.bossX;
+    const spr = getSeraphimBossSprites();
+    const hoverY = Math.round(this.bossY + Math.sin(nowSec * 3.2) * 2);
+    const cx = Math.round(this.bossX);
     const flash = this.bossHitFlash > 0.2;
 
-    // 1. Twin Revolving Golden Ophanim Throne Rings behind Seraphim
-    const ringSpin = Math.sin(nowSec * 1.6) * 0.16;
-    for (const tilt of [-0.46 + ringSpin, 0.46 - ringSpin]) {
-      ctx.save();
-      ctx.translate(cx, hoverY);
-      ctx.rotate(tilt);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 20, 7.5, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-      ctx.strokeStyle = flash ? '#FFFFFF' : '#F59E0B';
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-      // Orbiting Ruby Eye-Gems on the Ophanim Rings
-      for (let a = 0; a < 4; a++) {
-        const ang = nowSec * 1.8 + a * (Math.PI * 0.5);
-        const ex = Math.cos(ang) * 20;
-        const ey = Math.sin(ang) * 7.5;
-        ctx.fillStyle = '#EF4444';
-        ctx.beginPath();
-        ctx.arc(ex, ey, 1.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+    // 1. Pixel-Stepped Revolving Golden Ophanim Ring behind Seraphim (100% crisp 1px blocks!)
+    for (let i = 0; i < 20; i++) {
+      const ang = (Math.PI * 2 * i) / 20 + nowSec * 1.4;
+      const rx = Math.round(cx + Math.cos(ang) * 19);
+      const ry = Math.round(hoverY + 1 + Math.sin(ang) * 7 - Math.cos(ang) * 4);
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(rx - 1, ry - 1, 3, 3);
+      ctx.fillStyle = flash ? '#FFFFFF' : i % 5 === 0 ? '#EF4444' : '#FACC15';
+      ctx.fillRect(rx, ry, i % 5 === 0 ? 2 : 1, i % 5 === 0 ? 2 : 1);
     }
 
-    // 2. Radiant Curved Elliptical Crown Halo + Starlight Gleam
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(cx, hoverY - 18.5, 9.5, 2.7, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    ctx.strokeStyle = flash ? '#FFFFFF' : '#FACC15';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.strokeStyle = '#FEF9C3';
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
-    // 4-Point Celestial Crown Star above Halo
-    ctx.fillStyle = '#FEF08A';
-    ctx.beginPath();
-    ctx.moveTo(cx, hoverY - 24);
-    ctx.quadraticCurveTo(cx + 0.8, hoverY - 21.5, cx + 3, hoverY - 21);
-    ctx.quadraticCurveTo(cx + 0.8, hoverY - 20.5, cx, hoverY - 18);
-    ctx.quadraticCurveTo(cx - 0.8, hoverY - 20.5, cx - 3, hoverY - 21);
-    ctx.quadraticCurveTo(cx - 0.8, hoverY - 21.5, cx, hoverY - 24);
-    ctx.fill();
-    ctx.restore();
+    // 2. Six Articulated Curved Multi-Feathered Pixel Wings (integer-snapped!)
+    const upFlap = Math.round(Math.sin(nowSec * 6.5) * 2);
+    const midFlap = Math.round(Math.sin(nowSec * 6.5 - 0.9) * 2);
+    const lowFlap = Math.round(Math.sin(nowSec * 6.5 - 1.8) * 2);
 
-    // 3. Six Sweeping Curved Multi-Feathered Angelic Wings (ZERO Rectangles!)
-    const wingSpecs = [
-      { dy: -5.5, reach: 24, lift: -13, drop: 2, feathers: 4, ph: 0.0, tipCol: '#FACC15', hasEye: false },
-      { dy: 0.5, reach: 30, lift: -7, drop: 7, feathers: 5, ph: 0.85, tipCol: '#FB7185', hasEye: true },
-      { dy: 6.5, reach: 22, lift: 2, drop: 13, feathers: 4, ph: 1.7, tipCol: '#FACC15', hasEye: false },
-    ];
+    ctx.drawImage(flash ? spr.upperLFlash : spr.upperL, cx - 25, hoverY - 15 + upFlap);
+    ctx.drawImage(flash ? spr.upperRFlash : spr.upperR, cx + 5, hoverY - 15 + upFlap);
 
-    for (const w of wingSpecs) {
-      const flapRad = Math.sin(nowSec * 6.5 - w.ph) * 0.13;
-      for (const dir of [-1, 1] as const) {
-        ctx.save();
-        ctx.translate(cx + dir * 5.5, hoverY + w.dy);
-        ctx.scale(dir, 1);
-        ctx.rotate(flapRad);
+    ctx.drawImage(flash ? spr.lowLFlash : spr.lowL, cx - 23, hoverY + 1 + lowFlap);
+    ctx.drawImage(flash ? spr.lowRFlash : spr.lowR, cx + 4, hoverY + 1 + lowFlap);
 
-        // Outer Curved Primary Wing Silhouette with Scalloped Pointed Feathers
-        ctx.beginPath();
-        ctx.moveTo(0, -2.2);
-        // Graceful S-curved leading wing arch out to wingtip!
-        ctx.bezierCurveTo(
-          w.reach * 0.32,
-          w.lift - 3,
-          w.reach * 0.72,
-          w.lift,
-          w.reach,
-          w.lift * 0.35
-        );
-        // Individual curved pointed primary flight feathers fanning back to root!
-        for (let f = 0; f < w.feathers; f++) {
-          const t0 = f / w.feathers;
-          const t1 = (f + 1) / w.feathers;
-          const tipX = w.reach * (1 - t0 * 0.74);
-          const tipY = w.lift * 0.35 + (w.drop - w.lift * 0.35) * t0;
-          const notchX = w.reach * (1 - (t0 + 0.55 / w.feathers) * 0.78) - 2.6;
-          const notchY = w.lift * 0.35 + (w.drop - w.lift * 0.35) * ((t0 + t1) * 0.5) - 0.8;
-          const nextX = f === w.feathers - 1 ? 0 : w.reach * (1 - t1 * 0.74);
-          const nextY = f === w.feathers - 1 ? 3.2 : w.lift * 0.35 + (w.drop - w.lift * 0.35) * t1;
-          ctx.quadraticCurveTo(tipX - 1.2, tipY + 1.8, notchX, notchY);
-          ctx.quadraticCurveTo(notchX + 1.4, nextY - 0.6, nextX, nextY);
-        }
-        ctx.closePath();
+    ctx.drawImage(flash ? spr.midLFlash : spr.midL, cx - 31, hoverY - 8 + midFlap);
+    ctx.drawImage(flash ? spr.midRFlash : spr.midR, cx + 5, hoverY - 8 + midFlap);
 
-        ctx.fillStyle = flash ? '#FFFFFF' : w.tipCol;
-        ctx.fill();
-        ctx.strokeStyle = OUTLINE;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        // Inner Cream-Ivory Secondary Feather Layer (curved inner fan)
-        ctx.beginPath();
-        ctx.moveTo(0, -1.6);
-        ctx.bezierCurveTo(
-          w.reach * 0.28,
-          w.lift * 0.82 - 2,
-          w.reach * 0.62,
-          w.lift * 0.75,
-          w.reach * 0.78,
-          w.lift * 0.25 + 1
-        );
-        ctx.quadraticCurveTo(w.reach * 0.42, w.drop * 0.62, 0, 2.2);
-        ctx.closePath();
-        ctx.fillStyle = flash ? '#FFFFFF' : '#FFFBEB';
-        ctx.fill();
-
-        // Golden Shoulder Covert Arch + Feather Quill Lines
-        ctx.beginPath();
-        ctx.moveTo(0, -1.5);
-        ctx.quadraticCurveTo(w.reach * 0.24, w.lift * 0.55 - 1.5, w.reach * 0.46, w.lift * 0.2);
-        ctx.quadraticCurveTo(w.reach * 0.22, 1.2, 0, 1.4);
-        ctx.closePath();
-        ctx.fillStyle = flash ? '#FFFFFF' : '#FDE68A';
-        ctx.fill();
-
-        // Watching Crimson Seraphic Wing-Eye on the Grand Middle Wings
-        if (w.hasEye && !flash) {
-          const ex = w.reach * 0.36;
-          const ey = w.lift * 0.18 + 0.8;
-          ctx.fillStyle = '#DC2626';
-          ctx.beginPath();
-          ctx.ellipse(ex, ey, 2.6, 1.5, -0.15, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#FEF08A';
-          ctx.beginPath();
-          ctx.arc(ex, ey, 0.9, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#090D16';
-          ctx.fillRect(ex - 0.3, ey - 1.1, 0.6, 2.2);
-        }
-
-        ctx.restore();
-      }
-    }
-
-    // 4. Flowing Curved Golden-Trimmed Celestial Ribbons / Stoles below Core
-    for (const dir of [-1, 1] as const) {
-      const sway = Math.sin(nowSec * 4.2 + dir) * 1.8;
-      ctx.beginPath();
-      ctx.moveTo(cx + dir * 2, hoverY + 7);
-      ctx.bezierCurveTo(
-        cx + dir * 6,
-        hoverY + 12,
-        cx + dir * 3 + sway,
-        hoverY + 17,
-        cx + dir * 7 + sway,
-        hoverY + 21
-      );
-      ctx.quadraticCurveTo(cx + dir * 3 + sway, hoverY + 18, cx + dir * 0.5, hoverY + 9);
-      ctx.closePath();
-      ctx.fillStyle = flash ? '#FFFFFF' : '#FACC15';
-      ctx.fill();
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-    }
-
-    // 5. Sculpted Teardrop-Mandorla Seraphic Core & Golden Filigree Frame
-    ctx.beginPath();
-    ctx.moveTo(cx, hoverY - 11.5);
-    ctx.bezierCurveTo(cx + 10.5, hoverY - 7, cx + 10.5, hoverY + 7, cx, hoverY + 11.5);
-    ctx.bezierCurveTo(cx - 10.5, hoverY + 7, cx - 10.5, hoverY - 7, cx, hoverY - 11.5);
-    ctx.closePath();
-    ctx.fillStyle = flash ? '#FFFFFF' : '#FFFBEB';
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(cx, hoverY - 9.2);
-    ctx.bezierCurveTo(cx + 7.8, hoverY - 5, cx + 7.8, hoverY + 5, cx, hoverY + 9.2);
-    ctx.bezierCurveTo(cx - 7.8, hoverY + 5, cx - 7.8, hoverY - 5, cx, hoverY - 9.2);
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-
-    // 6. Detailed Almond-Curved All-Seeing Central Eye
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(cx - 6.8, hoverY);
-    ctx.quadraticCurveTo(cx, hoverY - 5.6, cx + 6.8, hoverY);
-    ctx.quadraticCurveTo(cx, hoverY + 5.6, cx - 6.8, hoverY);
-    ctx.closePath();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-    ctx.clip();
-
-    // Layered Crimson -> Amber -> Gold Iris
-    ctx.fillStyle = flash ? '#FACC15' : '#DC2626';
-    ctx.beginPath();
-    ctx.arc(cx - 0.5, hoverY, 4.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#F59E0B';
-    ctx.beginPath();
-    ctx.arc(cx - 0.5, hoverY, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FEF08A';
-    ctx.beginPath();
-    ctx.arc(cx - 0.5, hoverY, 1.7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sharp Vertical Slit Pupil + Twin Starlight Specular Highlights
-    ctx.fillStyle = '#090D16';
-    ctx.beginPath();
-    ctx.ellipse(cx - 0.6, hoverY, 0.85, 3.3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(cx - 2.2, hoverY - 1.3, 0.9, 0, Math.PI * 2);
-    ctx.arc(cx + 1.1, hoverY + 1.1, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    // 3. Detailed Pixel-Art Seraphic Halo, Mandorla Core, Almond Eye & Curved Stoles
+    ctx.drawImage(flash ? spr.coreFlash : spr.core, cx - 11, hoverY - 19);
   }
 
   private drawTrexPixelBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
@@ -3742,323 +3920,53 @@ export class VaultPuzzleGame {
   }
 
   private drawBlackFairyDragonBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
+    const allSets = getBlackFairyBossSprites();
     const meltdown = this.isFairySelfDestructTurn();
-    const jitter = meltdown ? Math.sin(nowSec * 52) * 1.8 : 0;
-    const cx = this.bossX + 2 + jitter;
-    const cy = this.bossY + 6;
     const flash = this.bossHitFlash > 0.2;
-    const wingBeat = Math.sin(nowSec * (meltdown ? 13 : 4.6));
+    const set = flash
+      ? allSets.flash
+      : meltdown
+      ? Math.floor(nowSec * 14) % 2 === 0
+        ? allSets.meltdown
+        : allSets.normal
+      : allSets.normal;
 
-    const scaleDark = flash ? '#CBD5E1' : '#09090B';
-    const scaleMid = flash ? '#F8FAFC' : '#18181B';
-    const scaleHighlight = flash ? '#FFFFFF' : '#27272A';
-    const flameEdge = meltdown
-      ? Math.floor(nowSec * 16) % 2 === 0
-        ? '#F43F5E'
-        : '#FEF08A'
-      : '#9333EA';
-    const flameBright = meltdown ? '#FFFFFF' : '#E879F9';
+    const jitter = meltdown ? Math.round(Math.sin(nowSec * 52) * 2) : 0;
+    const cx = Math.round(this.bossX - 2 + jitter);
+    const cy = Math.round(this.bossY + 2);
+    const wingWave = Math.sin(nowSec * (meltdown ? 13 : 4.8));
+    const wingsUp = wingWave >= 0;
+    const wingBob = Math.round(wingWave * 2);
+    const jawDrop = meltdown ? 3 : Math.floor(nowSec * 4.5) % 2 === 0 ? 2 : 0;
 
-    // Helper to draw a curved scalloped Bat-Fairy Dragon Wing (Far & Near Wing)
-    const drawDragonWing = (
-      ox: number,
-      oy: number,
-      spanX: number,
-      archY: number,
-      scaleFactor: number,
-      alpha: number
-    ) => {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(ox, oy);
-      ctx.scale(scaleFactor, scaleFactor);
+    // 1. Far Curved Scalloped Bat-Dragon Wing (behind neck)
+    ctx.drawImage(
+      wingsUp ? set.farWingUp : set.farWingDown,
+      cx - 24,
+      cy - 22 - wingBob
+    );
 
-      const tipX = spanX;
-      const tipY = archY - 6;
-      const f1x = spanX * 0.92;
-      const f1y = archY + 6;
-      const f2x = spanX * 0.62;
-      const f2y = archY + 13;
-      const f3x = spanX * 0.3;
-      const f3y = archY + 15;
+    // 2. S-Curved Serpentine Dragon Body, Dorsal Spines, Clawed Legs & Coiled Spade Tail
+    ctx.drawImage(set.body, cx - 15, cy - 12);
 
-      // Curved Wing-Arm Leading Edge + Deeply Scalloped Bat-Wing Membranes
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(spanX * 0.22, archY - 12, spanX * 0.65, archY - 13, tipX, tipY);
-      ctx.quadraticCurveTo(spanX * 0.86, archY - 1, f1x, f1y);
-      ctx.quadraticCurveTo(spanX * 0.74, archY + 5, f2x, f2y);
-      ctx.quadraticCurveTo(spanX * 0.44, archY + 8, f3x, f3y);
-      ctx.quadraticCurveTo(spanX * 0.14, 7, -1, 4);
-      ctx.closePath();
+    // 3. Near Foreground Curved Scalloped Bat-Dragon Wing (arching up & right)
+    ctx.drawImage(
+      wingsUp ? set.nearWingUp : set.nearWingDown,
+      cx - 2,
+      cy - 26 + wingBob
+    );
 
-      ctx.fillStyle = scaleDark;
-      ctx.fill();
-      ctx.strokeStyle = flameEdge;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Glowing Curved Fairy-Vein Finger Spars inside the Membrane
-      ctx.strokeStyle = flameBright;
-      ctx.lineWidth = 0.9;
-      for (const [fx, fy] of [
-        [f1x, f1y],
-        [f2x, f2y],
-        [f3x, f3y],
-      ]) {
-        ctx.beginPath();
-        ctx.moveTo(spanX * 0.45, archY - 9);
-        ctx.quadraticCurveTo(fx * 0.72, (archY - 6 + fy) * 0.5, fx, fy);
-        ctx.stroke();
-      }
-
-      // Hooked Ivory Wing-Thumb Claw at the Wing Bend
-      ctx.fillStyle = '#F8FAFC';
-      ctx.beginPath();
-      ctx.moveTo(spanX * 0.44, archY - 10.5);
-      ctx.quadraticCurveTo(spanX * 0.48, archY - 15.5, spanX * 0.54, archY - 14);
-      ctx.quadraticCurveTo(spanX * 0.49, archY - 11.5, spanX * 0.47, archY - 9.5);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.restore();
-    };
-
-    // 1. Far Wing (sweeping behind neck) & Whipping S-Curved Spiked Tail
-    drawDragonWing(cx - 5, cy - 11, -18, -11 - wingBeat * 4, 0.88, 0.92);
-
-    const tailSway = Math.sin(nowSec * 5.2) * 3.5;
-    ctx.beginPath();
-    ctx.moveTo(cx + 8, cy + 5);
-    ctx.bezierCurveTo(cx + 18, cy + 12, cx + 22, cy - 2 + tailSway, cx + 29, cy + 2 + tailSway);
-    ctx.bezierCurveTo(cx + 22, cy + 4 + tailSway, cx + 17, cy + 16, cx + 6, cy + 9);
-    ctx.closePath();
-    ctx.fillStyle = scaleDark;
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Curved Spade-Barbed Fairy-Flame Tail Blade
-    const tx = cx + 29;
-    const ty = cy + 2 + tailSway;
-    ctx.beginPath();
-    ctx.moveTo(tx - 2, ty);
-    ctx.quadraticCurveTo(tx + 2, ty - 4.5, tx + 6.5, ty - 0.5);
-    ctx.quadraticCurveTo(tx + 2, ty + 4, tx - 2, ty + 1.5);
-    ctx.closePath();
-    ctx.fillStyle = flameEdge;
-    ctx.fill();
-
-    // 2. Sculpted S-Curved Dragon Torso, Arched Serpentine Neck & Dorsal Spines
-    ctx.beginPath();
-    // Throat & S-curved chest front (arching down from jaw to belly)
-    ctx.moveTo(cx - 11, cy - 16);
-    ctx.bezierCurveTo(cx - 15, cy - 9, cx - 15, cy + 3, cx - 7, cy + 10);
-    // Curved underbelly to haunch
-    ctx.quadraticCurveTo(cx + 3, cy + 13, cx + 11, cy + 7);
-    // Muscular arched back & serpentine neck rear up to occiput
-    ctx.bezierCurveTo(cx + 13, cy - 3, cx + 4, cy - 9, cx - 3, cy - 20);
-    ctx.closePath();
-    ctx.fillStyle = scaleMid;
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Inner Obsidian Scale Shadow Plate
-    ctx.beginPath();
-    ctx.moveTo(cx - 8, cy - 12);
-    ctx.bezierCurveTo(cx - 10, cy - 4, cx - 8, cy + 5, cx + 1, cy + 8);
-    ctx.bezierCurveTo(cx + 9, cy + 5, cx + 8, cy - 5, cx - 2, cy - 15);
-    ctx.closePath();
-    ctx.fillStyle = scaleDark;
-    ctx.fill();
-
-    // Segmented Glowing Violet/Crimson Throat & Belly Scutes
-    ctx.strokeStyle = flameEdge;
-    ctx.lineWidth = 1.1;
-    for (let s = 0; s < 5; s++) {
-      const sy = cy - 9 + s * 3.8;
-      const sx = cx - 12.2 + Math.abs(s - 2) * 0.9;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(sx + 3.2, sy + 1.1, sx + 5.5, sy + 0.2);
-      ctx.stroke();
+    // 4. Pixel Dragonfire Breath Flicker inside Open Maw
+    if (jawDrop > 0 && !flash) {
+      ctx.fillStyle = meltdown ? '#F43F5E' : '#A855F7';
+      ctx.fillRect(cx - 25, cy - 10, 7, 3);
+      ctx.fillStyle = meltdown ? '#FEF08A' : '#E879F9';
+      ctx.fillRect(cx - 27, cy - 9, 5, 2);
     }
 
-    // Swept Curved Dorsal Spines along Neck & Back
-    ctx.fillStyle = flameEdge;
-    for (const [ spX, spY, spH ] of [
-      [cx - 3, cy - 19, 4.5],
-      [cx + 1, cy - 14, 5.0],
-      [cx + 5, cy - 8, 4.5],
-      [cx + 9, cy - 1, 4.0],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(spX - 1.5, spY + 1);
-      ctx.quadraticCurveTo(spX + 2.5, spY - spH, spX + 4.5, spY - spH + 1.5);
-      ctx.quadraticCurveTo(spX + 1.8, spY - 0.5, spX + 1, spY + 2.5);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Blazing Abyssal Dragon Heart Core (fractures wildly at 0 HP Self-Destruct!)
-    ctx.beginPath();
-    ctx.moveTo(cx - 3, cy - 5.5);
-    ctx.quadraticCurveTo(cx + 2.5, cy - 2, cx - 2, cy + 4.5);
-    ctx.quadraticCurveTo(cx - 7.5, cy - 1, cx - 3, cy - 5.5);
-    ctx.closePath();
-    ctx.fillStyle = flameEdge;
-    ctx.fill();
-    ctx.fillStyle = flameBright;
-    ctx.beginPath();
-    ctx.arc(cx - 2.6, cy - 0.8, meltdown ? 2.6 : 1.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 3. Fore & Hind Muscular Legs with Curved 3-Toed Dragon Talons
-    for (const lx of [cx - 8, cx + 4]) {
-      ctx.beginPath();
-      ctx.moveTo(lx - 2, cy + 7);
-      ctx.quadraticCurveTo(lx - 4, cy + 11, lx - 5, cy + 13);
-      ctx.lineTo(lx + 2, cy + 13);
-      ctx.quadraticCurveTo(lx + 3, cy + 10, lx + 2, cy + 7);
-      ctx.closePath();
-      ctx.fillStyle = scaleHighlight;
-      ctx.fill();
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-
-      // Curved Hooked Ivory Claws
-      ctx.fillStyle = '#F8FAFC';
-      for (let c = 0; c < 3; c++) {
-        const clx = lx - 5.5 + c * 2.4;
-        ctx.beginPath();
-        ctx.moveTo(clx + 1.5, cy + 12.2);
-        ctx.quadraticCurveTo(clx - 1.2, cy + 13.5, clx - 1.6, cy + 15.2);
-        ctx.quadraticCurveTo(clx + 0.6, cy + 14.4, clx + 2.2, cy + 13);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-
-    // 4. Near Foreground Curved Bat-Fairy Dragon Wing (sweeping grandly up & right)
-    drawDragonWing(cx + 1, cy - 9, 25, -13 + wingBeat * 5.5, 1.0, 1.0);
-
-    // 5. Detailed Horned Dragon Skull with a Curved Reptilian Snout & Hooked Jaws!
-    const hx = cx - 9;
-    const hy = cy - 19;
-    const jawAngle = meltdown ? 0.34 : 0.1 + Math.max(0, Math.sin(nowSec * 4.2)) * 0.16;
-
-    // Swept-Back S-Curved Twin Obsidian Crown Horns
-    for (const [dy, len, lift] of [
-      [-3.5, 15, -9.5],
-      [-1.0, 12, -5.5],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(hx + 2, hy + dy);
-      ctx.bezierCurveTo(hx + 7, hy + dy + lift * 0.8, hx + 11, hy + dy + lift * 0.4, hx + len, hy + dy + lift);
-      ctx.bezierCurveTo(hx + 11, hy + dy + lift * 0.2 + 2.2, hx + 6, hy + dy + 2.2, hx + 1, hy + dy + 2.6);
-      ctx.closePath();
-      ctx.fillStyle = scaleDark;
-      ctx.fill();
-      ctx.strokeStyle = flameEdge;
-      ctx.lineWidth = 1.0;
-      ctx.stroke();
-    }
-
-    // Articulated Curved Lower Jaw + Glowing Dragonfire Maw
-    ctx.save();
-    ctx.translate(hx - 1, hy + 2.5);
-    ctx.rotate(-jawAngle);
-    if (jawAngle > 0.14) {
-      ctx.fillStyle = flameBright;
-      ctx.beginPath();
-      ctx.ellipse(-6.5, -1.2, 5.5, 2.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.moveTo(2, -0.5);
-    // Curved lower mandible tapering out to an upturned chin-hook!
-    ctx.bezierCurveTo(-4, 3.8, -11, 3.4, -14.8, 0.2);
-    ctx.quadraticCurveTo(-13.8, -1.6, -12.2, -0.4);
-    ctx.quadraticCurveTo(-6, 1.2, 1.5, -2.0);
-    ctx.closePath();
-    ctx.fillStyle = scaleMid;
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    // Lower Curved Fang
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.moveTo(-11.5, 0.2);
-    ctx.quadraticCurveTo(-11.2, -2.4, -10.2, -2.6);
-    ctx.lineTo(-9.6, 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Sculpted Upper Dragon Skull + Curved Nasal Bridge & Hooked Snout!
-    ctx.beginPath();
-    // Occiput & fierce brow ridge
-    ctx.moveTo(hx + 4.5, hy + 1.5);
-    ctx.bezierCurveTo(hx + 5, hy - 4.5, hx - 1, hy - 6.5, hx - 5.5, hy - 4.2);
-    // Smoothly curved reptilian snout bridge arching down to hooked predatory snout-tip!
-    ctx.bezierCurveTo(hx - 10.5, hy - 3.8, hx - 15.5, hy - 1.5, hx - 17.2, hy + 1.8);
-    // Hooked upper beak/fang point curving down at the tip of the snout!
-    ctx.quadraticCurveTo(hx - 16.5, hy + 3.6, hx - 14.6, hy + 1.6);
-    // Curved upper gumline sweeping back to cheek horn
-    ctx.bezierCurveTo(hx - 10.5, hy + 0.8, hx - 5, hy + 2.2, hx + 2.5, hy + 2.6);
-    // Swept cheek spike
-    ctx.lineTo(hx + 5.8, hy + 3.4);
-    ctx.closePath();
-
-    ctx.fillStyle = scaleMid;
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    // Dark Snout Scale Ridge & Flared Glowing Nostril
-    ctx.beginPath();
-    ctx.moveTo(hx - 4, hy - 3.2);
-    ctx.quadraticCurveTo(hx - 10.5, hy - 2.6, hx - 15.5, hy + 0.4);
-    ctx.strokeStyle = scaleHighlight;
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-
-    ctx.fillStyle = flameBright;
-    ctx.beginPath();
-    ctx.ellipse(hx - 13.2, hy - 0.4, 1.1, 0.65, -0.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Curved Interlocking Upper White Dragon Fangs
-    ctx.fillStyle = '#FFFFFF';
-    for (const fx of [hx - 12.2, hx - 8.2, hx - 4.8]) {
-      ctx.beginPath();
-      ctx.moveTo(fx - 1.0, hy + 1.2);
-      ctx.quadraticCurveTo(fx - 0.6, hy + 3.8, fx + 0.2, hy + 3.9);
-      ctx.lineTo(fx + 0.9, hy + 1.4);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Slanted Fierce Glowing Dragon Eye + Vertical Slit Pupil
-    ctx.beginPath();
-    ctx.moveTo(hx - 6.8, hy - 1.6);
-    ctx.quadraticCurveTo(hx - 3.8, hy - 3.8, hx - 0.8, hy - 2.2);
-    ctx.quadraticCurveTo(hx - 3.6, hy - 0.2, hx - 6.8, hy - 1.6);
-    ctx.closePath();
-    ctx.fillStyle = meltdown ? '#FFFFFF' : '#F43F5E';
-    ctx.fill();
-    ctx.fillStyle = '#FEF08A';
-    ctx.beginPath();
-    ctx.arc(hx - 4.0, hy - 1.9, 1.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#090D16';
-    ctx.fillRect(hx - 4.3, hy - 3.0, 0.65, 2.2);
+    // 5. Articulated Curved Lower Dragon Jaw + Horned Skull with Curved Reptilian Snout!
+    ctx.drawImage(set.jawLower, cx - 25, cy - 11 + jawDrop);
+    ctx.drawImage(set.headUpper, cx - 28, cy - 22);
   }
 
   private renderBossBattle(ctx: CanvasRenderingContext2D, nowSec: number): void {
