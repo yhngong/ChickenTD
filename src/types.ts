@@ -629,6 +629,7 @@ export interface PlayerSaveData {
   redeemedCodes?: Partial<Record<string, boolean>>;
   completePuzzleSolved?: boolean;
   doomsdayUnlocked?: boolean;
+  blackFairyDefeated?: boolean;
 }
 
 export interface EggBankResult {

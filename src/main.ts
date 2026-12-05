@@ -436,6 +436,7 @@ function handleCannonSelectOrBuy(cId: CannonTypeId): void {
 
 // ==================== MAIN MENU & SHOP ====================
 function renderMainMenu(): void {
+  mainMenuScreen.classList.toggle('black-fairy-menu', PROGRESSION.isBlackFairyMenuUnlocked());
   const selMap = MAP_DEFS[pendingMapId];
   const selDiff = DIFFICULTY_DEFS[pendingDifficultyId];
   const eqCannon = CANNON_DEFS[PROGRESSION.getEquippedCannon()];
@@ -2640,13 +2641,15 @@ vaultPuzzle.onBossDefeated = (bossKind) => {
   puzzleRetryModal.classList.add('hidden');
 
   if (bossKind === 'fairy') {
-    // Black Fairy Final Boss grants NO reward upon victory!
+    // Purely cosmetic reward: unlocks black pulsing menu borders (0 competitive advantage)!
     puzzleVictoryRewarded = false;
+    PROGRESSION.unlockBlackFairyMenuViaBoss();
     engine.audio.playEggReveal('epic');
+    renderMainMenu();
     puzzleUnlockImg.style.display = 'none';
-    puzzleUnlockTitle.textContent = 'BLACK FAIRY DEFEATED';
-    puzzleUnlockSub.textContent = 'The giant black dragon self-destructed. No reward.';
-    btnPuzzleClaim.textContent = 'RETURN';
+    puzzleUnlockTitle.textContent = 'ABYSSAL BORDERS UNLOCKED!';
+    puzzleUnlockSub.textContent = 'Cosmetic Trophy: Black pulsing menu borders.';
+    btnPuzzleClaim.textContent = 'VIEW MENU';
     puzzleUnlockModal.classList.remove('hidden');
     return;
   }

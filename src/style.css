@@ -1008,6 +1008,85 @@ button {
   gap: 13px;
 }
 
+/* Purely cosmetic Black Fairy victory trophy: pulsing obsidian-black menu borders */
+@keyframes blackFairyViewportPulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 6px #030305,
+      inset 0 0 0 8px #27272a,
+      inset 0 0 32px 10px rgba(0, 0, 0, 0.88);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 9px #000000,
+      inset 0 0 0 11px #52525b,
+      inset 0 0 56px 18px rgba(0, 0, 0, 0.98);
+  }
+}
+
+@keyframes blackFairyBorderPulse {
+  0%,
+  100% {
+    border-color: #050507;
+    box-shadow:
+      0 0 0 2px #27272a,
+      0 8px 0 #000000,
+      0 0 14px rgba(0, 0, 0, 0.9);
+  }
+  50% {
+    border-color: #18181b;
+    box-shadow:
+      0 0 0 2px #52525b,
+      0 8px 0 #000000,
+      0 0 28px #000000,
+      inset 0 0 16px rgba(0, 0, 0, 0.85);
+  }
+}
+
+@keyframes blackFairySubBorderPulse {
+  0%,
+  100% {
+    border-color: #07070a;
+    box-shadow:
+      0 0 0 1px #27272a,
+      0 4px 0 #000000;
+  }
+  50% {
+    border-color: #27272a;
+    box-shadow:
+      0 0 0 1px #52525b,
+      0 4px 0 #000000,
+      0 0 14px rgba(0, 0, 0, 0.92);
+  }
+}
+
+.main-menu-screen.black-fairy-menu {
+  animation: blackFairyViewportPulse 2.4s ease-in-out infinite;
+}
+
+.main-menu-screen.black-fairy-menu .menu-container {
+  border-color: #050507;
+  animation: blackFairyBorderPulse 2.4s ease-in-out infinite;
+}
+
+.main-menu-screen.black-fairy-menu .menu-hero,
+.main-menu-screen.black-fairy-menu .menu-hero-sprite,
+.main-menu-screen.black-fairy-menu .menu-egg-wallet,
+.main-menu-screen.black-fairy-menu .map-card-btn:not(.selected),
+.main-menu-screen.black-fairy-menu .diff-card-btn:not(.selected) {
+  animation: blackFairySubBorderPulse 2.4s ease-in-out infinite;
+}
+
+.main-menu-screen.black-fairy-menu .map-card-btn.selected,
+.main-menu-screen.black-fairy-menu .diff-card-btn.selected {
+  border-color: #09090b;
+  box-shadow:
+    0 0 0 2px #a1a1aa,
+    0 4px 0 #000000,
+    inset 0 0 12px rgba(0, 0, 0, 0.75);
+}
+
 .menu-hero {
   display: flex;
   align-items: center;

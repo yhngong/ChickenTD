@@ -225,6 +225,7 @@ function createDefaultSaveData(): PlayerSaveData {
     redeemedCodes: {},
     completePuzzleSolved: false,
     doomsdayUnlocked: false,
+    blackFairyDefeated: false,
   };
 }
 
@@ -340,6 +341,7 @@ export class ProgressionStore {
 
       const completePuzzleSolved = Boolean(parsed.completePuzzleSolved);
       const doomsdayUnlocked = Boolean(parsed.doomsdayUnlocked);
+      const blackFairyDefeated = Boolean(parsed.blackFairyDefeated);
 
       const unitMutations: Partial<Record<ChickenTypeId, MutationTier>> = {};
       if (parsed.unitMutations && typeof parsed.unitMutations === 'object') {
@@ -432,6 +434,7 @@ export class ProgressionStore {
         redeemedCodes,
         completePuzzleSolved,
         doomsdayUnlocked,
+        blackFairyDefeated,
       };
     } catch {
       return fallback;
@@ -617,6 +620,16 @@ export class ProgressionStore {
 
   public unlockSynthChickenViaBoss(): boolean {
     this.data.unlockedUnits.synth_chicken = true;
+    this.save();
+    return true;
+  }
+
+  public isBlackFairyMenuUnlocked(): boolean {
+    return this.data.blackFairyDefeated === true;
+  }
+
+  public unlockBlackFairyMenuViaBoss(): boolean {
+    this.data.blackFairyDefeated = true;
     this.save();
     return true;
   }
