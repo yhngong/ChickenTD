@@ -783,6 +783,13 @@ export class VaultPuzzleGame {
     return this.room === 'fairy_boss' && this.fairySelfDestructActive;
   }
 
+  public getFairyBorderCageInset(): number {
+    if (this.room !== 'fairy_boss' || this.battlePhase !== 'dodge' || this.fairySelfDestructActive) {
+      return 0;
+    }
+    return Math.round(3 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 1.5)) * 4);
+  }
+
   public retryCurrentBoss(): void {
     if (this.room === 'trex_boss') {
       this.enterTrexBossRoom();
@@ -1103,21 +1110,21 @@ export class VaultPuzzleGame {
         this.patternTimerA = 1.05;
         this.patternTimerB = 1.85;
       } else if (this.activePatternIndex === 0) {
-        // Pattern 0: Reversing Dragon Wing-Gust + Cursed Black-Flame Breath!
-        this.chickX = cx - 10;
+        // Pattern 0: Cursed Fire Border Cage + Reversing Dragon Wing-Gust + Black-Flame Breath!
+        this.chickX = cx;
         this.chickY = cy;
         this.patternTimerA = 0.7;
         this.patternTimerB = 1.65;
       } else if (this.activePatternIndex === 1) {
-        // Pattern 1: Contracting Fairy-Fire Border Cage + Shadow Fang Rings!
+        // Pattern 1: Cursed Fire Border Cage + Shadow Fang Rings + Ceiling Bolts!
         this.chickX = cx;
         this.chickY = cy + 8;
         this.patternTimerA = 0.95;
         this.patternTimerB = 1.25;
       } else {
-        // Pattern 2: Swaying Abyssal Box + Dual Void Orbs + Dragon Claw Slashes!
+        // Pattern 2: Cursed Fire Border Cage + Swaying Abyssal Box + Dual Void Orbs + Claw Strips!
         this.chickX = cx;
-        this.chickY = cy + 24;
+        this.chickY = cy + 20;
         this.singularityX = cx + 22;
         this.singularityY = cy;
         this.singularity2X = cx - 22;
@@ -2812,6 +2819,18 @@ export class VaultPuzzleGame {
     }
 
     // ==================== BALANCED GIANT BLACK DRAGON GIMMICKS (14..21 DMG) ====================
+    // Signature Cursed Fairy-Fire Border Cage active in EVERY normal attack (absent in Self-Destruct)!
+    const cageInset = this.getFairyBorderCageInset();
+    if (
+      this.dodgeElapsed >= 0.85 &&
+      (this.chickX <= DODGE_BOX_X + 2 + cageInset ||
+        this.chickX >= DODGE_BOX_X + DODGE_BOX_W - 2 - cageInset ||
+        this.chickY <= DODGE_BOX_Y + 2 + cageInset ||
+        this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 2 - cageInset)
+    ) {
+      this.damageChickInBox(16);
+    }
+
     if (this.activePatternIndex === 0) {
       // GIMMICK 1: Reversing Dragon Wing-Gust + Cursed Fireballs (15 DMG) + Breath Lasers (21 DMG)!
       const wingDir = this.dodgeElapsed < 2.7 ? -1 : 1;
@@ -2819,8 +2838,8 @@ export class VaultPuzzleGame {
         this.rings.push({ x: cx, y: cy, color: '#C084FC', age: 0, lifetime: 0.28, maxR: 20 });
       }
       this.chickX = Math.max(
-        DODGE_BOX_X + 8,
-        Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + wingDir * 10.5 * dt)
+        DODGE_BOX_X + 5,
+        Math.min(DODGE_BOX_X + DODGE_BOX_W - 5, this.chickX + wingDir * 10.5 * dt)
       );
 
       this.patternTimerA -= dt;
@@ -2866,18 +2885,7 @@ export class VaultPuzzleGame {
     }
 
     if (this.activePatternIndex === 1) {
-      // GIMMICK 2: Contracting Fairy-Fire Cage (16 DMG) + Shadow Fang Rings (19 DMG) + Bolts (16 DMG)!
-      const cageInset = Math.round(3 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 1.5)) * 4);
-      if (
-        this.dodgeElapsed >= 0.85 &&
-        (this.chickX <= DODGE_BOX_X + 2 + cageInset ||
-          this.chickX >= DODGE_BOX_X + DODGE_BOX_W - 2 - cageInset ||
-          this.chickY <= DODGE_BOX_Y + 2 + cageInset ||
-          this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 2 - cageInset)
-      ) {
-        this.damageChickInBox(16);
-      }
-
+      // GIMMICK 2: Shadow Fang Rings (19 DMG) + Aimed Ceiling Bolts (16 DMG) inside Cursed Fire Cage!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
         this.patternTimerA = 1.65;
@@ -4415,7 +4423,7 @@ export class VaultPuzzleGame {
         const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
         const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
         if (this.isFairySelfDestructTurn()) {
-          // 0 HP Final Self-Destruct Unstable Core + Top Countdown Strip!
+          // 0 HP Final Self-Destruct Unstable Core + Top Countdown Strip (NO Border Cage!)
           const remRatio = Math.max(0, this.dodgeTimer / 6.2);
           ctx.fillStyle = '#F43F5E';
           ctx.fillRect(bx + 3, by + 3, Math.round((bw - 6) * remRatio), 3);
@@ -4424,18 +4432,9 @@ export class VaultPuzzleGame {
           ctx.fillRect(cx - 6, cy - 6, 12, 12);
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(cx - 3, cy - 3, 6, 6);
-        } else if (this.activePatternIndex === 0) {
-          // Reversing Wing-Gust Ash Streaks!
-          const wingDir = this.dodgeElapsed < 2.7 ? -1 : 1;
-          ctx.fillStyle = 'rgba(192, 132, 252, 0.32)';
-          for (let wy = by + 10; wy < by + bh - 8; wy += 15) {
-            const prog = (Math.floor(nowSec * 85) + wy * 9) % bw;
-            const wx = wingDir < 0 ? bx + bw - prog : bx + prog;
-            ctx.fillRect(wx, wy, 11, 1);
-          }
-        } else if (this.activePatternIndex === 1) {
-          // Contracting Cursed Fairy-Fire Border Cage!
-          const cage = Math.round(3 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 1.5)) * 4);
+        } else {
+          // Contracting Cursed Fairy-Fire Border Cage rendered in EVERY non-self-destruct attack!
+          const cage = this.getFairyBorderCageInset();
           ctx.fillStyle =
             Math.floor(nowSec * 14) % 2 === 0
               ? 'rgba(168, 85, 247, 0.42)'
@@ -4444,19 +4443,30 @@ export class VaultPuzzleGame {
           ctx.fillRect(bx + 2, by + bh - 2 - cage, bw - 4, cage);
           ctx.fillRect(bx + 2, by + 2 + cage, cage, bh - 4 - cage * 2);
           ctx.fillRect(bx + bw - 2 - cage, by + 2 + cage, cage, bh - 4 - cage * 2);
-        } else {
-          // Dual Counter-Orbiting Abyssal Black-Hole Orbs (100% synced with physics hitboxes!)
-          for (const [ox, oy] of [
-            [Math.round(this.singularityX), Math.round(this.singularityY)],
-            [Math.round(this.singularity2X), Math.round(this.singularity2Y)],
-          ]) {
-            ctx.strokeStyle = '#C084FC';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(ox - 8, oy - 8, 16, 16);
-            ctx.fillStyle = '#A855F7';
-            ctx.fillRect(ox - 5, oy - 5, 10, 10);
-            ctx.fillStyle = '#05030A';
-            ctx.fillRect(ox - 3, oy - 3, 6, 6);
+
+          if (this.activePatternIndex === 0) {
+            // Reversing Wing-Gust Ash Streaks!
+            const wingDir = this.dodgeElapsed < 2.7 ? -1 : 1;
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.32)';
+            for (let wy = by + 12; wy < by + bh - 10; wy += 15) {
+              const prog = (Math.floor(nowSec * 85) + wy * 9) % bw;
+              const wx = wingDir < 0 ? bx + bw - prog : bx + prog;
+              ctx.fillRect(wx, wy, 11, 1);
+            }
+          } else if (this.activePatternIndex === 2) {
+            // Dual Counter-Orbiting Abyssal Black-Hole Orbs (100% synced with physics hitboxes!)
+            for (const [ox, oy] of [
+              [Math.round(this.singularityX), Math.round(this.singularityY)],
+              [Math.round(this.singularity2X), Math.round(this.singularity2Y)],
+            ]) {
+              ctx.strokeStyle = '#C084FC';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(ox - 8, oy - 8, 16, 16);
+              ctx.fillStyle = '#A855F7';
+              ctx.fillRect(ox - 5, oy - 5, 10, 10);
+              ctx.fillStyle = '#05030A';
+              ctx.fillRect(ox - 3, oy - 3, 6, 6);
+            }
           }
         }
       }
