@@ -78,6 +78,7 @@ interface BoxBullet {
   vx: number;
   vy: number;
   r: number;
+  damage: number;
   color: string;
   coreColor: string;
   age: number;
@@ -93,6 +94,7 @@ interface BoxLaser {
   angle: number;
   sweepVel: number;
   length: number;
+  damage: number;
   age: number;
   telegraphDuration: number;
   fireDuration: number;
@@ -260,14 +262,16 @@ export class VaultPuzzleGame {
   public singularityX = DODGE_BOX_X + DODGE_BOX_W * 0.5;
   public singularityY = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
   public portalWarpCount = 0;
+  public fairySelfDestructTriggered = false;
+  public fairySelfDestructActive = false;
 
   // Boss Sprite & Stats (Right side of Battle Screen)
   public bossX = 220;
   public bossY = 64;
   public bossHp = 100;
   public bossMaxHp = 100;
-  public playerHp = 5;
-  public playerMaxHp = 5;
+  public playerHp = 100;
+  public playerMaxHp = 100;
   public heldTorches = 0;
   private playerInvuln = 0;
   private bossHitFlash = 0;
@@ -295,7 +299,7 @@ export class VaultPuzzleGame {
 
   // Giant Robot Spider Specific Battle-Box State ('SYNTH')
   public readonly spiderPlayerSpeed = 66;
-  public readonly spiderBaseSpeed = 80;
+  public readonly spiderBaseSpeed = 76;
   public spiderSlowTimer = 0;
   private spiderBootTimer = 0;
   public boxSpiderX = DODGE_BOX_X + DODGE_BOX_W - 18;
@@ -399,7 +403,7 @@ export class VaultPuzzleGame {
   }
 
   public isFairySelfDestructTurn(): boolean {
-    return this.room === 'fairy_boss' && this.turnCount >= 9;
+    return this.room === 'fairy_boss' && this.fairySelfDestructActive;
   }
 
   public retryCurrentBoss(): void {
@@ -454,14 +458,13 @@ export class VaultPuzzleGame {
       return lines[pIdx];
     }
     if (kind === 'fairy') {
-      const turnNum = this.getBossTurnNumber();
-      if (turnNum >= 10) {
-        return '* TURN 10: BLACK FAIRY SELF-DESTRUCTS!';
+      if (this.fairySelfDestructActive) {
+        return '* 0 HP! BLACK FAIRY SELF-DESTRUCTS!';
       }
       const lines = [
-        `* Turn ${turnNum}/10: Black Fairy beats DARK WINGS!`,
-        `* Turn ${turnNum}/10: Black Fairy rings CURSED FIRE!`,
-        `* Turn ${turnNum}/10: Black Fairy opens VOID RIFTS!`,
+        '* Black Fairy beats DARK WINGS!',
+        '* Black Fairy weaves CURSED FIRE!',
+        '* Black Fairy opens VOID RIFTS!',
       ];
       return lines[pIdx];
     }
@@ -485,8 +488,8 @@ export class VaultPuzzleGame {
 
     const kind = this.getActiveBossKind() ?? 'seraphim';
     const maxBossHp =
-      kind === 'trex' ? 75 : kind === 'spider' ? 115 : kind === 'fairy' ? 999 : 165;
-    const maxChickHp = kind === 'trex' ? 6 : 5;
+      kind === 'trex' ? 75 : kind === 'spider' ? 115 : kind === 'fairy' ? 220 : 165;
+    const maxChickHp = 100;
 
     this.bossX = 218;
     this.bossY = 64;
@@ -498,6 +501,8 @@ export class VaultPuzzleGame {
     this.energy = 10;
     this.defendShieldActive = false;
     this.torchBoostNextFight = false;
+    this.fairySelfDestructTriggered = false;
+    this.fairySelfDestructActive = false;
     this.heldTorches = 0;
     this.bossHitFlash = 0;
     this.bossTime = 0;
@@ -558,9 +563,6 @@ export class VaultPuzzleGame {
   }
 
   public getMashDamage(): number {
-    if (this.room === 'fairy_boss' && this.getBossTurnNumber() < 10) {
-      return 0;
-    }
     const base = Math.min(36, 7 + Math.round(this.mashClicks * 1.4));
     return this.torchBoostNextFight ? Math.round(base * 1.5) : base;
   }
@@ -608,12 +610,12 @@ export class VaultPuzzleGame {
       kind === 'trex'
         ? 4.8
         : kind === 'spider'
-        ? 6.0
+        ? 5.8
         : kind === 'fairy'
         ? this.isFairySelfDestructTurn()
-          ? 8.8
-          : 6.2
-        : 7.6;
+          ? 7.8
+          : 6.0
+        : 7.0;
     this.dodgeElapsed = 0;
     this.activePatternIndex =
       forcedPatternIndex !== undefined ? forcedPatternIndex % 3 : this.turnCount % 3;
@@ -637,7 +639,7 @@ export class VaultPuzzleGame {
         this.chickX = cx + 26;
         this.chickY = cy + 24;
         const enraged = this.bossHp <= this.bossMaxHp * 0.5;
-        const spin = enraged ? 1.18 : 0.94;
+        const spin = enraged ? 0.98 : 0.82;
         for (let k = 0; k < 4; k++) {
           this.bossLasers.push({
             x1: cx,
@@ -645,26 +647,27 @@ export class VaultPuzzleGame {
             angle: (Math.PI * 0.5) * k,
             sweepVel: spin,
             length: 92,
+            damage: 25,
             age: 0,
-            telegraphDuration: 0.68,
-            fireDuration: 6.7,
+            telegraphDuration: 0.85,
+            fireDuration: 6.0,
           });
         }
-        this.patternTimerA = 0.65;
+        this.patternTimerA = 0.78;
       } else if (this.activePatternIndex === 1) {
         // Pattern 1: Solar Eclipse Spotlight + Levitating Figure-8 Box + Gaze Rings!
         this.chickX = cx;
         this.chickY = cy + 12;
-        this.patternTimerA = 0.25;
-        this.patternTimerB = 0.72;
+        this.patternTimerA = 0.35;
+        this.patternTimerB = 0.85;
       } else {
         // Pattern 2: Orbiting Seraphic Eye Singularity + Prism Lattice!
         this.chickX = cx - 18;
         this.chickY = cy + 16;
         this.singularityX = cx + 19;
         this.singularityY = cy;
-        this.patternTimerA = 0.2;
-        this.patternTimerB = 0.65;
+        this.patternTimerA = 0.25;
+        this.patternTimerB = 0.75;
       }
     } else if (kind === 'trex') {
       this.trexPhase = 'stalk';
@@ -674,37 +677,37 @@ export class VaultPuzzleGame {
         // Pattern 0: Jaw-Clamp Bone Walls + Hold-Still Amber Dino-Sight Scan!
         this.dinoScanX = DODGE_BOX_X + DODGE_BOX_W - 10;
         this.dinoScanDir = -1;
-        this.patternTimerA = 0.45;
+        this.patternTimerA = 0.55;
       } else if (this.activePatternIndex === 1) {
         // Pattern 1: Heavy Prehistoric Gravity + Flap-Jump Over Quake Spikes!
         this.chickY = cy - 12;
         this.chickVelY = 0;
-        this.patternTimerA = 0.65;
-        this.patternTimerB = 0.65;
+        this.patternTimerA = 0.7;
+        this.patternTimerB = 0.7;
       } else {
         // Pattern 2: Shuddering Roar Gale + Left-Wall Bone Spikes + Boomerangs!
-        this.chickX = cx + 18;
+        this.chickX = cx + 20;
         this.trexPhase = 'roar';
-        this.patternTimerA = 0.55;
-        this.patternTimerB = 2.6;
+        this.patternTimerA = 0.65;
+        this.patternTimerB = 2.7;
       }
     } else if (kind === 'spider') {
       this.chickX = DODGE_BOX_X + 24;
       this.chickY = DODGE_BOX_Y + DODGE_BOX_H - 22;
       this.boxSpiderX = DODGE_BOX_X + DODGE_BOX_W - 18;
       this.boxSpiderY = DODGE_BOX_Y + 18;
-      this.spiderBootTimer = 0.55;
-      this.spiderSlowTimer = preSlowSpider ? 3.5 : 0;
-      this.torchSpawnTimer = 1.2;
-      this.patternTimerA = 0.65;
-      this.patternTimerB = 1.25;
+      this.spiderBootTimer = 0.65;
+      this.spiderSlowTimer = preSlowSpider ? 3.8 : 0;
+      this.torchSpawnTimer = 1.15;
+      this.patternTimerA = 0.7;
+      this.patternTimerB = 1.35;
       // Torches spawn in the Spider Battle Box: collect them to shoot & slow the mini-spider!
       this.groundTorches = [
         { id: this.nextTorchId++, x: cx - 8, y: cy + 6, age: 0 },
       ];
     } else if (kind === 'fairy') {
       if (this.isFairySelfDestructTurn()) {
-        // TURN 10 FINAL SELF-DESTRUCT ATTACK (ANY HIT ONE-SHOTS YOU!)
+        // 0 HP FINAL SELF-DESTRUCT ATTACK (HEAVY DAMAGE, NOT ONE-SHOT!)
         this.chickX = cx;
         this.chickY = cy + 28;
         for (let k = 0; k < 4; k++) {
@@ -712,35 +715,36 @@ export class VaultPuzzleGame {
             x1: cx,
             y1: cy,
             angle: (Math.PI * 0.5) * k + 0.35,
-            sweepVel: 0.78,
+            sweepVel: 0.68,
             length: 92,
+            damage: 45,
             age: 0,
-            telegraphDuration: 0.95,
-            fireDuration: 5.2,
+            telegraphDuration: 1.0,
+            fireDuration: 4.8,
           });
         }
-        this.patternTimerA = 0.75;
-        this.patternTimerB = 1.45;
+        this.patternTimerA = 0.8;
+        this.patternTimerB = 1.55;
       } else if (this.activePatternIndex === 0) {
-        // Turns 1, 4, 7: Reversing Dragon Wing-Gust + Cursed Black-Flame Breath!
+        // Pattern 0: Reversing Dragon Wing-Gust + Cursed Black-Flame Breath!
         this.chickX = cx;
         this.chickY = cy;
-        this.patternTimerA = 0.45;
-        this.patternTimerB = 1.65;
+        this.patternTimerA = 0.55;
+        this.patternTimerB = 1.8;
       } else if (this.activePatternIndex === 1) {
-        // Turns 2, 5, 8: Contracting Fairy-Fire Border Cage + Shadow Fang Rings!
+        // Pattern 1: Contracting Fairy-Fire Border Cage + Shadow Fang Rings!
         this.chickX = cx;
         this.chickY = cy + 8;
-        this.patternTimerA = 0.65;
+        this.patternTimerA = 0.75;
         this.patternTimerB = 0.95;
       } else {
-        // Turns 3, 6, 9: Swaying Abyssal Box + Dual Void Orbs + Dragon Claw Slashes!
+        // Pattern 2: Swaying Abyssal Box + Dual Void Orbs + Dragon Claw Slashes!
         this.chickX = cx;
         this.chickY = cy + 22;
         this.singularityX = cx + 22;
         this.singularityY = cy;
-        this.patternTimerA = 0.55;
-        this.patternTimerB = 0.85;
+        this.patternTimerA = 0.65;
+        this.patternTimerB = 0.9;
       }
     }
   }
@@ -947,15 +951,13 @@ export class VaultPuzzleGame {
   }
 
   private applyBossDamage(amount: number, color: string): boolean {
-    const effectiveDmg =
-      this.room === 'fairy_boss' && this.getBossTurnNumber() < 10 ? 0 : amount;
-    this.bossHp = Math.max(0, this.bossHp - effectiveDmg);
-    this.bossHitFlash = effectiveDmg > 0 ? 1.0 : 0.35;
-    this.shakeTimer = effectiveDmg > 0 ? 0.2 : 0.08;
+    this.bossHp = Math.max(0, this.bossHp - amount);
+    this.bossHitFlash = 1.0;
+    this.shakeTimer = 0.2;
     this.rings.push({
       x: this.bossX,
       y: this.bossY,
-      color: effectiveDmg > 0 ? color : '#A855F7',
+      color,
       age: 0,
       lifetime: 0.4,
       maxR: 22,
@@ -964,6 +966,14 @@ export class VaultPuzzleGame {
     if (this.onStatusChange) this.onStatusChange();
 
     if (this.bossHp <= 0) {
+      if (this.room === 'fairy_boss' && !this.fairySelfDestructTriggered) {
+        // Reaching 0 HP on Black Fairy triggers its Final Self-Destruct Attack!
+        this.bossHp = 0;
+        this.fairySelfDestructTriggered = true;
+        this.fairySelfDestructActive = true;
+        this.shakeTimer = 0.4;
+        return false;
+      }
       this.completed = true;
       this.clearAllBoxHazards();
       this.thrownTorches = [];
@@ -1033,12 +1043,12 @@ export class VaultPuzzleGame {
     this.actIndex = actIdx;
 
     if (actIdx === 0) {
-      // ACT 1: [HEAL] -> Costs 30% Energy, restores +1 HP!
+      // ACT 1: [HEAL] -> Costs 30% Energy, restores +20 HP!
       if (this.energy < 30 || this.playerHp >= this.playerMaxHp) {
         return false;
       }
       this.energy = Math.max(0, this.energy - 30);
-      this.playerHp = Math.min(this.playerMaxHp, Math.round((this.playerHp + 1) * 2) / 2);
+      this.playerHp = Math.min(this.playerMaxHp, Math.ceil(this.playerHp + 20));
       this.rings.push({
         x: 54,
         y: 74,
@@ -1373,38 +1383,24 @@ export class VaultPuzzleGame {
     return { x, y };
   }
 
-  private damageChickInBox(): void {
+  public computePlayerDamageTaken(rawDamage: number): number {
+    const raw = Math.max(1, rawDamage);
+    return Math.max(1, Math.ceil(this.defendShieldActive ? raw * 0.5 : raw));
+  }
+
+  private damageChickInBox(rawDamage = 15): void {
     if (this.playerInvuln > 0 || this.playerDefeated || this.completed) return;
-    if (this.isFairySelfDestructTurn()) {
-      // Turn 10 Final Self-Destruct: ANY projectile or hazard hit ONE-SHOTS you!
-      this.playerHp = 0;
-      this.playerInvuln = 1.15;
-      this.shakeTimer = 0.45;
-      this.rings.push({
-        x: this.chickX,
-        y: this.chickY,
-        color: '#F43F5E',
-        age: 0,
-        lifetime: 0.45,
-        maxR: 22,
-      });
-      if (this.onStatusChange) this.onStatusChange();
-      this.playerDefeated = true;
-      this.clearInputs();
-      if (this.onPlayerDefeatedInBoss) this.onPlayerDefeatedInBoss('fairy');
-      return;
-    }
-    const dmg = this.defendShieldActive ? 0.5 : 1;
-    this.playerHp = Math.max(0, Math.round((this.playerHp - dmg) * 2) / 2);
+    const dmg = this.computePlayerDamageTaken(rawDamage);
+    this.playerHp = Math.max(0, Math.ceil(this.playerHp - dmg));
     this.playerInvuln = 1.15;
-    this.shakeTimer = this.defendShieldActive ? 0.14 : 0.22;
+    this.shakeTimer = this.defendShieldActive ? 0.14 : dmg >= 30 ? 0.35 : 0.22;
     this.rings.push({
       x: this.chickX,
       y: this.chickY,
-      color: this.defendShieldActive ? '#38BDF8' : '#EF4444',
+      color: this.defendShieldActive ? '#38BDF8' : dmg >= 30 ? '#F43F5E' : '#EF4444',
       age: 0,
       lifetime: 0.35,
-      maxR: 14,
+      maxR: dmg >= 30 ? 18 : 14,
     });
     if (this.defendShieldActive && this.onButtonPressedSound) {
       this.onButtonPressedSound(2);
@@ -1712,8 +1708,8 @@ export class VaultPuzzleGame {
         b.y += Math.cos(b.age * b.waveFreq) * b.waveAmp * dt;
       }
       const d = Math.hypot(b.x - this.chickX, b.y - this.chickY);
-      if (d <= b.r + 3.0) {
-        this.damageChickInBox();
+      if (d <= b.r + 2.8) {
+        this.damageChickInBox(b.damage);
         continue;
       }
       if (d <= b.r + 12.5) {
@@ -1743,8 +1739,8 @@ export class VaultPuzzleGame {
         const ex = l.x1 + Math.cos(l.angle) * l.length;
         const ey = l.y1 + Math.sin(l.angle) * l.length;
         const d = distToSegment2D(this.chickX, this.chickY, l.x1, l.y1, ex, ey);
-        if (d <= 5.0) {
-          this.damageChickInBox();
+        if (d <= 4.6) {
+          this.damageChickInBox(l.damage);
         } else if (d <= 14) {
           this.awardGraze(dt);
         }
@@ -1758,38 +1754,44 @@ export class VaultPuzzleGame {
     this.dodgeTimer -= dt;
     if (this.dodgeTimer <= 0 && !this.completed && !this.playerDefeated) {
       if (this.isFairySelfDestructTurn()) {
-        // Survived Turn 10 Final Self-Destruct -> Black Fairy detonates itself!
-        this.applyBossDamage(this.bossHp + 999, '#F43F5E');
+        // Survived Black Fairy's 0 HP Final Self-Destruct -> Victory!
+        this.fairySelfDestructActive = false;
+        this.completed = true;
+        this.clearAllBoxHazards();
+        this.thrownTorches = [];
+        this.clearInputs();
+        if (this.onDoorUnlockedSound) this.onDoorUnlockedSound();
+        if (this.onBossDefeated) this.onBossDefeated('fairy');
       } else {
         this.endDodgeTurnToMenu();
       }
     }
   }
 
-  // ==================== 9 UNIQUE BOSS ATTACK SIGNATURES ====================
+  // ==================== BALANCED UNIQUE BOSS ATTACK SIGNATURES ====================
 
   private tickSeraphimBoxPatterns(dt: number, enraged: boolean): void {
     const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
     const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
 
     if (this.activePatternIndex === 0) {
-      // SIGNATURE 1 (HARDEST): RELENTLESS CROSSWHEEL + SNAP REVERSALS + SPIRAL EYE VOLLEYS!
+      // SIGNATURE 1: PORTAL WRAP-BOX + CROSSWHEEL (25 DMG) + SPIRAL EYE VOLLEYS (15 DMG)!
       if (
         (this.dodgeElapsed >= 2.6 && this.dodgeElapsed - dt < 2.6) ||
-        (this.dodgeElapsed >= 5.1 && this.dodgeElapsed - dt < 5.1)
+        (this.dodgeElapsed >= 5.0 && this.dodgeElapsed - dt < 5.0)
       ) {
         for (const l of this.bossLasers) l.sweepVel = -l.sweepVel;
         this.rings.push({ x: cx, y: cy, color: '#FACC15', age: 0, lifetime: 0.28, maxR: 20 });
       }
-      if (Math.hypot(this.chickX - cx, this.chickY - cy) <= 8.0) {
-        this.damageChickInBox();
+      if (Math.hypot(this.chickX - cx, this.chickY - cy) <= 7.5) {
+        this.damageChickInBox(20);
       }
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 0.52 : 0.68;
-        const base = (this.bossLasers[0]?.angle ?? 0) + this.patternStep++ * 0.34;
-        const count = enraged ? 8 : 6;
-        const spd = enraged ? 66 : 56;
+        this.patternTimerA = enraged ? 0.68 : 0.84;
+        const base = (this.bossLasers[0]?.angle ?? 0) + this.patternStep++ * 0.36;
+        const count = enraged ? 7 : 6;
+        const spd = enraged ? 58 : 50;
         for (let k = 0; k < count; k++) {
           const ang = base + (Math.PI * 2 * k) / count;
           this.boxBullets.push({
@@ -1797,7 +1799,8 @@ export class VaultPuzzleGame {
             y: cy,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
-            r: 2.6,
+            r: 2.5,
+            damage: 15,
             color: k % 2 === 0 ? '#FACC15' : '#FB7185',
             coreColor: '#FFFFFF',
             age: 0,
@@ -1809,24 +1812,26 @@ export class VaultPuzzleGame {
     }
 
     if (this.activePatternIndex === 1) {
-      // SIGNATURE 2 (HARDEST): 5-LANE SIX-WING FEATHER CROSSFIRE + RAPID 8-WAY GAZE RINGS!
+      // SIGNATURE 2: SOLAR ECLIPSE + FEATHER CROSSFIRE (17 DMG) + GAZE RINGS (19 DMG)!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 0.56 : 0.72;
+        this.patternTimerA = enraged ? 0.68 : 0.85;
         const stepNum = this.patternStep++;
         const fromLeft = stepNum % 2 === 0;
         const sx = fromLeft ? DODGE_BOX_X + 2 : DODGE_BOX_X + DODGE_BOX_W - 2;
-        const vx = fromLeft ? (enraged ? 84 : 74) : -(enraged ? 84 : 74);
-        const gapSlot = Math.floor(Math.random() * 5);
+        const vx = fromLeft ? (enraged ? 72 : 64) : -(enraged ? 72 : 64);
+        const gapA = stepNum % 5;
+        const gapB = (gapA + 2) % 5;
         for (let row = 0; row < 5; row++) {
-          if (row === gapSlot) continue;
+          if (row === gapA || (!enraged && row === gapB)) continue;
           const ry = DODGE_BOX_Y + 11 + row * 18;
           this.boxBullets.push({
             x: sx,
             y: ry,
             vx,
             vy: 0,
-            r: 3,
+            r: 2.8,
+            damage: 17,
             color: '#FB7185',
             coreColor: '#FEF08A',
             age: 0,
@@ -1837,12 +1842,12 @@ export class VaultPuzzleGame {
 
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = enraged ? 0.88 : 1.14;
+        this.patternTimerB = enraged ? 1.05 : 1.3;
         this.gazeRings.push({
           x: this.chickX,
           y: this.chickY,
           age: 0,
-          telegraphDuration: enraged ? 0.62 : 0.7,
+          telegraphDuration: enraged ? 0.72 : 0.82,
         });
       }
 
@@ -1851,17 +1856,18 @@ export class VaultPuzzleGame {
         const g = this.gazeRings[i];
         g.age += dt;
         if (g.age >= g.telegraphDuration) {
-          if (Math.hypot(this.chickX - g.x, this.chickY - g.y) <= 9.5) {
-            this.damageChickInBox();
+          if (Math.hypot(this.chickX - g.x, this.chickY - g.y) <= 9.0) {
+            this.damageChickInBox(19);
           }
-          for (let k = 0; k < 8; k++) {
-            const ang = (Math.PI * 2 * k) / 8 + 0.2;
+          for (let k = 0; k < 6; k++) {
+            const ang = (Math.PI * 2 * k) / 6 + 0.25;
             this.boxBullets.push({
               x: g.x,
               y: g.y,
-              vx: Math.cos(ang) * 68,
-              vy: Math.sin(ang) * 68,
-              r: 2.6,
+              vx: Math.cos(ang) * 58,
+              vy: Math.sin(ang) * 58,
+              r: 2.5,
+              damage: 16,
               color: '#E11D48',
               coreColor: '#FFFFFF',
               age: 0,
@@ -1876,15 +1882,15 @@ export class VaultPuzzleGame {
       return;
     }
 
-    // SIGNATURE 3 (HARDEST): ORBITING SERAPHIC EYE SINGULARITY + CRISSCROSS PRISM LATTICE!
-    const orbitAng = this.dodgeElapsed * 1.85;
+    // SIGNATURE 3: ORBITING SERAPHIC EYE (21 DMG) + PRISM LATTICE (23 DMG) + EYE BOLTS (15 DMG)!
+    const orbitAng = this.dodgeElapsed * 1.65;
     this.singularityX = cx + Math.cos(orbitAng) * 19;
     this.singularityY = cy + Math.sin(orbitAng) * 19;
     const gdx = this.singularityX - this.chickX;
     const gdy = this.singularityY - this.chickY;
     const gd = Math.hypot(gdx, gdy);
     if (gd > 1) {
-      const pull = enraged ? 22 : 18;
+      const pull = enraged ? 16 : 13;
       this.chickX = Math.max(
         DODGE_BOX_X + 8,
         Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (gdx / gd) * pull * dt)
@@ -1894,52 +1900,43 @@ export class VaultPuzzleGame {
         Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + (gdy / gd) * pull * dt)
       );
     }
-    if (this.dodgeElapsed >= 0.65 && gd <= 5.5) {
-      this.damageChickInBox();
+    if (this.dodgeElapsed >= 0.75 && gd <= 5.2) {
+      this.damageChickInBox(21);
     }
 
     this.patternTimerA -= dt;
     if (this.patternTimerA <= 0) {
-      this.patternTimerA = enraged ? 0.7 : 0.88;
+      this.patternTimerA = enraged ? 0.85 : 1.05;
       const step = this.patternStep++;
       const shiftX = (step % 3) * 18;
-      const shiftY = ((step + 1) % 3) * 16;
-      const tele = enraged ? 0.52 : 0.58;
+      const shiftY = ((step + 1) % 3) * 18;
+      const tele = enraged ? 0.62 : 0.7;
       this.prismStrips.push(
         {
           axis: 'v',
-          pos: DODGE_BOX_X + 22 + shiftX,
-          halfWidth: 7,
+          pos: DODGE_BOX_X + 20 + shiftX,
+          halfWidth: 5.5,
           age: 0,
           telegraphDuration: tele,
-          fireDuration: 0.34,
+          fireDuration: 0.3,
           grazed: false,
         },
         {
           axis: 'v',
-          pos: DODGE_BOX_X + DODGE_BOX_W - 22 - ((step % 2) * 18),
-          halfWidth: 7,
+          pos: DODGE_BOX_X + DODGE_BOX_W - 20 - ((step % 2) * 16),
+          halfWidth: 5.5,
           age: 0,
           telegraphDuration: tele,
-          fireDuration: 0.34,
+          fireDuration: 0.3,
           grazed: false,
         },
         {
           axis: 'h',
-          pos: DODGE_BOX_Y + 22 + shiftY,
-          halfWidth: 7,
+          pos: DODGE_BOX_Y + 20 + shiftY,
+          halfWidth: 5.5,
           age: 0,
           telegraphDuration: tele,
-          fireDuration: 0.34,
-          grazed: false,
-        },
-        {
-          axis: 'h',
-          pos: DODGE_BOX_Y + DODGE_BOX_H - 20 - ((step % 2) * 16),
-          halfWidth: 6.5,
-          age: 0,
-          telegraphDuration: tele,
-          fireDuration: 0.34,
+          fireDuration: 0.3,
           grazed: false,
         }
       );
@@ -1947,18 +1944,19 @@ export class VaultPuzzleGame {
 
     this.patternTimerB -= dt;
     if (this.patternTimerB <= 0) {
-      this.patternTimerB = enraged ? 0.68 : 0.9;
-      const cornerIdx = Math.floor(this.dodgeElapsed * 3) % 4;
+      this.patternTimerB = enraged ? 0.85 : 1.05;
+      const cornerIdx = Math.floor(this.dodgeElapsed * 2.5) % 4;
       const ox = cornerIdx % 2 === 0 ? DODGE_BOX_X + 4 : DODGE_BOX_X + DODGE_BOX_W - 4;
       const oy = cornerIdx < 2 ? DODGE_BOX_Y + 4 : DODGE_BOX_Y + DODGE_BOX_H - 4;
       const aim = Math.atan2(this.chickY - oy, this.chickX - ox);
-      const spd = enraged ? 76 : 64;
+      const spd = enraged ? 64 : 56;
       this.boxBullets.push({
         x: ox,
         y: oy,
         vx: Math.cos(aim) * spd,
         vy: Math.sin(aim) * spd,
-        r: 2.8,
+        r: 2.6,
+        damage: 15,
         color: '#FACC15',
         coreColor: '#FFFFFF',
         age: 0,
@@ -1973,8 +1971,8 @@ export class VaultPuzzleGame {
       if (ps.age >= ps.telegraphDuration && ps.age < ps.telegraphDuration + ps.fireDuration) {
         const d =
           ps.axis === 'v' ? Math.abs(this.chickX - ps.pos) : Math.abs(this.chickY - ps.pos);
-        if (d <= ps.halfWidth + 2) {
-          this.damageChickInBox();
+        if (d <= ps.halfWidth + 1.8) {
+          this.damageChickInBox(23);
         } else if (d <= ps.halfWidth + 10) {
           this.awardGraze(dt, ps.grazed ? 0 : 4);
           ps.grazed = true;
@@ -1989,9 +1987,9 @@ export class VaultPuzzleGame {
 
   private tickTrexBoxPatterns(dt: number, enraged: boolean): void {
     if (this.activePatternIndex === 0) {
-      // SIGNATURE 1 (EASIEST): JAW-CLAMP BONE WALLS + HOLD-STILL AMBER DINO-SIGHT SCAN + AMBUSH JAWS!
-      if (this.dodgeElapsed >= 0.45) {
-        const scanSpd = enraged ? 52 : 42;
+      // SIGNATURE 1 (EASIEST): JAW-CLAMP BONE WALLS + DINO-SIGHT SCAN (13 DMG) + AMBUSH JAWS (16 DMG)!
+      if (this.dodgeElapsed >= 0.5) {
+        const scanSpd = enraged ? 45 : 37;
         this.dinoScanX += this.dinoScanDir * scanSpd * dt;
         if (this.dinoScanX <= DODGE_BOX_X + 10) {
           this.dinoScanX = DODGE_BOX_X + 10;
@@ -2000,14 +1998,14 @@ export class VaultPuzzleGame {
           this.dinoScanX = DODGE_BOX_X + DODGE_BOX_W - 10;
           this.dinoScanDir = -1;
         }
-        if (Math.abs(this.chickX - this.dinoScanX) <= 4.5 && this.chickMovedThisTick) {
-          this.damageChickInBox();
+        if (Math.abs(this.chickX - this.dinoScanX) <= 4.2 && this.chickMovedThisTick) {
+          this.damageChickInBox(13);
         }
       }
 
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 1.35 : 1.6;
+        this.patternTimerA = enraged ? 1.45 : 1.7;
         const side = this.patternStep++ % 4;
         const horiz = side % 2 === 0;
         const dir: 1 | -1 = side === 0 || side === 3 ? -1 : 1;
@@ -2021,31 +2019,32 @@ export class VaultPuzzleGame {
           dir,
           progress: -18,
           age: 0,
-          telegraphDuration: enraged ? 0.75 : 0.85,
+          telegraphDuration: enraged ? 0.8 : 0.9,
           grazed: false,
         });
       }
     } else if (this.activePatternIndex === 1) {
-      // SIGNATURE 2 (EASIEST): GENTLE QUAKE FLOOR SPIKES + SLOW FALLING FOSSILS!
+      // SIGNATURE 2 (EASIEST): HEAVY GRAVITY + QUAKE FLOOR SPIKES (14 DMG) + FALLING FOSSILS (9 DMG)!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 2.0 : 2.35;
+        this.patternTimerA = enraged ? 2.1 : 2.45;
         this.quakeHazards.push({
           age: 0,
-          telegraphDuration: 0.85,
-          activeDuration: 0.48,
+          telegraphDuration: 0.9,
+          activeDuration: 0.45,
         });
       }
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = enraged ? 0.62 : 0.78;
+        this.patternTimerB = enraged ? 0.7 : 0.86;
         const rx = DODGE_BOX_X + 14 + Math.random() * (DODGE_BOX_W - 28);
         this.boxBullets.push({
           x: rx,
           y: DODGE_BOX_Y + 2,
-          vx: (Math.random() - 0.5) * 8,
-          vy: enraged ? 50 : 42,
-          r: 2.6,
+          vx: (Math.random() - 0.5) * 6,
+          vy: enraged ? 46 : 39,
+          r: 2.5,
+          damage: 9,
           color: '#E2E8F0',
           coreColor: '#F59E0B',
           age: 0,
@@ -2064,7 +2063,7 @@ export class VaultPuzzleGame {
         }
         if (q.age >= q.telegraphDuration && q.age < q.telegraphDuration + q.activeDuration) {
           if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 13) {
-            this.damageChickInBox();
+            this.damageChickInBox(14);
           } else if (this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 22) {
             this.awardGraze(dt);
           }
@@ -2075,43 +2074,44 @@ export class VaultPuzzleGame {
       }
       this.quakeHazards.length = wQuake;
     } else {
-      // SIGNATURE 3 (EASIEST): SHUDDERING ROAR GALE + LEFT-WALL BONE SPIKES + BOOMERANGS!
+      // SIGNATURE 3 (EASIEST): ROAR GALE + LEFT SPIKES (12 DMG) + BONE BOOMERANGS (11 DMG)!
       this.trexPhase = 'roar';
-      this.chickX = Math.max(DODGE_BOX_X + 7, this.chickX - (enraged ? 18 : 14) * dt);
+      this.chickX = Math.max(DODGE_BOX_X + 7, this.chickX - (enraged ? 16 : 13) * dt);
       if (this.chickX <= DODGE_BOX_X + 8.0) {
-        this.damageChickInBox();
+        this.damageChickInBox(12);
       }
 
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 0.85 : 1.05;
+        this.patternTimerA = enraged ? 0.92 : 1.12;
         const sy = DODGE_BOX_Y + 20 + ((this.patternStep++ * 29) % (DODGE_BOX_H - 40));
         this.boxBullets.push({
           x: DODGE_BOX_X + DODGE_BOX_W - 2,
           y: sy,
-          vx: enraged ? -52 : -44,
+          vx: enraged ? -48 : -41,
           vy: 0,
-          r: 2.6,
+          r: 2.5,
+          damage: 11,
           color: '#E2E8F0',
           coreColor: '#FFFFFF',
           age: 0,
           grazed: false,
-          waveAmp: 16,
-          waveFreq: 4.2,
+          waveAmp: 14,
+          waveFreq: 4.0,
           spinBone: true,
         });
       }
 
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = 2.9;
+        this.patternTimerB = 3.0;
         this.trexJawCharges.push({
           axis: 'h',
           lanePos: this.chickY,
           dir: -1,
           progress: -18,
           age: 0,
-          telegraphDuration: 0.85,
+          telegraphDuration: 0.9,
           grazed: false,
         });
       }
@@ -2129,7 +2129,7 @@ export class VaultPuzzleGame {
         anyRoaring = true;
       } else {
         anyCharging = true;
-        const chargeSpd = enraged ? 152 : 134;
+        const chargeSpd = enraged ? 142 : 126;
         jc.progress += chargeSpd * dt;
 
         const jx =
@@ -2147,8 +2147,8 @@ export class VaultPuzzleGame {
 
         const dx = Math.abs(this.chickX - jx);
         const dy = Math.abs(this.chickY - jy);
-        if (dx <= 10 && dy <= 8) {
-          this.damageChickInBox();
+        if (dx <= 9.5 && dy <= 7.5) {
+          this.damageChickInBox(16);
         } else if (dx <= 20 && dy <= 17) {
           this.awardGraze(dt, jc.grazed ? 0 : 6);
           jc.grazed = true;
@@ -2166,9 +2166,9 @@ export class VaultPuzzleGame {
   }
 
   private getEqualizerBarHeights(colIdx: number): { topH: number; botH: number } {
-    const wave = Math.sin(this.dodgeElapsed * 3.1 + colIdx * 0.85);
-    const centerOffset = wave * 18; // Undulating safe channel center!
-    const safeGap = 52;
+    const wave = Math.sin(this.dodgeElapsed * 2.8 + colIdx * 0.82);
+    const centerOffset = wave * 16; // Balanced undulating safe channel!
+    const safeGap = 56;
     const midY = DODGE_BOX_H * 0.5 + centerOffset;
     const topH = Math.max(4, Math.round(midY - safeGap * 0.5));
     const botH = Math.max(4, Math.round(DODGE_BOX_H - (midY + safeGap * 0.5)));
@@ -2192,7 +2192,7 @@ export class VaultPuzzleGame {
       cs.x += cs.vx * dt;
       cs.y += cs.vy * dt;
       if (Math.hypot(cs.x - this.boxSpiderX, cs.y - this.boxSpiderY) <= 12) {
-        this.spiderSlowTimer = 3.8;
+        this.spiderSlowTimer = 4.0;
         this.rings.push({
           x: this.boxSpiderX,
           y: this.boxSpiderY,
@@ -2215,7 +2215,7 @@ export class VaultPuzzleGame {
     }
     this.chickShots.length = wShot;
 
-    // 2. Chasing Robot Spider inside the Battle Box (FASTER than Tiny Chick unless slowed!)
+    // 2. Chasing Robot Spider inside the Battle Box (13 DMG bite, slowed by Torches!)
     if (this.spiderBootTimer <= 0) {
       const dx = this.chickX - this.boxSpiderX;
       const dy = this.chickY - this.boxSpiderY;
@@ -2233,17 +2233,17 @@ export class VaultPuzzleGame {
       }
 
       const touchDist = Math.hypot(this.chickX - this.boxSpiderX, this.chickY - this.boxSpiderY);
-      if (touchDist <= 8.5) {
+      if (touchDist <= 8.2) {
         const hadInvuln = this.playerInvuln > 0;
-        this.damageChickInBox();
+        this.damageChickInBox(13);
         if (!hadInvuln && dist > 0.5) {
           this.boxSpiderX = Math.max(
             DODGE_BOX_X + 10,
-            Math.min(DODGE_BOX_X + DODGE_BOX_W - 10, this.boxSpiderX - (dx / dist) * 24)
+            Math.min(DODGE_BOX_X + DODGE_BOX_W - 10, this.boxSpiderX - (dx / dist) * 26)
           );
           this.boxSpiderY = Math.max(
             DODGE_BOX_Y + 10,
-            Math.min(DODGE_BOX_Y + DODGE_BOX_H - 10, this.boxSpiderY - (dy / dist) * 24)
+            Math.min(DODGE_BOX_Y + DODGE_BOX_H - 10, this.boxSpiderY - (dy / dist) * 26)
           );
         }
       } else if (touchDist <= 16) {
@@ -2254,10 +2254,10 @@ export class VaultPuzzleGame {
     const slowRate = this.spiderSlowTimer > 0 ? 0.55 : 1.0;
 
     if (this.activePatternIndex === 0) {
-      // SIGNATURE 1: DIAGONAL X-MATRIX SYNTH LASER WEB!
+      // SIGNATURE 1: GLIDING BOX + DIAGONAL X-MATRIX SYNTH LASERS (21 DMG)!
       this.patternTimerA -= dt * slowRate;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 1.55 : 1.95;
+        this.patternTimerA = enraged ? 1.65 : 2.05;
         const topCorner = this.patternStep++ % 2 === 0;
         const ly = topCorner ? DODGE_BOX_Y + 4 : DODGE_BOX_Y + DODGE_BOX_H - 4;
         const aim = Math.atan2(this.chickY - ly, this.chickX - (DODGE_BOX_X + DODGE_BOX_W));
@@ -2265,15 +2265,16 @@ export class VaultPuzzleGame {
           x1: DODGE_BOX_X + DODGE_BOX_W,
           y1: ly,
           angle: aim,
-          sweepVel: topCorner ? 0.28 : -0.28,
+          sweepVel: topCorner ? 0.24 : -0.24,
           length: 190,
+          damage: 21,
           age: 0,
-          telegraphDuration: 0.78,
-          fireDuration: 0.65,
+          telegraphDuration: 0.85,
+          fireDuration: 0.6,
         });
       }
     } else if (this.activePatternIndex === 1) {
-      // SIGNATURE 2: ELASTIC NEON-PINK SILK TETHER (SNAPPED BY SHOOTING MINI-SPIDER!) + ELECTRO-WEBS!
+      // SIGNATURE 2: ELASTIC SILK TETHER + ELECTRO-WEBS (15 DMG) + LASER (21 DMG)!
       const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
       const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
       if (this.spiderSlowTimer <= 0) {
@@ -2281,7 +2282,7 @@ export class VaultPuzzleGame {
         const tdy = cy - this.chickY;
         const td = Math.hypot(tdx, tdy);
         if (td > 4) {
-          const pullSpd = enraged ? 24 : 20;
+          const pullSpd = enraged ? 19 : 16;
           this.chickX = Math.max(
             DODGE_BOX_X + 8,
             Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (tdx / td) * pullSpd * dt)
@@ -2295,29 +2296,30 @@ export class VaultPuzzleGame {
 
       this.patternTimerA -= dt * slowRate;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = enraged ? 1.4 : 1.75;
+        this.patternTimerA = enraged ? 1.55 : 1.85;
         this.cyberWebs.push({
           x: Math.max(DODGE_BOX_X + 18, Math.min(DODGE_BOX_X + DODGE_BOX_W - 18, this.chickX)),
           y: Math.max(DODGE_BOX_Y + 18, Math.min(DODGE_BOX_Y + DODGE_BOX_H - 18, this.chickY)),
-          r: 15,
+          r: 14,
           age: 0,
-          telegraphDuration: 0.75,
-          activeDuration: 1.55,
+          telegraphDuration: 0.85,
+          activeDuration: 1.4,
         });
       }
       this.patternTimerB -= dt * slowRate;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = 1.85;
+        this.patternTimerB = 2.0;
         const aim = Math.atan2(this.chickY - this.boxSpiderY, this.chickX - this.boxSpiderX);
         this.bossLasers.push({
           x1: DODGE_BOX_X + DODGE_BOX_W,
           y1: this.boxSpiderY,
           angle: Math.atan2(this.chickY - this.boxSpiderY, this.chickX - (DODGE_BOX_X + DODGE_BOX_W)),
-          sweepVel: aim >= 0 ? 0.2 : -0.2,
+          sweepVel: aim >= 0 ? 0.18 : -0.18,
           length: 180,
+          damage: 21,
           age: 0,
-          telegraphDuration: 0.78,
-          fireDuration: 0.55,
+          telegraphDuration: 0.85,
+          fireDuration: 0.5,
         });
       }
 
@@ -2328,7 +2330,7 @@ export class VaultPuzzleGame {
         if (cw.age >= cw.telegraphDuration && cw.age < cw.telegraphDuration + cw.activeDuration) {
           const d = Math.hypot(this.chickX - cw.x, this.chickY - cw.y);
           if (d <= cw.r) {
-            this.damageChickInBox();
+            this.damageChickInBox(15);
           } else if (d <= cw.r + 9) {
             this.awardGraze(dt);
           }
@@ -2339,33 +2341,34 @@ export class VaultPuzzleGame {
       }
       this.cyberWebs.length = wWeb;
     } else {
-      // SIGNATURE 3: SYNTHWAVE EQUALIZER WALLS + OPTIC LASER!
-      if (this.dodgeElapsed >= 0.55) {
+      // SIGNATURE 3: SYNTHWAVE EQUALIZER WALLS (17 DMG) + OPTIC LASER (21 DMG)!
+      if (this.dodgeElapsed >= 0.65) {
         const colW = (DODGE_BOX_W - 4) / 6;
         const colIdx = Math.max(0, Math.min(5, Math.floor((this.chickX - (DODGE_BOX_X + 2)) / colW)));
         const { topH, botH } = this.getEqualizerBarHeights(colIdx);
         if (
-          this.chickY <= DODGE_BOX_Y + 2 + topH + 2 ||
-          this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 2 - botH - 2
+          this.chickY <= DODGE_BOX_Y + 2 + topH + 1.5 ||
+          this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 2 - botH - 1.5
         ) {
-          this.damageChickInBox();
+          this.damageChickInBox(17);
         }
       }
 
       this.patternTimerA -= dt * slowRate;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = 1.9;
+        this.patternTimerA = 2.05;
         const ly = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
         const aim = Math.atan2(this.chickY - ly, this.chickX - (DODGE_BOX_X + DODGE_BOX_W));
         this.bossLasers.push({
           x1: DODGE_BOX_X + DODGE_BOX_W,
           y1: ly,
           angle: aim,
-          sweepVel: 0.2,
+          sweepVel: 0.18,
           length: 180,
+          damage: 21,
           age: 0,
-          telegraphDuration: 0.8,
-          fireDuration: 0.55,
+          telegraphDuration: 0.85,
+          fireDuration: 0.5,
         });
       }
     }
@@ -2375,29 +2378,25 @@ export class VaultPuzzleGame {
     const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
     const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
 
-    // ==================== TURN 10: FINAL SELF-DESTRUCT ATTACK (1-SHOT KO!) ====================
+    // ==================== 0 HP FINAL SELF-DESTRUCT ATTACK (HEAVY DMG: 33..45, NOT 1-SHOT!) ====================
     if (this.isFairySelfDestructTurn()) {
-      // Boss HP bar drains steadily as the Black Fairy tears itself apart!
-      const remFrac = Math.max(0, 1 - this.dodgeElapsed / 8.8);
-      this.bossHp = Math.max(1, Math.min(this.bossHp, Math.ceil(this.bossMaxHp * remFrac)));
-
       // Reverse the 4-spoke Meltdown Crosswheel midway through!
-      if (this.dodgeElapsed >= 3.1 && this.dodgeElapsed - dt < 3.1) {
-        for (const l of this.bossLasers) l.sweepVel = -0.84;
+      if (this.dodgeElapsed >= 3.2 && this.dodgeElapsed - dt < 3.2) {
+        for (const l of this.bossLasers) l.sweepVel = -0.7;
         this.rings.push({ x: cx, y: cy, color: '#F43F5E', age: 0, lifetime: 0.32, maxR: 24 });
       }
-      if (this.dodgeElapsed >= 0.7 && Math.hypot(this.chickX - cx, this.chickY - cy) <= 8.5) {
-        this.damageChickInBox();
+      if (this.dodgeElapsed >= 0.85 && Math.hypot(this.chickX - cx, this.chickY - cy) <= 8.0) {
+        this.damageChickInBox(45);
       }
 
-      // Staggered 10-Way Cursed Black-Flame Spiral Volleys from Unstable Heart!
+      // Balanced 8-Way Cursed Black-Flame Spiral Volleys (33 DMG)!
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = 0.68;
+        this.patternTimerA = 0.78;
         const step = this.patternStep++;
-        const base = (this.bossLasers[0]?.angle ?? 0) + step * 0.29;
-        const count = 10;
-        const spd = 58;
+        const base = (this.bossLasers[0]?.angle ?? 0) + step * 0.32;
+        const count = 8;
+        const spd = 52;
         for (let k = 0; k < count; k++) {
           const ang = base + (Math.PI * 2 * k) / count;
           this.boxBullets.push({
@@ -2405,7 +2404,8 @@ export class VaultPuzzleGame {
             y: cy,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
-            r: 2.7,
+            r: 2.6,
+            damage: 33,
             color: k % 2 === 0 ? '#F43F5E' : '#C084FC',
             coreColor: '#09090B',
             age: 0,
@@ -2414,28 +2414,28 @@ export class VaultPuzzleGame {
         }
       }
 
-      // Telegraphed Outer Abyssal Rift Strips + Shadow Fang Lock-On Rings!
+      // Telegraphed Outer Abyssal Rift Strips (41 DMG) + Shadow Fang Rings (37 DMG)!
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = 1.35;
+        this.patternTimerB = 1.5;
         if (Math.floor(this.dodgeElapsed) % 2 === 0) {
           this.prismStrips.push(
             {
               axis: 'v',
-              pos: DODGE_BOX_X + 20,
-              halfWidth: 6.5,
+              pos: DODGE_BOX_X + 19,
+              halfWidth: 5.5,
               age: 0,
-              telegraphDuration: 0.72,
-              fireDuration: 0.3,
+              telegraphDuration: 0.78,
+              fireDuration: 0.28,
               grazed: false,
             },
             {
               axis: 'v',
-              pos: DODGE_BOX_X + DODGE_BOX_W - 20,
-              halfWidth: 6.5,
+              pos: DODGE_BOX_X + DODGE_BOX_W - 19,
+              halfWidth: 5.5,
               age: 0,
-              telegraphDuration: 0.72,
-              fireDuration: 0.3,
+              telegraphDuration: 0.78,
+              fireDuration: 0.28,
               grazed: false,
             }
           );
@@ -2444,7 +2444,7 @@ export class VaultPuzzleGame {
             x: this.chickX,
             y: this.chickY,
             age: 0,
-            telegraphDuration: 0.78,
+            telegraphDuration: 0.85,
           });
         }
       }
@@ -2453,38 +2453,39 @@ export class VaultPuzzleGame {
       return;
     }
 
-    // ==================== TURNS 1..9: GIANT BLACK DRAGON GIMMICKS ====================
+    // ==================== NORMAL GIANT BLACK DRAGON GIMMICKS (17..27 DMG) ====================
     if (this.activePatternIndex === 0) {
-      // GIMMICK 1 (Turns 1, 4, 7): Reversing Dragon Wing-Gust Gale + Cursed Black Fireballs + Breath Lasers!
+      // GIMMICK 1: Reversing Dragon Wing-Gust + Cursed Fireballs (17 DMG) + Breath Lasers (27 DMG)!
       const wingDir = Math.floor(this.dodgeElapsed / 2.1) % 2 === 0 ? -1 : 1;
       this.chickX = Math.max(
         DODGE_BOX_X + 8,
-        Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + wingDir * 19 * dt)
+        Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + wingDir * 15 * dt)
       );
 
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = 0.62;
+        this.patternTimerA = 0.74;
         const step = this.patternStep++;
-        const sy = DODGE_BOX_Y + 14 + ((step * 23) % (DODGE_BOX_H - 28));
+        const sy = DODGE_BOX_Y + 15 + ((step * 25) % (DODGE_BOX_H - 30));
         this.boxBullets.push({
           x: DODGE_BOX_X + DODGE_BOX_W - 2,
           y: sy,
-          vx: -64,
+          vx: -56,
           vy: 0,
-          r: 2.8,
+          r: 2.6,
+          damage: 17,
           color: '#A855F7',
           coreColor: '#09090B',
           age: 0,
           grazed: false,
-          waveAmp: 18,
-          waveFreq: 4.6,
+          waveAmp: 14,
+          waveFreq: 4.2,
         });
       }
 
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = 1.75;
+        this.patternTimerB = 1.95;
         const top = Math.floor(this.dodgeElapsed) % 2 === 0;
         const ly = top ? DODGE_BOX_Y + 6 : DODGE_BOX_Y + DODGE_BOX_H - 6;
         const aim = Math.atan2(this.chickY - ly, this.chickX - (DODGE_BOX_X + DODGE_BOX_W));
@@ -2492,50 +2493,52 @@ export class VaultPuzzleGame {
           x1: DODGE_BOX_X + DODGE_BOX_W,
           y1: ly,
           angle: aim,
-          sweepVel: top ? 0.25 : -0.25,
+          sweepVel: top ? 0.2 : -0.2,
           length: 190,
+          damage: 27,
           age: 0,
-          telegraphDuration: 0.75,
-          fireDuration: 0.6,
+          telegraphDuration: 0.85,
+          fireDuration: 0.55,
         });
       }
       return;
     }
 
     if (this.activePatternIndex === 1) {
-      // GIMMICK 2 (Turns 2, 5, 8): Contracting Cursed Fairy-Fire Border Cage + Shadow Fang Rings!
-      const cageInset = Math.round(4 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 2.1)) * 10);
+      // GIMMICK 2: Contracting Fairy-Fire Cage (21 DMG) + Shadow Fang Rings (23 DMG) + Bolts (19 DMG)!
+      const cageInset = Math.round(3 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 1.9)) * 8);
       if (
-        this.dodgeElapsed >= 0.45 &&
+        this.dodgeElapsed >= 0.6 &&
         (this.chickX <= DODGE_BOX_X + 2 + cageInset ||
           this.chickX >= DODGE_BOX_X + DODGE_BOX_W - 2 - cageInset ||
           this.chickY <= DODGE_BOX_Y + 2 + cageInset ||
           this.chickY >= DODGE_BOX_Y + DODGE_BOX_H - 2 - cageInset)
       ) {
-        this.damageChickInBox();
+        this.damageChickInBox(21);
       }
 
       this.patternTimerA -= dt;
       if (this.patternTimerA <= 0) {
-        this.patternTimerA = 1.05;
+        this.patternTimerA = 1.2;
         this.gazeRings.push({
           x: this.chickX,
           y: this.chickY,
           age: 0,
-          telegraphDuration: 0.72,
+          telegraphDuration: 0.8,
         });
       }
 
       this.patternTimerB -= dt;
       if (this.patternTimerB <= 0) {
-        this.patternTimerB = 0.78;
+        this.patternTimerB = 0.9;
         const ang = Math.atan2(this.chickY - (DODGE_BOX_Y + 4), this.chickX - cx);
         this.boxBullets.push({
           x: cx + ((this.patternStep++ % 3) - 1) * 26,
           y: DODGE_BOX_Y + 4,
-          vx: Math.cos(ang) * 60,
-          vy: Math.sin(ang) * 60,
-          r: 2.7,
+          vx: Math.cos(ang) * 54,
+          vy: Math.sin(ang) * 54,
+          r: 2.6,
+          damage: 19,
           color: '#E879F9',
           coreColor: '#09090B',
           age: 0,
@@ -2547,11 +2550,11 @@ export class VaultPuzzleGame {
       return;
     }
 
-    // GIMMICK 3 (Turns 3, 6, 9): Swaying Abyssal Box + Dual Counter-Orbiting Black Holes + Dragon Claw Slashes!
-    const ang = this.dodgeElapsed * 1.9;
-    const orb1X = cx + Math.cos(ang) * 23;
+    // GIMMICK 3: Swaying Abyssal Box + Dual Void Orbs (22 DMG) + Claw Rift Strips (25 DMG)!
+    const ang = this.dodgeElapsed * 1.65;
+    const orb1X = cx + Math.cos(ang) * 24;
     const orb1Y = cy + Math.sin(ang) * 20;
-    const orb2X = cx - Math.cos(ang) * 23;
+    const orb2X = cx - Math.cos(ang) * 24;
     const orb2Y = cy - Math.sin(ang) * 20;
     this.singularityX = orb1X;
     this.singularityY = orb1Y;
@@ -2566,41 +2569,41 @@ export class VaultPuzzleGame {
       if (d > 1) {
         this.chickX = Math.max(
           DODGE_BOX_X + 8,
-          Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (dx / d) * 12 * dt)
+          Math.min(DODGE_BOX_X + DODGE_BOX_W - 8, this.chickX + (dx / d) * 9.5 * dt)
         );
         this.chickY = Math.max(
           DODGE_BOX_Y + 8,
-          Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + (dy / d) * 12 * dt)
+          Math.min(DODGE_BOX_Y + DODGE_BOX_H - 8, this.chickY + (dy / d) * 9.5 * dt)
         );
       }
-      if (this.dodgeElapsed >= 0.65 && d <= 5.5) {
-        this.damageChickInBox();
+      if (this.dodgeElapsed >= 0.75 && d <= 5.2) {
+        this.damageChickInBox(22);
       }
     }
 
     this.patternTimerA -= dt;
     if (this.patternTimerA <= 0) {
-      this.patternTimerA = 0.92;
+      this.patternTimerA = 1.05;
       const step = this.patternStep++;
       const shiftX = (step % 3) * 20;
-      const shiftY = ((step + 1) % 3) * 17;
+      const shiftY = ((step + 1) % 3) * 18;
       this.prismStrips.push(
         {
           axis: 'v',
           pos: DODGE_BOX_X + 24 + shiftX,
-          halfWidth: 6.5,
+          halfWidth: 5.5,
           age: 0,
-          telegraphDuration: 0.62,
-          fireDuration: 0.32,
+          telegraphDuration: 0.7,
+          fireDuration: 0.28,
           grazed: false,
         },
         {
           axis: 'h',
           pos: DODGE_BOX_Y + 22 + shiftY,
-          halfWidth: 6.5,
+          halfWidth: 5.5,
           age: 0,
-          telegraphDuration: 0.62,
-          fireDuration: 0.32,
+          telegraphDuration: 0.7,
+          fireDuration: 0.28,
           grazed: false,
         }
       );
@@ -2615,18 +2618,19 @@ export class VaultPuzzleGame {
       const g = this.gazeRings[i];
       g.age += dt;
       if (g.age >= g.telegraphDuration) {
-        if (Math.hypot(this.chickX - g.x, this.chickY - g.y) <= 9.0) {
-          this.damageChickInBox();
+        if (Math.hypot(this.chickX - g.x, this.chickY - g.y) <= 8.8) {
+          this.damageChickInBox(isFinale ? 37 : 23);
         }
-        const spokes = isFinale ? 8 : 6;
+        const spokes = 6;
         for (let k = 0; k < spokes; k++) {
           const ang = (Math.PI * 2 * k) / spokes + 0.25;
           this.boxBullets.push({
             x: g.x,
             y: g.y,
-            vx: Math.cos(ang) * 62,
-            vy: Math.sin(ang) * 62,
-            r: 2.6,
+            vx: Math.cos(ang) * (isFinale ? 54 : 56),
+            vy: Math.sin(ang) * (isFinale ? 54 : 56),
+            r: 2.5,
+            damage: isFinale ? 33 : 19,
             color: isFinale ? '#F43F5E' : '#C084FC',
             coreColor: '#09090B',
             age: 0,
@@ -2646,8 +2650,8 @@ export class VaultPuzzleGame {
       if (ps.age >= ps.telegraphDuration && ps.age < ps.telegraphDuration + ps.fireDuration) {
         const d =
           ps.axis === 'v' ? Math.abs(this.chickX - ps.pos) : Math.abs(this.chickY - ps.pos);
-        if (d <= ps.halfWidth + 2) {
-          this.damageChickInBox();
+        if (d <= ps.halfWidth + 1.8) {
+          this.damageChickInBox(isFinale ? 41 : 25);
         } else if (d <= ps.halfWidth + 10) {
           this.awardGraze(dt);
           ps.grazed = true;
@@ -2994,51 +2998,235 @@ export class VaultPuzzleGame {
   }
 
   private drawSeraphimPixelBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
-    const hoverY = Math.round(this.bossY + Math.sin(nowSec * 3.5) * 2);
-    const cx = Math.round(this.bossX);
+    const hoverY = this.bossY + Math.sin(nowSec * 3.2) * 2.2;
+    const cx = this.bossX;
     const flash = this.bossHitFlash > 0.2;
 
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(cx - 8, hoverY - 17, 16, 4);
-    ctx.fillStyle = '#FACC15';
-    ctx.fillRect(cx - 7, hoverY - 16, 14, 2);
+    // 1. Twin Revolving Golden Ophanim Throne Rings behind Seraphim
+    const ringSpin = Math.sin(nowSec * 1.6) * 0.16;
+    for (const tilt of [-0.46 + ringSpin, 0.46 - ringSpin]) {
+      ctx.save();
+      ctx.translate(cx, hoverY);
+      ctx.rotate(tilt);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 7.5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.strokeStyle = flash ? '#FFFFFF' : '#F59E0B';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      // Orbiting Ruby Eye-Gems on the Ophanim Rings
+      for (let a = 0; a < 4; a++) {
+        const ang = nowSec * 1.8 + a * (Math.PI * 0.5);
+        const ex = Math.cos(ang) * 20;
+        const ey = Math.sin(ang) * 7.5;
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
-    const pairs = [
-      { dy: -7, span: 23, h: 6, ph: 0.0, tip: '#FACC15' },
-      { dy: 0, span: 28, h: 7, ph: 0.9, tip: '#FB7185' },
-      { dy: 7, span: 21, h: 6, ph: 1.8, tip: '#FACC15' },
+    // 2. Radiant Curved Elliptical Crown Halo + Starlight Gleam
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, hoverY - 18.5, 9.5, 2.7, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.strokeStyle = flash ? '#FFFFFF' : '#FACC15';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#FEF9C3';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    // 4-Point Celestial Crown Star above Halo
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.moveTo(cx, hoverY - 24);
+    ctx.quadraticCurveTo(cx + 0.8, hoverY - 21.5, cx + 3, hoverY - 21);
+    ctx.quadraticCurveTo(cx + 0.8, hoverY - 20.5, cx, hoverY - 18);
+    ctx.quadraticCurveTo(cx - 0.8, hoverY - 20.5, cx - 3, hoverY - 21);
+    ctx.quadraticCurveTo(cx - 0.8, hoverY - 21.5, cx, hoverY - 24);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Six Sweeping Curved Multi-Feathered Angelic Wings (ZERO Rectangles!)
+    const wingSpecs = [
+      { dy: -5.5, reach: 24, lift: -13, drop: 2, feathers: 4, ph: 0.0, tipCol: '#FACC15', hasEye: false },
+      { dy: 0.5, reach: 30, lift: -7, drop: 7, feathers: 5, ph: 0.85, tipCol: '#FB7185', hasEye: true },
+      { dy: 6.5, reach: 22, lift: 2, drop: 13, feathers: 4, ph: 1.7, tipCol: '#FACC15', hasEye: false },
     ];
-    for (const w of pairs) {
-      const flap = Math.round(Math.sin(nowSec * 7.5 - w.ph) * 2);
-      const wy = hoverY + w.dy + flap;
-      for (const dir of [-1, 1]) {
-        const x0 = dir < 0 ? cx - w.span : cx + 7;
-        const ww = w.span - 7;
-        ctx.fillStyle = OUTLINE;
-        ctx.fillRect(x0 - 1, wy - 3, ww + 2, w.h + 2);
+
+    for (const w of wingSpecs) {
+      const flapRad = Math.sin(nowSec * 6.5 - w.ph) * 0.13;
+      for (const dir of [-1, 1] as const) {
+        ctx.save();
+        ctx.translate(cx + dir * 5.5, hoverY + w.dy);
+        ctx.scale(dir, 1);
+        ctx.rotate(flapRad);
+
+        // Outer Curved Primary Wing Silhouette with Scalloped Pointed Feathers
+        ctx.beginPath();
+        ctx.moveTo(0, -2.2);
+        // Graceful S-curved leading wing arch out to wingtip!
+        ctx.bezierCurveTo(
+          w.reach * 0.32,
+          w.lift - 3,
+          w.reach * 0.72,
+          w.lift,
+          w.reach,
+          w.lift * 0.35
+        );
+        // Individual curved pointed primary flight feathers fanning back to root!
+        for (let f = 0; f < w.feathers; f++) {
+          const t0 = f / w.feathers;
+          const t1 = (f + 1) / w.feathers;
+          const tipX = w.reach * (1 - t0 * 0.74);
+          const tipY = w.lift * 0.35 + (w.drop - w.lift * 0.35) * t0;
+          const notchX = w.reach * (1 - (t0 + 0.55 / w.feathers) * 0.78) - 2.6;
+          const notchY = w.lift * 0.35 + (w.drop - w.lift * 0.35) * ((t0 + t1) * 0.5) - 0.8;
+          const nextX = f === w.feathers - 1 ? 0 : w.reach * (1 - t1 * 0.74);
+          const nextY = f === w.feathers - 1 ? 3.2 : w.lift * 0.35 + (w.drop - w.lift * 0.35) * t1;
+          ctx.quadraticCurveTo(tipX - 1.2, tipY + 1.8, notchX, notchY);
+          ctx.quadraticCurveTo(notchX + 1.4, nextY - 0.6, nextX, nextY);
+        }
+        ctx.closePath();
+
+        ctx.fillStyle = flash ? '#FFFFFF' : w.tipCol;
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Inner Cream-Ivory Secondary Feather Layer (curved inner fan)
+        ctx.beginPath();
+        ctx.moveTo(0, -1.6);
+        ctx.bezierCurveTo(
+          w.reach * 0.28,
+          w.lift * 0.82 - 2,
+          w.reach * 0.62,
+          w.lift * 0.75,
+          w.reach * 0.78,
+          w.lift * 0.25 + 1
+        );
+        ctx.quadraticCurveTo(w.reach * 0.42, w.drop * 0.62, 0, 2.2);
+        ctx.closePath();
         ctx.fillStyle = flash ? '#FFFFFF' : '#FFFBEB';
-        ctx.fillRect(x0, wy - 2, ww, w.h);
-        const tipX = dir < 0 ? x0 : x0 + ww - 3;
-        ctx.fillStyle = flash ? '#FFFFFF' : w.tip;
-        ctx.fillRect(tipX, wy - 2, 3, w.h);
+        ctx.fill();
+
+        // Golden Shoulder Covert Arch + Feather Quill Lines
+        ctx.beginPath();
+        ctx.moveTo(0, -1.5);
+        ctx.quadraticCurveTo(w.reach * 0.24, w.lift * 0.55 - 1.5, w.reach * 0.46, w.lift * 0.2);
+        ctx.quadraticCurveTo(w.reach * 0.22, 1.2, 0, 1.4);
+        ctx.closePath();
+        ctx.fillStyle = flash ? '#FFFFFF' : '#FDE68A';
+        ctx.fill();
+
+        // Watching Crimson Seraphic Wing-Eye on the Grand Middle Wings
+        if (w.hasEye && !flash) {
+          const ex = w.reach * 0.36;
+          const ey = w.lift * 0.18 + 0.8;
+          ctx.fillStyle = '#DC2626';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, 2.6, 1.5, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 0.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#090D16';
+          ctx.fillRect(ex - 0.3, ey - 1.1, 0.6, 2.2);
+        }
+
+        ctx.restore();
       }
     }
 
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(cx - 9, hoverY - 7, 18, 14);
-    ctx.fillRect(cx - 7, hoverY - 9, 14, 18);
-    ctx.fillStyle = flash ? '#FFFFFF' : '#FFFBEB';
-    ctx.fillRect(cx - 8, hoverY - 6, 16, 12);
-    ctx.fillRect(cx - 6, hoverY - 8, 12, 16);
+    // 4. Flowing Curved Golden-Trimmed Celestial Ribbons / Stoles below Core
+    for (const dir of [-1, 1] as const) {
+      const sway = Math.sin(nowSec * 4.2 + dir) * 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx + dir * 2, hoverY + 7);
+      ctx.bezierCurveTo(
+        cx + dir * 6,
+        hoverY + 12,
+        cx + dir * 3 + sway,
+        hoverY + 17,
+        cx + dir * 7 + sway,
+        hoverY + 21
+      );
+      ctx.quadraticCurveTo(cx + dir * 3 + sway, hoverY + 18, cx + dir * 0.5, hoverY + 9);
+      ctx.closePath();
+      ctx.fillStyle = flash ? '#FFFFFF' : '#FACC15';
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = flash ? '#FACC15' : '#EF4444';
-    ctx.fillRect(cx - 5, hoverY - 4, 8, 8);
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(cx - 4, hoverY - 3, 6, 6);
-    ctx.fillStyle = '#090D16';
-    ctx.fillRect(cx - 2, hoverY - 3, 2, 6);
+    // 5. Sculpted Teardrop-Mandorla Seraphic Core & Golden Filigree Frame
+    ctx.beginPath();
+    ctx.moveTo(cx, hoverY - 11.5);
+    ctx.bezierCurveTo(cx + 10.5, hoverY - 7, cx + 10.5, hoverY + 7, cx, hoverY + 11.5);
+    ctx.bezierCurveTo(cx - 10.5, hoverY + 7, cx - 10.5, hoverY - 7, cx, hoverY - 11.5);
+    ctx.closePath();
+    ctx.fillStyle = flash ? '#FFFFFF' : '#FFFBEB';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, hoverY - 9.2);
+    ctx.bezierCurveTo(cx + 7.8, hoverY - 5, cx + 7.8, hoverY + 5, cx, hoverY + 9.2);
+    ctx.bezierCurveTo(cx - 7.8, hoverY + 5, cx - 7.8, hoverY - 5, cx, hoverY - 9.2);
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    // 6. Detailed Almond-Curved All-Seeing Central Eye
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - 6.8, hoverY);
+    ctx.quadraticCurveTo(cx, hoverY - 5.6, cx + 6.8, hoverY);
+    ctx.quadraticCurveTo(cx, hoverY + 5.6, cx - 6.8, hoverY);
+    ctx.closePath();
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(cx - 4, hoverY - 3, 2, 2);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.clip();
+
+    // Layered Crimson -> Amber -> Gold Iris
+    ctx.fillStyle = flash ? '#FACC15' : '#DC2626';
+    ctx.beginPath();
+    ctx.arc(cx - 0.5, hoverY, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.arc(cx - 0.5, hoverY, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(cx - 0.5, hoverY, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sharp Vertical Slit Pupil + Twin Starlight Specular Highlights
+    ctx.fillStyle = '#090D16';
+    ctx.beginPath();
+    ctx.ellipse(cx - 0.6, hoverY, 0.85, 3.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(cx - 2.2, hoverY - 1.3, 0.9, 0, Math.PI * 2);
+    ctx.arc(cx + 1.1, hoverY + 1.1, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawTrexPixelBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
@@ -3554,86 +3742,323 @@ export class VaultPuzzleGame {
   }
 
   private drawBlackFairyDragonBoss(ctx: CanvasRenderingContext2D, nowSec: number): void {
-    const meltdown = this.isFairySelfDestructTurn() && this.battlePhase === 'dodge';
-    const jitter = meltdown ? Math.round(Math.sin(nowSec * 55) * 2) : 0;
-    const cx = Math.round(this.bossX - 2 + jitter);
-    const cy = Math.round(this.bossY + 4);
+    const meltdown = this.isFairySelfDestructTurn();
+    const jitter = meltdown ? Math.sin(nowSec * 52) * 1.8 : 0;
+    const cx = this.bossX + 2 + jitter;
+    const cy = this.bossY + 6;
     const flash = this.bossHitFlash > 0.2;
-    const wingLift = Math.round(Math.sin(nowSec * (meltdown ? 16 : 5.2)) * 5);
+    const wingBeat = Math.sin(nowSec * (meltdown ? 13 : 4.6));
 
-    const scaleBlack = flash ? '#E2E8F0' : '#09090B';
-    const scaleMid = flash ? '#FFFFFF' : '#18181B';
+    const scaleDark = flash ? '#CBD5E1' : '#09090B';
+    const scaleMid = flash ? '#F8FAFC' : '#18181B';
+    const scaleHighlight = flash ? '#FFFFFF' : '#27272A';
     const flameEdge = meltdown
-      ? Math.floor(nowSec * 18) % 2 === 0
+      ? Math.floor(nowSec * 16) % 2 === 0
         ? '#F43F5E'
         : '#FEF08A'
-      : '#A855F7';
-    const flameCore = meltdown ? '#FFFFFF' : '#E879F9';
+      : '#9333EA';
+    const flameBright = meltdown ? '#FFFFFF' : '#E879F9';
 
-    // 1. Massive Twin Obsidian Fairy-Dragon Wings (Back & Fore Wing)
+    // Helper to draw a curved scalloped Bat-Fairy Dragon Wing (Far & Near Wing)
+    const drawDragonWing = (
+      ox: number,
+      oy: number,
+      spanX: number,
+      archY: number,
+      scaleFactor: number,
+      alpha: number
+    ) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(ox, oy);
+      ctx.scale(scaleFactor, scaleFactor);
+
+      const tipX = spanX;
+      const tipY = archY - 6;
+      const f1x = spanX * 0.92;
+      const f1y = archY + 6;
+      const f2x = spanX * 0.62;
+      const f2y = archY + 13;
+      const f3x = spanX * 0.3;
+      const f3y = archY + 15;
+
+      // Curved Wing-Arm Leading Edge + Deeply Scalloped Bat-Wing Membranes
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(spanX * 0.22, archY - 12, spanX * 0.65, archY - 13, tipX, tipY);
+      ctx.quadraticCurveTo(spanX * 0.86, archY - 1, f1x, f1y);
+      ctx.quadraticCurveTo(spanX * 0.74, archY + 5, f2x, f2y);
+      ctx.quadraticCurveTo(spanX * 0.44, archY + 8, f3x, f3y);
+      ctx.quadraticCurveTo(spanX * 0.14, 7, -1, 4);
+      ctx.closePath();
+
+      ctx.fillStyle = scaleDark;
+      ctx.fill();
+      ctx.strokeStyle = flameEdge;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Glowing Curved Fairy-Vein Finger Spars inside the Membrane
+      ctx.strokeStyle = flameBright;
+      ctx.lineWidth = 0.9;
+      for (const [fx, fy] of [
+        [f1x, f1y],
+        [f2x, f2y],
+        [f3x, f3y],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(spanX * 0.45, archY - 9);
+        ctx.quadraticCurveTo(fx * 0.72, (archY - 6 + fy) * 0.5, fx, fy);
+        ctx.stroke();
+      }
+
+      // Hooked Ivory Wing-Thumb Claw at the Wing Bend
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.moveTo(spanX * 0.44, archY - 10.5);
+      ctx.quadraticCurveTo(spanX * 0.48, archY - 15.5, spanX * 0.54, archY - 14);
+      ctx.quadraticCurveTo(spanX * 0.49, archY - 11.5, spanX * 0.47, archY - 9.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    };
+
+    // 1. Far Wing (sweeping behind neck) & Whipping S-Curved Spiked Tail
+    drawDragonWing(cx - 5, cy - 11, -18, -11 - wingBeat * 4, 0.88, 0.92);
+
+    const tailSway = Math.sin(nowSec * 5.2) * 3.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + 8, cy + 5);
+    ctx.bezierCurveTo(cx + 18, cy + 12, cx + 22, cy - 2 + tailSway, cx + 29, cy + 2 + tailSway);
+    ctx.bezierCurveTo(cx + 22, cy + 4 + tailSway, cx + 17, cy + 16, cx + 6, cy + 9);
+    ctx.closePath();
+    ctx.fillStyle = scaleDark;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Curved Spade-Barbed Fairy-Flame Tail Blade
+    const tx = cx + 29;
+    const ty = cy + 2 + tailSway;
+    ctx.beginPath();
+    ctx.moveTo(tx - 2, ty);
+    ctx.quadraticCurveTo(tx + 2, ty - 4.5, tx + 6.5, ty - 0.5);
+    ctx.quadraticCurveTo(tx + 2, ty + 4, tx - 2, ty + 1.5);
+    ctx.closePath();
     ctx.fillStyle = flameEdge;
-    ctx.fillRect(cx - 2, cy - 26 + wingLift, 28, 18);
-    ctx.fillRect(cx - 18, cy - 22 - wingLift, 22, 15);
-    ctx.fillStyle = scaleBlack;
-    ctx.fillRect(cx, cy - 24 + wingLift, 24, 14);
-    ctx.fillRect(cx - 16, cy - 20 - wingLift, 18, 11);
-    // Glowing Fairy-Vein Membrane Ribs
-    ctx.fillStyle = flameCore;
-    ctx.fillRect(cx + 5, cy - 22 + wingLift, 2, 10);
-    ctx.fillRect(cx + 12, cy - 21 + wingLift, 2, 11);
-    ctx.fillRect(cx + 19, cy - 19 + wingLift, 2, 9);
+    ctx.fill();
 
-    // 2. Whipping Spiked Black Dragon Tail
-    const tailWag = Math.round(Math.cos(nowSec * 6) * 2);
-    ctx.fillStyle = scaleBlack;
-    ctx.fillRect(cx + 10, cy + 5 + tailWag, 16, 6);
-    ctx.fillStyle = flameEdge;
-    ctx.fillRect(cx + 24, cy + 4 + tailWag, 5, 4);
-
-    // 3. Coiled Armored Obsidian Dragon Torso & Clawed Legs
-    ctx.fillStyle = OUTLINE;
-    ctx.fillRect(cx - 12, cy - 11, 24, 21);
+    // 2. Sculpted S-Curved Dragon Torso, Arched Serpentine Neck & Dorsal Spines
+    ctx.beginPath();
+    // Throat & S-curved chest front (arching down from jaw to belly)
+    ctx.moveTo(cx - 11, cy - 16);
+    ctx.bezierCurveTo(cx - 15, cy - 9, cx - 15, cy + 3, cx - 7, cy + 10);
+    // Curved underbelly to haunch
+    ctx.quadraticCurveTo(cx + 3, cy + 13, cx + 11, cy + 7);
+    // Muscular arched back & serpentine neck rear up to occiput
+    ctx.bezierCurveTo(cx + 13, cy - 3, cx + 4, cy - 9, cx - 3, cy - 20);
+    ctx.closePath();
     ctx.fillStyle = scaleMid;
-    ctx.fillRect(cx - 11, cy - 10, 22, 19);
-    ctx.fillStyle = scaleBlack;
-    ctx.fillRect(cx - 9, cy - 8, 18, 15);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
 
-    // Glowing Abyssal Dragon Heart Core (fractures blindingly on Turn 10!)
-    ctx.fillStyle = flameEdge;
-    ctx.fillRect(cx - 6, cy - 4, 10, 9);
-    ctx.fillStyle = flameCore;
-    ctx.fillRect(cx - 4, cy - 2, 6, 5);
+    // Inner Obsidian Scale Shadow Plate
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - 12);
+    ctx.bezierCurveTo(cx - 10, cy - 4, cx - 8, cy + 5, cx + 1, cy + 8);
+    ctx.bezierCurveTo(cx + 9, cy + 5, cx + 8, cy - 5, cx - 2, cy - 15);
+    ctx.closePath();
+    ctx.fillStyle = scaleDark;
+    ctx.fill();
 
-    // Front Talons
-    ctx.fillStyle = '#E2E8F0';
-    ctx.fillRect(cx - 11, cy + 9, 5, 3);
-    ctx.fillRect(cx + 2, cy + 9, 5, 3);
-
-    // 4. Swept-Horn Giant Black Dragon Head & Snapping Jaws (facing left toward Hero Chicken!)
-    ctx.fillStyle = '#09090B';
-    ctx.fillRect(cx - 24, cy - 21, 18, 12);
-    ctx.fillStyle = scaleMid;
-    ctx.fillRect(cx - 23, cy - 20, 16, 10);
-    // Swept Obsidian Crown Horns
-    ctx.fillStyle = flameEdge;
-    ctx.fillRect(cx - 11, cy - 26, 9, 3);
-    ctx.fillRect(cx - 8, cy - 29, 8, 3);
-    // Slit Dragon Eye
-    ctx.fillStyle = meltdown ? '#FFFFFF' : '#F43F5E';
-    ctx.fillRect(cx - 17, cy - 18, 5, 3);
-    ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(cx - 16, cy - 18, 2, 3);
-    // Lower Jaw + Cursed Breath Glow
-    const jawDrop = meltdown ? 4 : Math.floor(nowSec * 5) % 2 === 0 ? 2 : 0;
-    ctx.fillStyle = '#09090B';
-    ctx.fillRect(cx - 22, cy - 9 + jawDrop, 14, 4);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(cx - 22, cy - 9, 2, 2);
-    ctx.fillRect(cx - 18, cy - 9, 2, 2);
-    if (jawDrop > 0) {
-      ctx.fillStyle = flameCore;
-      ctx.fillRect(cx - 25, cy - 11, 4, 3);
+    // Segmented Glowing Violet/Crimson Throat & Belly Scutes
+    ctx.strokeStyle = flameEdge;
+    ctx.lineWidth = 1.1;
+    for (let s = 0; s < 5; s++) {
+      const sy = cy - 9 + s * 3.8;
+      const sx = cx - 12.2 + Math.abs(s - 2) * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + 3.2, sy + 1.1, sx + 5.5, sy + 0.2);
+      ctx.stroke();
     }
+
+    // Swept Curved Dorsal Spines along Neck & Back
+    ctx.fillStyle = flameEdge;
+    for (const [ spX, spY, spH ] of [
+      [cx - 3, cy - 19, 4.5],
+      [cx + 1, cy - 14, 5.0],
+      [cx + 5, cy - 8, 4.5],
+      [cx + 9, cy - 1, 4.0],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(spX - 1.5, spY + 1);
+      ctx.quadraticCurveTo(spX + 2.5, spY - spH, spX + 4.5, spY - spH + 1.5);
+      ctx.quadraticCurveTo(spX + 1.8, spY - 0.5, spX + 1, spY + 2.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Blazing Abyssal Dragon Heart Core (fractures wildly at 0 HP Self-Destruct!)
+    ctx.beginPath();
+    ctx.moveTo(cx - 3, cy - 5.5);
+    ctx.quadraticCurveTo(cx + 2.5, cy - 2, cx - 2, cy + 4.5);
+    ctx.quadraticCurveTo(cx - 7.5, cy - 1, cx - 3, cy - 5.5);
+    ctx.closePath();
+    ctx.fillStyle = flameEdge;
+    ctx.fill();
+    ctx.fillStyle = flameBright;
+    ctx.beginPath();
+    ctx.arc(cx - 2.6, cy - 0.8, meltdown ? 2.6 : 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Fore & Hind Muscular Legs with Curved 3-Toed Dragon Talons
+    for (const lx of [cx - 8, cx + 4]) {
+      ctx.beginPath();
+      ctx.moveTo(lx - 2, cy + 7);
+      ctx.quadraticCurveTo(lx - 4, cy + 11, lx - 5, cy + 13);
+      ctx.lineTo(lx + 2, cy + 13);
+      ctx.quadraticCurveTo(lx + 3, cy + 10, lx + 2, cy + 7);
+      ctx.closePath();
+      ctx.fillStyle = scaleHighlight;
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Curved Hooked Ivory Claws
+      ctx.fillStyle = '#F8FAFC';
+      for (let c = 0; c < 3; c++) {
+        const clx = lx - 5.5 + c * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(clx + 1.5, cy + 12.2);
+        ctx.quadraticCurveTo(clx - 1.2, cy + 13.5, clx - 1.6, cy + 15.2);
+        ctx.quadraticCurveTo(clx + 0.6, cy + 14.4, clx + 2.2, cy + 13);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 4. Near Foreground Curved Bat-Fairy Dragon Wing (sweeping grandly up & right)
+    drawDragonWing(cx + 1, cy - 9, 25, -13 + wingBeat * 5.5, 1.0, 1.0);
+
+    // 5. Detailed Horned Dragon Skull with a Curved Reptilian Snout & Hooked Jaws!
+    const hx = cx - 9;
+    const hy = cy - 19;
+    const jawAngle = meltdown ? 0.34 : 0.1 + Math.max(0, Math.sin(nowSec * 4.2)) * 0.16;
+
+    // Swept-Back S-Curved Twin Obsidian Crown Horns
+    for (const [dy, len, lift] of [
+      [-3.5, 15, -9.5],
+      [-1.0, 12, -5.5],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(hx + 2, hy + dy);
+      ctx.bezierCurveTo(hx + 7, hy + dy + lift * 0.8, hx + 11, hy + dy + lift * 0.4, hx + len, hy + dy + lift);
+      ctx.bezierCurveTo(hx + 11, hy + dy + lift * 0.2 + 2.2, hx + 6, hy + dy + 2.2, hx + 1, hy + dy + 2.6);
+      ctx.closePath();
+      ctx.fillStyle = scaleDark;
+      ctx.fill();
+      ctx.strokeStyle = flameEdge;
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+    }
+
+    // Articulated Curved Lower Jaw + Glowing Dragonfire Maw
+    ctx.save();
+    ctx.translate(hx - 1, hy + 2.5);
+    ctx.rotate(-jawAngle);
+    if (jawAngle > 0.14) {
+      ctx.fillStyle = flameBright;
+      ctx.beginPath();
+      ctx.ellipse(-6.5, -1.2, 5.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(2, -0.5);
+    // Curved lower mandible tapering out to an upturned chin-hook!
+    ctx.bezierCurveTo(-4, 3.8, -11, 3.4, -14.8, 0.2);
+    ctx.quadraticCurveTo(-13.8, -1.6, -12.2, -0.4);
+    ctx.quadraticCurveTo(-6, 1.2, 1.5, -2.0);
+    ctx.closePath();
+    ctx.fillStyle = scaleMid;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Lower Curved Fang
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(-11.5, 0.2);
+    ctx.quadraticCurveTo(-11.2, -2.4, -10.2, -2.6);
+    ctx.lineTo(-9.6, 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Sculpted Upper Dragon Skull + Curved Nasal Bridge & Hooked Snout!
+    ctx.beginPath();
+    // Occiput & fierce brow ridge
+    ctx.moveTo(hx + 4.5, hy + 1.5);
+    ctx.bezierCurveTo(hx + 5, hy - 4.5, hx - 1, hy - 6.5, hx - 5.5, hy - 4.2);
+    // Smoothly curved reptilian snout bridge arching down to hooked predatory snout-tip!
+    ctx.bezierCurveTo(hx - 10.5, hy - 3.8, hx - 15.5, hy - 1.5, hx - 17.2, hy + 1.8);
+    // Hooked upper beak/fang point curving down at the tip of the snout!
+    ctx.quadraticCurveTo(hx - 16.5, hy + 3.6, hx - 14.6, hy + 1.6);
+    // Curved upper gumline sweeping back to cheek horn
+    ctx.bezierCurveTo(hx - 10.5, hy + 0.8, hx - 5, hy + 2.2, hx + 2.5, hy + 2.6);
+    // Swept cheek spike
+    ctx.lineTo(hx + 5.8, hy + 3.4);
+    ctx.closePath();
+
+    ctx.fillStyle = scaleMid;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Dark Snout Scale Ridge & Flared Glowing Nostril
+    ctx.beginPath();
+    ctx.moveTo(hx - 4, hy - 3.2);
+    ctx.quadraticCurveTo(hx - 10.5, hy - 2.6, hx - 15.5, hy + 0.4);
+    ctx.strokeStyle = scaleHighlight;
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    ctx.fillStyle = flameBright;
+    ctx.beginPath();
+    ctx.ellipse(hx - 13.2, hy - 0.4, 1.1, 0.65, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Curved Interlocking Upper White Dragon Fangs
+    ctx.fillStyle = '#FFFFFF';
+    for (const fx of [hx - 12.2, hx - 8.2, hx - 4.8]) {
+      ctx.beginPath();
+      ctx.moveTo(fx - 1.0, hy + 1.2);
+      ctx.quadraticCurveTo(fx - 0.6, hy + 3.8, fx + 0.2, hy + 3.9);
+      ctx.lineTo(fx + 0.9, hy + 1.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Slanted Fierce Glowing Dragon Eye + Vertical Slit Pupil
+    ctx.beginPath();
+    ctx.moveTo(hx - 6.8, hy - 1.6);
+    ctx.quadraticCurveTo(hx - 3.8, hy - 3.8, hx - 0.8, hy - 2.2);
+    ctx.quadraticCurveTo(hx - 3.6, hy - 0.2, hx - 6.8, hy - 1.6);
+    ctx.closePath();
+    ctx.fillStyle = meltdown ? '#FFFFFF' : '#F43F5E';
+    ctx.fill();
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(hx - 4.0, hy - 1.9, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#090D16';
+    ctx.fillRect(hx - 4.3, hy - 3.0, 0.65, 2.2);
   }
 
   private renderBossBattle(ctx: CanvasRenderingContext2D, nowSec: number): void {
@@ -3823,13 +4248,11 @@ export class VaultPuzzleGame {
       const nextPat = this.turnCount % 3;
       const subHint =
         kind === 'fairy'
-          ? this.isFairySelfDestructTurn()
-            ? '* FINAL SELF-DESTRUCT: 1 HIT = INSTANT KO!'
-            : nextPat === 0
-            ? '* 0 DMG until Turn 10! Fight wing gusts!'
+          ? nextPat === 0
+            ? '* Wing Gusts! Drain to 0 HP for Finale!'
             : nextPat === 1
-            ? '* 0 DMG until Turn 10! Stay inside flames!'
-            : '* 0 DMG until Turn 10! Resist void orbs!'
+            ? '* Cursed Fire Cage! Stay inside border!'
+            : '* Dual Void Orbs! Resist gravity pull!'
           : kind === 'trex'
           ? nextPat === 0
             ? '* Dino-Sight: HOLD STILL in amber scan!'
@@ -3847,16 +4270,7 @@ export class VaultPuzzleGame {
           : nextPat === 1
           ? '* Solar Eclipse: Watch glowing Gaze Rings!'
           : '* Eye Vortex: Resist pull & Prism beams!';
-      this.drawBattleText(
-        ctx,
-        subHint,
-        bx + 9,
-        by + 33,
-        7.6,
-        kind === 'fairy' && this.isFairySelfDestructTurn() ? '#FCA5A5' : '#67E8F9',
-        'left',
-        2.4
-      );
+      this.drawBattleText(ctx, subHint, bx + 9, by + 33, 7.6, '#67E8F9', 'left', 2.4);
     } else if (this.battlePhase === 'act') {
       const actOpts: { label: string; cost: string; x: number; col: string; ready: boolean }[] = [
         {
@@ -3914,16 +4328,12 @@ export class VaultPuzzleGame {
         this.actIndex === 0
           ? this.playerHp >= this.playerMaxHp
             ? '* HEAL: HP is already full!'
-            : '* HEAL: Restore +1 HP (30% Energy)'
+            : '* HEAL: Restore +20 HP (30% Energy)'
           : this.actIndex === 1
           ? kind === 'spider'
             ? '* TORCH: Pre-slow spider + 1.5x FIGHT!'
-            : kind === 'fairy' && this.getBossTurnNumber() < 10
-            ? '* TORCH: Immune until Turn 10! Save EN!'
             : '* TORCH: Enhance next FIGHT (1.5x)!'
-          : this.isFairySelfDestructTurn()
-          ? '* DEFEND: WARNING - Turn 10 still 1-shots!'
-          : '* DEFEND: Take 50% less DMG this turn!';
+          : '* DEFEND: Halve DMG this turn (rounds up)!';
       this.drawBattleText(ctx, actDesc, bx + 8, by + 36, 7.5, '#67E8F9', 'left', 2.2);
     } else if (this.battlePhase === 'mash') {
       // RAPID-CLICK / KEY-MASH PECK FRENZY BOX!
@@ -3953,16 +4363,12 @@ export class VaultPuzzleGame {
       ctx.lineWidth = 1;
       ctx.strokeRect(barX + 0.5, by + 17.5, barW - 1, 13);
 
-      const mashLabel =
-        kind === 'fairy' && this.getBossTurnNumber() < 10
-          ? `IMMUNE!  (0 DMG • TURN ${this.getBossTurnNumber()}/10)`
-          : `PECKS: ${this.mashClicks}  (${dmg} DMG)`;
       this.drawBattleText(
         ctx,
-        mashLabel,
+        `PECKS: ${this.mashClicks}  (${dmg} DMG)`,
         bx + bw * 0.5,
         by + 27,
-        8.0,
+        8.2,
         '#FFFFFF',
         'center',
         2.6
@@ -3987,11 +4393,11 @@ export class VaultPuzzleGame {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(cx - 3, cy - 3, 6, 6);
       } else if (kind === 'seraphim' && this.activePatternIndex === 1) {
-        // SERAPHIM GIMMICK: Solar Eclipse Twilight Shroud + Golden Halo Spotlight around Chick!
+        // SERAPHIM GIMMICK: Balanced Solar Eclipse Shroud + Wide Golden Halo Spotlight!
         const sx = Math.round(this.chickX);
         const sy = Math.round(this.chickY);
-        const hr = 24;
-        ctx.fillStyle = 'rgba(2, 4, 14, 0.82)';
+        const hr = 29;
+        ctx.fillStyle = 'rgba(2, 4, 14, 0.72)';
         if (sy - hr > by + 2) {
           ctx.fillRect(bx + 2, by + 2, bw - 4, sy - hr - (by + 2));
         }
@@ -4110,8 +4516,8 @@ export class VaultPuzzleGame {
         const cx = DODGE_BOX_X + DODGE_BOX_W * 0.5;
         const cy = DODGE_BOX_Y + DODGE_BOX_H * 0.5;
         if (this.isFairySelfDestructTurn()) {
-          // Turn 10 Final Self-Destruct Unstable Core + Top Countdown Strip!
-          const remRatio = Math.max(0, this.dodgeTimer / 8.8);
+          // 0 HP Final Self-Destruct Unstable Core + Top Countdown Strip!
+          const remRatio = Math.max(0, this.dodgeTimer / 7.8);
           ctx.fillStyle = '#F43F5E';
           ctx.fillRect(bx + 3, by + 3, Math.round((bw - 6) * remRatio), 3);
           const pulse = Math.floor(nowSec * 20) % 2 === 0;
@@ -4130,7 +4536,7 @@ export class VaultPuzzleGame {
           }
         } else if (this.activePatternIndex === 1) {
           // Contracting Cursed Fairy-Fire Border Cage!
-          const cage = Math.round(4 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 2.1)) * 10);
+          const cage = Math.round(3 + (0.5 - 0.5 * Math.cos(this.dodgeElapsed * 1.9)) * 8);
           ctx.fillStyle =
             Math.floor(nowSec * 14) % 2 === 0
               ? 'rgba(168, 85, 247, 0.42)'
@@ -4393,15 +4799,12 @@ export class VaultPuzzleGame {
     ctx.fillRect(0, 140, PUZZLE_CANVAS_W, 2);
 
     this.drawTinyYellowChick(ctx, 11, 155, false, nowSec, false);
-    const hpLabel = Number.isInteger(this.playerHp)
-      ? `${this.playerHp}`
-      : this.playerHp.toFixed(1);
     this.drawBattleText(
       ctx,
-      `HP ${hpLabel}/${this.playerMaxHp}`,
+      `HP ${Math.ceil(this.playerHp)}/${this.playerMaxHp}`,
       21,
       152,
-      8.2,
+      7.6,
       '#FEF08A',
       'left',
       2.4

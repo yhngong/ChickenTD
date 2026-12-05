@@ -2438,7 +2438,7 @@ function syncPuzzleHeaderUi(): void {
     puzzleStatusPill.textContent = 'FINAL BOSS';
     puzzleStatusPill.classList.remove('ready');
     puzzleFooterHint.textContent =
-      '0 DMG UNTIL TURN 10 • SURVIVE TURN 10 SELF-DESTRUCT (1-HIT KO)';
+      'DRAIN BOSS TO 0 HP • SURVIVE ITS FINAL SELF-DESTRUCT ATTACK!';
     return;
   }
   puzzleHeading.textContent = room === 'cave' ? 'SECRET CAVE' : 'SECRET BEACH';
